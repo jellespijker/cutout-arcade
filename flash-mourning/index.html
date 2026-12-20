@@ -1634,8 +1634,9 @@ const PIECE = {
   },
 };
 // The band follows what is on screen, not what the rules already know. K changes the volume, outside play.
-const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title';
-const setLevel = i => { MUSIC.level = LEVELS[i]; $('music-level').textContent = NAMES[i]; };
+const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title', level = 2;
+const say = text => { try { return tr(text); } catch { return text; } };   // games in more than one language have tr()
+const setLevel = i => { level = i; MUSIC.level = LEVELS[i]; $('music-level').textContent = say(NAMES[i]); };
 addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setLevel(i); if (!FIXED_SEED) saved.set('music', i); });
 setLevel(FIXED_SEED ? 2 : saved.get('music', 2));
 function conduct() {
@@ -1646,7 +1647,7 @@ function conduct() {
 // Scoring climbs the scale the band is playing in; tone(i) picks from the chord it is playing now.
 const rung = (i, top = 17) => { const k = Math.max(0, Math.min(i, top)), n = STEPS.length; return base * 2 ** ((STEPS[k % n] + 12 * Math.floor(k / n)) / 12); };
 const tone = i => { const c = heard?.comp ?? [55, 59, 64]; return 440 * 2 ** ((c[i % c.length] + 12 - 69) / 12); };
-return { PIECE, conduct, rung, tone };
+return { PIECE, conduct, rung, tone, relabel: () => setLevel(level) };   // relabel() after a change of language
 })();
 // ---- END OF THE MUSIC
 

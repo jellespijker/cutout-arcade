@@ -7,7 +7,7 @@ for (const g of games) {
   let html = fs.readFileSync(path.join(from, g.id, 'index.html'), 'utf8');
   const swap = (a, b) => { if (!html.includes(a)) throw new Error(`${g.id}: nothing to replace for ${a}`); html = html.replaceAll(a, b); };
   swap('history.back()', "location.href = '../'"); swap(' && history.length > 1', ''); swap('line.hidden = history.length <= 1', 'line.hidden = false');
-  html = html.replace(/back to Game Vibes/g, 'back to all games');
+  html = html.replace(/back to Game Vibes/g, 'back to all games'); html = html.replace(/terug te gaan naar Game Vibes/g, 'terug te gaan naar alle spellen');
   // Phones: the whole screen once touched, where the browser allows it.
   swap('</head>', `<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="${esc(g.title)}"><meta property="og:description" content="${esc(g.line)}">\n<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>\n</head>`);
   if (!html.includes(`<title>${g.title}</title>`)) throw new Error(`${g.id}: its title is not ${g.title}`);
