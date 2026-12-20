@@ -1,0 +1,1459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topple Street</title>
+<meta name="description" content="Stand cats, doors and wardrobes in a row and topple them into what walks towards you">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
+  canvas { display: block; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); }
+  .screen.show { display: grid; }
+  .screen > div { padding: 28px 44px; border-radius: 14px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 16px; font-size: 64px; letter-spacing: 4px; color: var(--accent); }
+  .screen p { margin: 8px 0; font-size: 18px; }
+  .key { color: var(--accent); }
+  .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
+  #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+  /* Everything in the round is sized in em of #ui, which follows the window. */
+  #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; --panel: color-mix(in srgb, var(--background) 86%, transparent); --line: color-mix(in srgb, var(--foreground) 22%, transparent); } #ui.off { display: none; }
+  .panel { position: absolute; background: var(--panel); border: .08em solid var(--line); border-radius: .7em; box-sizing: border-box; }
+  #side { left: 1em; top: 1em; width: 13.5em; padding: .7em .9em; } #side .row { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; } #side .big { font-size: 1.5em; }
+  #side { pointer-events: auto; cursor: pointer; }
+  .for-touch, .for-pad, [data-device=touch] .for-keys, :is([data-device=ps], [data-device=xbox]) .for-keys { display: none; } [data-device=touch] .for-touch, :is([data-device=ps], [data-device=xbox]) .for-pad { display: block; }
+  [data-device=touch] .not-touch { display: none; } .undo { pointer-events: auto; } .undo .key { display: block; text-align: center; padding: .8em; margin-top: .4em; min-height: 20px; border: .08em solid var(--line); border-radius: .5em; }
+  #path { display: flex; gap: .22em; margin: .35em 0 .6em; } #path i { flex: 1; height: .5em; border-radius: .15em; background: var(--line); } #path i.boss { height: .9em; margin-top: -.2em; } #path i.done { background: color-mix(in srgb, var(--accent) 55%, var(--background)); } #path i.now { background: var(--accent); }
+  #lives i { display: inline-block; width: .75em; height: 1em; margin-left: .3em; border-radius: .1em; background: var(--yellow); vertical-align: -.1em; } #lives i.gone { background: var(--line); transform: rotate(80deg) scale(.8); }
+  #foe { left: 50%; top: 1em; width: 30em; transform: translateX(-50%); text-align: center; padding: .5em 1em .65em; } #foe h2 { margin: 0; font-size: 1.3em; } #foe p { margin: .1em 0 .4em; }
+  .bar { position: relative; height: 1.45em; border-radius: .4em; overflow: hidden; background: color-mix(in srgb, var(--foreground) 16%, var(--background)); } .bar i { position: absolute; inset: 0; transform-origin: left; background: color-mix(in srgb, var(--red) 62%, var(--background)); transition: transform .3s; } .bar span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; }
+  #total { position: absolute; left: 50%; top: 7.6em; transform: translateX(-50%); font-weight: 800; color: var(--yellow); text-shadow: 0 0 .25em var(--background), 0 0 .1em var(--background), 0 0 .1em var(--background); line-height: 1; }
+  #legend { right: 1em; top: 1em; width: 15em; padding: .6em .8em; font-size: .95em; line-height: 1.3; } #legend div + div { margin-top: .35em; }
+  #hint { left: 50%; top: 8.2em; transform: translateX(-50%); width: 36em; max-width: 92vw; padding: .5em 1em; text-align: center; line-height: 1.4; } #hint:empty { display: none; }
+  #deck { position: absolute; left: 50%; bottom: .8em; transform: translateX(-50%); display: grid; justify-items: center; gap: .45em; }
+  #hand { display: flex; gap: .4em; } #hand .card { flex: 0 1 5.2em; min-width: 0; overflow: hidden; }
+  .card { position: relative; width: 5.2em; height: 7em; padding: .3em; box-sizing: border-box; border-radius: .5em; background: var(--paper); color: var(--ink); border: .16em solid var(--ink); pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center; transition: transform .12s; }
+  .card svg { flex: 1; min-height: 0; width: 100%; margin: .1em 0; } .card strong { text-shadow: 0 0 .15em var(--paper), 0 0 .15em var(--paper), 0 0 .15em var(--paper); z-index: 1; position: absolute; left: .3em; top: .1em; font-size: 1.35em; } .card u { position: absolute; right: .4em; top: .25em; text-decoration: none; opacity: .6; font-size: .85em; } .card span { font-size: .78em; line-height: 1; text-align: center; }
+  .card.on { transform: translateY(-.55em); border-color: var(--accent); box-shadow: 0 0 0 .16em var(--accent); } .card.spent { opacity: .55; } .card.beast { background: color-mix(in srgb, var(--paper) 72%, var(--red)); }
+  #info { position: static; width: 46em; max-width: 94vw; padding: .4em 1em; text-align: center; line-height: 1.35; } #info em { font-style: normal; color: var(--accent); }
+  #cast { right: 1em; bottom: 9.2em; width: 18em; padding: .6em .9em; line-height: 1.5; } #cast b { font-size: 1.35em; } .good { color: var(--green); } .bad { color: var(--red); }
+  #buttons { position: absolute; right: 1em; bottom: 1em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5em; width: 18em; } :is([data-device=ps], [data-device=xbox]) .btn { font-size: .88em; }
+  .btn { pointer-events: auto; cursor: pointer; text-align: center; padding: .55em .3em; border-radius: .5em; border: .08em solid var(--line); background: var(--panel); font-weight: 700; white-space: nowrap; } .btn:hover { border-color: var(--accent); } .btn.go { border-color: var(--accent); } .btn.off { opacity: .45; }
+  #roads { position: absolute; left: 50%; bottom: 1.2em; transform: translateX(-50%); display: flex; gap: 1em; } .road { position: static; width: 20em; padding: .7em 1em; pointer-events: auto; cursor: pointer; } .road.on { border-color: var(--accent); box-shadow: 0 0 0 .14em var(--accent); } .road h3 { margin: 0; font-size: 1.2em; } .road h3 small { font-size: .75em; font-weight: 400; white-space: nowrap; } .road p { margin: .3em 0 0; line-height: 1.3; }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; padding: .02em .4em; border-radius: .35em; background: var(--panel); border: .08em solid var(--line); font-size: 1.05em; } .tag i { font-style: normal; margin-left: .35em; color: var(--green); font-weight: 700; } .tag i::before { content: '→'; } .tag.go { border-color: var(--green); } .tag.stop { border-color: var(--red); color: var(--red); } .tag.item { pointer-events: auto; cursor: pointer; padding: .2em .55em; } .tag.item u { text-decoration: none; opacity: .6; } .tag.item.on { border-color: var(--accent); box-shadow: 0 0 0 .12em var(--accent); } .tag.item.spent { opacity: .6; }
+  #bag { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 62em; max-width: 96vw; max-height: 94vh; padding: 1em 1.4em; display: none; background: var(--background); text-align: center; z-index: 3; overflow: auto; } #bag.show { display: block; } #bag h2 { margin: 0 0 .6em; color: var(--accent); font-size: 1.4em; } #bag h2 small { font-size: .65em; font-weight: 400; color: var(--foreground); } #bag p { margin: .6em 0 0; } .own { display: flex; flex-wrap: wrap; gap: .45em; justify-content: center; }
+  .float { position: absolute; font-weight: 800; white-space: nowrap; text-shadow: 0 0 .25em var(--background), 0 0 .12em var(--background), 0 0 .12em var(--background); animation: rise var(--t, 1s) ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; translate: 0 .4em; scale: .5; } 15% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -1.3em; } }
+  #fade { position: absolute; inset: 0; background: var(--background); opacity: 0; }
+  /* What each moment shows. */
+  #ui:not([data-phase=fight]) :is(#foe, #total, #legend, #hand, #cast), #ui:not([data-phase=roads]) #roads, #ui[data-phase=roads] #info, #ui:is([data-phase=act], [data-phase=done]) :is(#hint, #info, #buttons), #ui.busy :is(#hint, #deck, #cast, #buttons, #legend, #roads) { display: none; }
+  #ui[data-phase=act] #foe { display: block; } #ui:is([data-phase=street], [data-phase=roads]) #hint { top: 1em; } #ui[data-phase=roads] #buttons, #ui[data-phase=street] #buttons { grid-template-columns: 1fr; width: 14em; }
+  [data-device=touch] #buttons { display: none !important; } [data-device=touch] #cast { bottom: 10.5em; }
+  @media (max-aspect-ratio: 13/8) and (min-height: 501px) { #deck { left: 1em; transform: none; justify-items: start; } #info { width: calc(100vw - 23em); } #foe { left: 15.5em; right: 17em; width: auto; transform: none; } }
+  /* A phone on its side: fewer words, bigger. */
+  @media (max-height: 500px) {
+    #side { left: .5em; top: .5em; width: auto; padding: .3em .6em; } #side .row:nth-of-type(n+4), #path, #side .wide { display: none; } #side .big { font-size: 1.1em; }
+    #foe { top: .4em; width: 33em; padding: .2em .7em .4em; } #foe h2 { display: none; } #foe p { margin: 0 0 .2em; line-height: 1.2; } .bar { height: 1.2em; } #total { top: 5.4em; }
+    #legend { display: none; } #hint { top: 5.4em; width: 34em; padding: .25em .8em; line-height: 1.25; } #ui:is([data-phase=street], [data-phase=roads]) #hint { top: .4em; }
+    #deck { left: 135px; bottom: .5em; transform: none; gap: .4em; justify-items: start; } #hand { gap: .25em; max-width: calc(100vw - 480px); } #hand .card { flex-basis: 3.9em; } .card { width: 3.9em; height: 4.6em; padding: .2em; } #hand .card span, #hand .card u { display: none; } .card span { font-size: .92em; }
+    #info { width: 27em; padding: .2em .6em; line-height: 1.2; text-align: left; } #cast, [data-device=touch] #cast { right: .6em; bottom: auto; top: 10.6em; width: 15.5em; padding: .25em .6em; line-height: 1.25; } #cast b { font-size: 1.15em; }
+    #roads { bottom: 90px; gap: .6em; } .road { width: 25em; padding: .35em .7em; } .road p { margin-top: .1em; line-height: 1.2; } .road h3 { font-size: 1.05em; } #bag { padding: .5em .8em; } .own .card { width: 4.6em; height: 5.2em; } #bag h2 { margin-bottom: .3em; }
+    .screen > div { padding: 10px 24px; max-height: 96vh; box-sizing: border-box; overflow: auto; } .screen h1 { font-size: 34px; margin-bottom: 6px; } .screen p, #help table { font-size: 15px; margin: 5px auto; } #help table { border-spacing: 14px 2px; }
+  }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="Topple Street"><meta property="og:description" content="Everything in town is flat. Line up cats, doors and wardrobes, and topple them into whatever walks your way.">
+<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>
+</head>
+<body>
+<div id="ui" class="off">
+  <div id="tags"></div>
+  <div id="side" class="panel" data-do="bag">
+    <div class="row"><span class="dim">STREET</span><span><b class="big" id="street">1</b><span class="dim"> of 12</span></span></div>
+    <div id="path"></div>
+    <div class="row"><span class="dim">WARNINGS</span><span id="lives"></span></div>
+    <div class="row"><span class="dim">BEST PUSH</span><b id="top">0</b></div>
+    <div class="row"><span class="dim">TOPPLED</span><b id="score">0</b></div>
+    <div class="row"><span class="dim">RECORD</span><span id="best">—</span></div>
+  </div>
+  <div id="foe" class="panel"><h2></h2><p></p><div class="bar"><i></i><span></span></div></div>
+  <div id="total"></div>
+  <div id="hint" class="panel"></div>
+  <div id="legend" class="panel"></div>
+  <div id="cast" class="panel"></div>
+  <div id="deck"><div id="info" class="panel"></div><div id="hand"></div></div>
+  <div id="roads"></div>
+  <div id="buttons"></div>
+  <div id="floats"></div>
+  <div id="bag" class="panel"></div>
+  <div id="fade"></div>
+</div>
+
+<div id="title" class="screen show"><div>
+  <h1>TOPPLE STREET</h1>
+  <p>The town is condemned, and everything in it is flat. Stand cats, doors and<br>wardrobes in a row, and knock them over into whatever walks towards you.</p>
+  <p class="for-touch">Tap a thing, tap a space on the road, then Push. Drag to look round.</p>
+  <p class="for-pad">D-pad chooses, the four buttons stand, push, wait and undo, the sticks walk.</p>
+  <p class="for-keys"><span class="key">← →</span> choose · <span class="key" data-key="Space">Space</span> stand it up · <span class="key" data-key="f">F</span> push · <span class="key" data-key="r">R</span> wait</p>
+  <p id="begin"></p>
+  <p class="dim"><span class="key" data-key="?">?</span> for all controls</p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <p>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave">Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p class="dim">Your walk is saved as you go.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p>Press <span class="key" data-key="Space">Space</span> to play again</p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1>CONTROLS</h1>
+  <table>
+    <tr><td class="key">← → / 1 – 9</td><td>Choose a thing / stand or take it at once</td></tr>
+    <tr><td class="key">↑ ↓</td><td>Choose the space on the road</td></tr>
+    <tr><td class="key">Space / Enter</td><td>Stand it there, carry it off (hold to hurry)</td></tr>
+    <tr><td class="key">F · R</td><td>Push the row, or wait a turn</td></tr>
+    <tr><td class="key">X · V</td><td>Undo · look in your bag</td></tr>
+    <tr><td class="key">W A S D, Z C</td><td>Walk and turn; the space you look at is marked</td></tr>
+    <tr><td class="key">Mouse, finger</td><td>Click or tap the road, drag to look round</td></tr>
+    <tr><td class="key">Controller</td><td>Sticks walk and look, d-pad chooses, A X Y B act</td></tr>
+    <tr><td class="key">Esc · M</td><td>Pause · sound on or off</td></tr>
+  </table>
+  <p class="dim">Press any key to close</p>
+</div></div>
+
+<!-- CONTROLS START -->
+<script>
+// CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
+// into the keys the game already knows. The game says what they mean right now with
+//   window.CONTROLS = () => ({ walk: true, pad: { x: 'r', y: 'Tab' }, touch: [['Space', 'Push'], ['r', 'Wait']] })
+// pad names: a b x y lb rb lt rt back l3 r3 up down left right. a is Space, b is nothing, the d-pad the arrows unless told otherwise.
+// INPUT.move and INPUT.look are the sticks, -1..1 with y down. With walk false the left stick steps like the d-pad.
+// Any element with data-key="Space" shows the name of that button on the device in hand, and can be tapped.
+(() => {
+  const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
+  const LABELS = {
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Menu' },
+    ps: { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options' },
+  };
+  for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
+  const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  // Phones let sound start only as a finger lifts, so wake the game's sound then too.
+  const Sound = window.AudioContext, sounds = []; if (Sound) window.AudioContext = class extends Sound { constructor(...a) { super(...a); sounds.push(this); } };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { for (const s of sounds) if (s.state !== 'running') s.resume().catch(() => {}); }, true);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const shown = id => document.getElementById(id)?.classList.contains('show');
+  const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
+  const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q', y: 'k' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
+  const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
+  const down = new Map();                                    // what is held: by which button, which key
+  const press = (id, key) => { if (!key || down.has(id)) return; down.set(id, key); fire('keydown', key); };
+  const release = id => { const key = down.get(id); if (key === undefined) return; down.delete(id); if (![...down.values()].includes(key)) fire('keyup', key); };
+  const tap = key => { press('tap', key); setTimeout(release, 90, 'tap'); };
+  function device(name) { if (INPUT.device === name) return; INPUT.device = name; document.documentElement.dataset.device = name; relabel(); }
+  function rumble(strength = 0.5, ms = 120) { if (INPUT.device === 'touch') navigator.vibrate?.(Math.min(ms, 60)); else if (pad && INPUT.device !== 'keys') pad.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); }
+
+  // Names on screen follow the device in hand.
+  const original = new WeakMap();
+  function nameOf(key, keys, pressed) {
+    if (INPUT.device === 'keys') return keys;
+    const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    return LABELS[INPUT.device][button] ?? keys;
+  }
+  function relabel() { for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+
+  // Gamepad.
+  let pad = null, stepAt = 0, stepWay = '';
+  const kind = p => /054c|dualsense|dualshock|playstation|sony/i.test(p.id) ? 'ps' : 'xbox';
+  const stick = (p, i) => { const x = p.axes[i] ?? 0, y = p.axes[i + 1] ?? 0, l = Math.hypot(x, y); if (l < 0.18) return { x: 0, y: 0 }; const k = Math.min(1, (l - 0.18) / 0.77) / l; return { x: x * k, y: y * k }; };
+  let touchMove = { x: 0, y: 0 };
+  function poll(now) {
+    requestAnimationFrame(poll);
+    const all = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected && p.buttons.length >= 10);
+    const busy = all.find(p => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)); if (busy) pad = busy;
+    pad = pad && all.find(p => p.index === pad.index) || all[0] || null;
+    let move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+    if (pad && document.hasFocus()) {
+      move = stick(pad, 0); look = stick(pad, 2);
+      if (busy) device(kind(pad));
+      const map = padMap();
+      NAMES.forEach((name, i) => { const b = pad.buttons[i]; if (b && (b.pressed || b.value > 0.5)) press('pad' + name, map[name] ?? null); else release('pad' + name); });
+    } else for (const name of NAMES) release('pad' + name);
+    const walking = screen() === 'playing' && wants().walk;
+    if (!walking) {                                           // the stick steps through choices
+      const big = Math.max(Math.abs(move.x), Math.abs(move.y)) > 0.55, way = !big ? '' : Math.abs(move.x) > Math.abs(move.y) ? (move.x > 0 ? 'right' : 'left') : move.y > 0 ? 'down' : 'up';
+      if (way !== stepWay || (way && now > stepAt)) { release('step'); if (way) { press('step', padMap()[way]); stepAt = now + (way === stepWay ? 170 : 380); } stepWay = way; }
+      move = { x: 0, y: 0 };
+    } else if (stepWay) { release('step'); stepWay = ''; }
+    INPUT.move = walking && (touchMove.x || touchMove.y) ? touchMove : move; INPUT.look = look;
+    paint(walking);
+  }
+
+  // Touch: a stick on the left, the actions of the moment on the right, pause at the top.
+  const style = document.createElement('style');
+  style.textContent = `html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  [data-key]{cursor:pointer;pointer-events:auto}
+  [data-device=touch] #hud{padding-right:70px}
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;font:600 15px/1.1 system-ui,sans-serif;color:var(--foreground,#ddd)} [data-device=touch] #touch{display:block}
+  #touch>*{position:absolute;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 62%,transparent);touch-action:none}
+  #touch-stick{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;pointer-events:auto}
+  #touch-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:color-mix(in srgb,var(--foreground,#ddd) 70%,transparent)}
+  #touch-pause{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;pointer-events:auto;display:grid;place-items:center} #touch-pause i{width:16px;height:18px;border:solid currentColor;border-width:0 5px}
+  #touch-acts{border:0!important;background:none!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap;gap:10px;justify-content:flex-start;align-items:flex-end;max-width:50vw}
+  #touch-acts b{pointer-events:auto;min-width:64px;min-height:56px;padding:0 14px;border-radius:28px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 72%,transparent);touch-action:none} #touch-acts b:first-child{min-height:68px;min-width:84px;border-color:var(--accent,#e90);border-radius:34px} #touch-acts b.on{background:var(--accent,#e90);color:var(--background,#111)}
+  #touch-turn{display:none;inset:0;border:0!important;background:var(--background,#111)!important;place-items:center;text-align:center;font-size:20px;padding:30px;pointer-events:auto} @media (orientation:portrait) and (max-width:700px){#touch-turn{display:grid!important}}`;
+  const layer = document.createElement('div'); layer.id = 'touch';
+  layer.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-acts"></div><div id="touch-pause" aria-label="Pause"><i></i></div><div id="touch-turn">Please turn your phone sideways</div>';
+  const $$ = id => layer.querySelector('#' + id), stickEl = $$('touch-stick'), knob = $$('touch-knob'), acts = $$('touch-acts');
+  let finger = null, drawn = '';
+  const aim = e => { const r = stickEl.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.max(1, Math.hypot(x, y)); touchMove = Math.hypot(x, y) < 0.15 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; knob.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
+  const letGo = () => { finger = null; touchMove = { x: 0, y: 0 }; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerdown', e => { finger = e.pointerId; stickEl.setPointerCapture(finger); aim(e); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === finger) aim(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(type, e => { if (e.pointerId === finger) letGo(); });
+  acts.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { b.classList.add('on'); press('touch' + e.pointerId, b.dataset.act); } });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { release('touch' + e.pointerId); acts.querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, true);
+  $$('touch-pause').addEventListener('pointerdown', () => tap('Escape'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'contextmenu']) layer.addEventListener(type, e => { e.stopPropagation(); if (e.cancelable && type !== 'pointerdown') e.preventDefault(); });   // a finger on a button is not one on the world
+  function paint(walking) {
+    const playing = screen() === 'playing'; stickEl.hidden = !walking; stickEl.style.display = walking ? '' : 'none'; $$('touch-pause').style.display = playing ? '' : 'none';
+    if (!walking && finger !== null) letGo();
+    const list = playing && INPUT.device === 'touch' ? wants().touch ?? [] : [], key = JSON.stringify(list);
+    if (key !== drawn) { drawn = key; acts.replaceChildren(...list.map(([k, label]) => { const b = document.createElement('b'); b.dataset.act = k; b.textContent = label; return b; })); }
+    relabel();
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') device('touch');
+    const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
+  }, true);
+  // Any tap closes the help, unless it was a scroll or the tap that opened it.
+  let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
+  const ready = () => {
+    let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
+    document.head.append(style); document.body.append(layer); document.documentElement.dataset.device = INPUT.device;
+    for (const [id, keys] of [['title', { space: 'Space', '?': '?' }], ['paused', { esc: 'Escape', q: 'q' }], ['over', { space: 'Space' }]]) for (const el of document.querySelectorAll(`#${id} .key`)) { const k = keys[el.textContent.trim().toLowerCase()]; if (k && !el.dataset.key) el.dataset.key = k; }
+    requestAnimationFrame(poll);
+  };
+  if (document.body) ready(); else addEventListener('DOMContentLoaded', ready);
+})();
+</script>
+<!-- CONTROLS END -->
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'topple-street';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['a'], right: ['d'], up: ['w'], down: ['s'], turnLeft: ['z'], turnRight: ['c'],
+  cardLeft: ['ArrowLeft'], cardRight: ['ArrowRight'], farther: ['ArrowUp'], nearer: ['ArrowDown'],
+  push: ['f'], wait: ['r'], undo: ['x', 'Backspace'], bag: ['v'],
+  n1: ['Digit1'], n2: ['Digit2'], n3: ['Digit3'], n4: ['Digit4'], n5: ['Digit5'], n6: ['Digit6'], n7: ['Digit7'], n8: ['Digit8'], n9: ['Digit9'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
+};
+const keyBinding = event => {
+  const key = event.key.toLowerCase();
+  return /^[a-z/?]$/.test(key) ? key : event.code;
+};
+const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
+const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
+addEventListener('keydown', event => {
+  const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
+  if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(key); _stepPressed.add(key); }
+  _held.set(event.code, key);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME
+// =============================================================================
+// ---- KIT: paper cut-outs in a 3D world. Tested; build on it, and delete what the game does not use.
+const DARK = PALETTE.mode === 'dark';
+const BLOOM = DARK;
+const mix = (a, b, t) => '#' + new THREE.Color(PALETTE[a] ?? a).lerp(new THREE.Color(PALETTE[b] ?? b), t).getHexString();
+const PAPER = DARK ? mix('foreground', '#ffffff', 0.72) : mix('background', '#ffffff', 0.6);
+const INK = mix(DARK ? 'background' : 'foreground', '#000000', 0.55);
+const BONE = DARK ? mix('foreground', '#ffffff', 0.5) : mix('background', '#ffffff', 0.5);
+const shade = (c, k = 0.3) => mix(c, '#000000', k), pale = (c, k = 0.4) => mix(c, '#ffffff', k), bright = name => mix(name, DARK ? '#ffffff' : '#000000', 0.25);
+const WHITE = new THREE.Color('#ffffff'), tmp = new THREE.Vector3();
+for (const [key, value] of [['paper', PAPER], ['ink', INK]]) document.documentElement.style.setProperty(`--${key}`, value);
+const V2 = pts => pts.map(([x, y]) => new THREE.Vector2(x, y));
+const poly = pts => new THREE.Shape(V2(pts));
+const flip = pts => pts.map(([x, y]) => [-x, y]);
+const curve = (pts, closed) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), closed, 'centripetal');
+const blob = pts => new THREE.Shape(curve(pts, true).getPoints(pts.length * 7).slice(0, -1).map(p => new THREE.Vector2(p.x, p.y)));
+const oval = (rx, ry = rx, n = 36) => poly(Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * rx, Math.sin(i / n * 6.2832) * ry]));
+const spiky = (n, r1, r2, turn = Math.PI / 2, ry = 1) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = turn + i / n * Math.PI, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r * ry]; }));
+const petal = (n, r, dent) => poly(Array.from({ length: n * 12 }, (_, i) => { const a = i / (n * 12) * 6.2832, q = r * (1 - dent + dent * Math.abs(Math.cos(a * n / 2))); return [Math.cos(a) * q, Math.sin(a) * q]; }));
+// A strip following a line, as wide as width(t): tentacles, kelp, ropes, ribs.
+function ribbon(pts, width, n = 26) {
+  const c = curve(pts, false), w = typeof width === 'function' ? width : t => width * (1 - t * 0.85), left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), k = Math.max(0.008, w(t)); left.push([p.x - d.y * k, p.y + d.x * k]); right.push([p.x + d.y * k, p.y - d.x * k]); }
+  return poly([...left, ...right.reverse()]);
+}
+// A fixed scatter for looks only, so it never moves the round's own luck.
+const scatter = (() => { let s = 12345; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
+
+let grain, inkMaterial, composer = null, cards = new Map();   // cards: one set of materials per colour; start a new Map per model so it can flash alone
+const swell = { value: 0 };                                                     // set to the time every frame
+// Paper with a drawn grain: flecks, and short strokes of hatching.
+function paperTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { const v = scatter() > 0.5 ? 255 : 160; g.fillStyle = `rgba(${v},${v},${v},.12)`; g.fillRect(scatter(0, 512), scatter(0, 512), scatter(1, 4), 1); }
+  for (let i = 0; i < 60; i++) { const x = scatter(0, 512), y = scatter(0, 512), n = Math.floor(scatter(3, 8)), l = scatter(14, 34); g.strokeStyle = 'rgba(20,20,20,.2)'; g.lineWidth = 1.6; for (let k = 0; k < n; k++) { g.beginPath(); g.moveTo(x + k * 6, y + scatter(-3, 3)); g.lineTo(x + k * 6 - l * 0.6, y + l + scatter(-5, 5)); g.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 0.3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const face = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, map: grain, roughness: 1, emissive: glow ? color : '#000000', emissiveIntensity: glow });
+function stock(color, glow = 0) {
+  const key = color + glow;
+  if (!cards.has(key)) { const mats = [face(color, glow), new THREE.MeshStandardMaterial({ color: mix(color, '#ffffff', 0.4), roughness: 1 }), inkMaterial]; cards.set(key, mats); }
+  return cards.get(key);
+}
+// One flat piece: its face, its cut edge, and a line of ink drawn just inside the outline.
+function sheet(shape, thick, ink) {
+  const body = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 });
+  // A sliver with no area has no direction, and one such point would black out the glow.
+  const N = body.attributes.normal; for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 0.5)) N.setXYZ(i, 0, 0, 1);
+  if (!ink) return body;
+  const p = shape.getPoints(10), n = p.length, pts = p[0].distanceTo(p[n - 1]) < 1e-6 ? p.slice(0, -1) : p, m = pts.length, way = THREE.ShapeUtils.area(pts) > 0 ? 1 : -1;
+  const inner = pts.map((q, i) => { const a = pts[(i + m - 1) % m], b = pts[(i + 1) % m], e = new THREE.Vector2(q.x - a.x, q.y - a.y).normalize(), f = new THREE.Vector2(b.x - q.x, b.y - q.y).normalize(), x = -(e.y + f.y), y = e.x + f.x, l = Math.hypot(x, y) || 1, w = ink * (0.75 + 0.5 * Math.abs(Math.sin(i * 0.37))); return [q.x + x / l * w * way, q.y + y / l * w * way]; });
+  const position = [...body.attributes.position.array], normal = [...body.attributes.normal.array], uv = [...body.attributes.uv.array], start = position.length / 3, z = thick + 0.012;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, A = [pts[i].x, pts[i].y], B = [pts[j].x, pts[j].y], C = inner[j], D = inner[i]; for (const q of way > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) { position.push(q[0], q[1], z); normal.push(0, 0, 1); uv.push(q[0], q[1]); } }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  for (const g of body.groups) out.addGroup(g.start, g.count, g.materialIndex);
+  out.addGroup(start, position.length / 3 - start, 2);
+  return out;
+}
+function cut(parent, shape, color, at = [0, 0, 0], { glow = 0, turn = 0, size = 1, thick = 0.06, mats = null, ink = 0.035 } = {}) {
+  const mesh = new THREE.Mesh(sheet(shape, thick, ink), mats ?? stock(PALETTE[color] ?? color, glow));
+  mesh.position.set(...at); mesh.rotation.z = turn; mesh.scale.set(size, size, 1); mesh.userData.flat = { pts: shape.getPoints(6), color: PALETTE[color] ?? color, ink };
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function joint(parent, at) { const j = new THREE.Group(); j.position.set(...at); parent.add(j); return j; }
+function eye(g, x, y, z, r, { iris = 'yellow', lid = null, angry = 0.3, slit = true } = {}) {
+  cut(g, oval(r), BONE, [x, y, z]); cut(g, oval(r * 0.66), iris, [x, y, z + 0.08], { glow: DARK ? 0.35 : 0, ink: 0.02 }); cut(g, slit ? oval(r * 0.2, r * 0.52) : oval(r * 0.34), INK, [x, y, z + 0.16], { ink: 0 }); cut(g, oval(r * 0.13), '#ffffff', [x + r * 0.22, y + r * 0.28, z + 0.22], { glow: 0.5, ink: 0 });
+  if (lid) cut(g, poly([[-r * 1.25, r * 0.12], [-r * 1.1, r * 1.1], [r * 1.1, r * 1.1], [r * 1.25, r * 0.12]]), lid, [x, y + r * 0.12, z + 0.24], { turn: angry * Math.sign(-x || 1) * -1 });
+}
+const teeth = (g, n, w, y, z, h, color = BONE, bend = 0, down = true) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w; cut(g, poly(down ? [[-w * 0.46, 0], [w * 0.46, 0], [0, -h]] : [[-w * 0.46, 0], [0, h], [w * 0.46, 0]]), color, [x, y + bend * x * x, z + (i % 2) * 0.03]); } };
+let motes, sparks; const sparkBits = [];
+function buildSparks() {
+  const make = (n, size, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  motes = make(90, 0.13, 0.55); sparks = make(320, 0.2, 1);
+  const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, scatter(-6, 6), scatter(0.2, 6), scatter(-20, -3));
+  for (let i = 0; i < 320; i++) { sparkBits.push({ life: 0, v: new THREE.Vector3() }); sparks.geometry.attributes.position.setY(i, -50); }
+}
+let sparkNext = 0;
+function burst(x, y, z, color, n, power = 4) {
+  const p = sparks.geometry.attributes.position, c = sparks.geometry.attributes.color, col = new THREE.Color(PALETTE[color] ?? color);
+  for (let k = 0; k < n; k++) { const i = sparkNext = (sparkNext + 1) % sparkBits.length, a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = power * (0.3 + Math.random()); p.setXYZ(i, x, y, z); c.setXYZ(i, col.r, col.g, col.b); sparkBits[i].life = 0.6 + Math.random() * 0.7; sparkBits[i].v.set(Math.cos(a) * s * v, u * v + 1.5, Math.sin(a) * s * v); }
+  c.needsUpdate = true;
+}
+
+// Sparks and drifting motes: call every frame.
+function drawSparks(dt, time) {
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + dt * (0.08 + (i % 5) * 0.03); if (y > 6) y = 0.1; mp.setXYZ(i, mp.getX(i) + Math.sin(time * 0.6 + i) * dt * 0.12, y, mp.getZ(i)); } mp.needsUpdate = true;
+  const sp = sparks.geometry.attributes.position; sparkBits.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.v.multiplyScalar(1 - 1.6 * dt); b.v.y -= 5 * dt; if (b.life <= 0) sp.setXYZ(i, 0, -50, 0); else sp.setXYZ(i, sp.getX(i) + b.v.x * dt, sp.getY(i) + b.v.y * dt, sp.getZ(i) + b.v.z * dt); }); sp.needsUpdate = true;
+}
+// Glow for dark themes. Keep it faint: paper is matte.
+function buildGlow() {
+  if (!DARK) return;
+  composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.5, 0.85)); composer.addPass(new THREE.OutputPass());
+}
+// Sky as a vertical fade into the fog colour, which everything far off takes on.
+function setSky(top, haze, near = 11, far = 40) {
+  if (!scene.background?.isTexture) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace; }
+  const g = scene.background.image.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 256); fall.addColorStop(0, top); fall.addColorStop(0.45, haze); fall.addColorStop(1, haze); g.fillStyle = fall; g.fillRect(0, 0, 8, 256); scene.background.needsUpdate = true;
+  scene.fog.color.set(haze); scene.fog.near = near; scene.fog.far = far;
+}
+// The queue: rules settle at once, the screen then acts them out step by step. Run stepQueue from update(dt), and take input only when !busy().
+let seq = [], seqTime = 0, tweens = [];
+const busy = () => seq.length > 0 || seqTime > 0, then = (wait, fn) => seq.push([wait, fn]), tween = (seconds, fn) => tweens.push({ t: 0, seconds, fn }), ease = t => t * t * (3 - 2 * t);
+function stepQueue(dt) {
+  for (const t of tweens) { t.t = Math.min(1, t.t + dt / t.seconds); t.fn(t.t); }
+  tweens = tweens.filter(t => t.t < 1);
+  if (!busy()) { seqTime = 0; return; }
+  seqTime -= dt;
+  while (seqTime <= 0 && seq.length && state === 'playing') { const [wait, fn] = seq.shift(), rest = seq; seq = []; fn(); seq = [...seq, ...rest]; seqTime += wait; }   // what fn queues comes before the rest
+  if (!seq.length && seqTime < 0) seqTime = 0;
+}
+function clearQueue() { seq = []; seqTime = 0; tweens = []; }
+// Words that pop over the scene. floatAt takes a point in the world.
+function float(text, x, y, color, size = 1.6, seconds = 1) { const el = document.createElement('div'); el.className = 'float'; el.textContent = text; el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}em;--t:${seconds}s;transform:translate(-50%,-50%)`; el.addEventListener('animationend', () => el.remove()); $('floats').append(el); }
+function floatAt(text, point, color, size = 2, seconds = 1.2) { tmp.copy(point).project(camera); if (tmp.z < 1) float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, color, size, seconds); }
+// First-person walking without pointer lock, which would swallow Esc: W/S and A/D walk, arrows turn, dragging looks round.
+const me = { x: 0, z: 0, yaw: 0, pitch: -0.06, bob: 0, eye: 1.65 }; let dragging = null;
+renderer.domElement.addEventListener('pointerdown', e => { dragging = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { dragging = null; });
+addEventListener('pointermove', e => { if (!dragging || state !== 'playing') return; me.yaw += (e.clientX - dragging[0]) * 0.0035; me.pitch = THREE.MathUtils.clamp(me.pitch + (e.clientY - dragging[1]) * 0.002, -0.5, 0.4); dragging = [e.clientX, e.clientY]; });
+function walk(dt, speed = 3, allowed = () => true) {   // returns how far you moved
+  me.yaw += ((isHeld('turnLeft') ? 1 : 0) - (isHeld('turnRight') ? 1 : 0)) * 1.7 * dt - INPUT.look.x * 2.3 * dt;
+  me.pitch = THREE.MathUtils.clamp(me.pitch - INPUT.look.y * 1.4 * dt, -0.5, 0.4);
+  const f = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0) - INPUT.move.y, s = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0) + INPUT.move.x, l = Math.hypot(f, s); if (l < 0.05) return 0;
+  const step = speed * dt * Math.min(1, l) / l, dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * step, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * step, x0 = me.x, z0 = me.z;
+  if (allowed(me.x + dx, me.z)) me.x += dx; if (allowed(me.x, me.z + dz)) me.z += dz;
+  const moved = Math.hypot(me.x - x0, me.z - z0); me.bob += moved; return moved;
+}
+function placeEye() { camera.position.set(me.x, me.eye + Math.abs(Math.sin(me.bob * 2.2)) * 0.05, me.z); camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+let U = 16; const uiScale = () => { U = Math.min(innerWidth / 80, innerHeight / 50); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight); };   // #ui is 80em x 50em, or wider or taller
+// ---- END OF KIT
+
+// ---- RULES. Nothing here draws; it runs the same in node for the bots. Needs only random().
+// A piece: { id, k: kind, w: weight, tmp: a copy for this fight only, fold: folded flat to weight 1 }.
+const SPACES = 7, STREETS = 12, HAND = 5, PLANT = 3, LIVES = 3;
+const PIECES = {
+  chair:    { name: 'Chair', w: 1, text: 'Just falls over.' },
+  cat:      { name: 'Cat', w: 1, text: 'Gets back on its feet: stays standing after a push.' },
+  postbox:  { name: 'Postbox', w: 2, text: 'Just falls over.' },
+  bin:      { name: 'Dustbin', w: 3, text: 'Just falls over.' },
+  door:     { name: 'Door', w: 4, text: 'Just falls over.' },
+  wardrobe: { name: 'Wardrobe', w: 8, text: 'Just falls over. Loudly.' },
+  safe:     { name: 'Safe', w: 14, text: 'Just falls over, given a very good reason.', tier: 1 },
+  piano:    { name: 'Piano', w: 22, text: 'Just falls over. Ends in C.', tier: 2 },
+  coop:     { name: 'Pigeon coop', w: 1, text: 'Free to plant.' },
+  gin:      { name: 'Crate of gin', w: 2, text: 'The piece after it adds double.' },
+  seesaw:   { name: 'See-saw', w: 2, text: 'Also adds the weight of whatever knocked it.' },
+  palm:     { name: 'Potted palm', w: 2, text: 'Grows 3 for good every turn it is left standing.' },
+  goose:    { name: 'Goose', w: 3, text: 'Knocked by something lighter, it grows 3 for good.' },
+  ladder:   { name: 'Ladder', w: 3, text: 'Reaches across two empty spaces, and adds 6 for each.' },
+  skittle:  { name: 'Skittle', w: 3, text: 'Wobbles: falls twice over.' },
+  gramophone: { name: 'Gramophone', w: 4, text: 'Encore: the piece before it stands up and falls again.' },
+  pram:     { name: 'Pram', w: 4, text: 'Puts a copy of whatever knocked it in your hand, for this fight.' },
+  bollard:  { name: 'Bollard', w: 5, text: 'Walking into it costs a creature its step.' },
+  boiler:   { name: 'Boiler', w: 5, text: 'Trodden on, it bursts: the creature loses six times its weight.' },
+  lamp:     { name: 'Lamp post', w: 6, text: 'Adds triple if it is the one that hits the creature.', tier: 1 },
+  mattress: { name: 'Mattress', w: 6, text: 'Springs back: the three pieces before it stand up and fall again.' },
+  clock:    { name: 'Long clock', w: 7, text: 'Adds 2 more for every fall so far in this push.', tier: 1 },
+  organ:    { name: 'Church organ', w: 9, text: 'Everything that fell before it grows 2 for good.', tier: 1 },
+  cabinet:  { name: 'Filing cabinet', w: 6, text: 'Left by the postman. Just falls over.', none: true },
+  // Beaten creatures.
+  bailiff:  { name: 'The Bailiff', w: 10, foe: true, text: 'Repossesses: the last thing crushed comes back to your hand.' },
+  gull:     { name: 'The Gull', w: 6, foe: true, text: 'Comes back: straight to your hand after a push.' },
+  dog:      { name: 'The Dog', w: 7, foe: true, text: 'Fetches: the piece that knocked it returns to your hand.' },
+  movers:   { name: 'The Movers', w: 12, foe: true, text: 'Extra hands: plant two more next turn.' },
+  postman:  { name: 'The Postman', w: 9, foe: true, text: 'Delivers: draw two more next turn.' },
+  donkey:   { name: 'The Donkey', w: 13, foe: true, text: 'Kicks back: the two pieces before it fall again.' },
+  attendant:{ name: 'The Attendant', w: 11, foe: true, text: 'Holds the door: the piece after it needs no push at all.' },
+  landlady: { name: 'The Landlady', w: 12, foe: true, text: 'Raises the rent: grows 4 for good every time she falls.' },
+  crab:     { name: 'The Crab', w: 18, foe: true, text: 'Sidles: needs only half its weight to fall.' },
+  carousel: { name: 'The Carousel', w: 20, foe: true, text: 'Round again: everything before it stands up and falls again.' },
+  mayor:    { name: 'The Mayor', w: 26, foe: true, text: 'Adds his weight again for every other creature in the row.' },
+};
+const SPOTS = {
+  puddle: { name: 'Puddle', text: 'What stands here slips: it needs no push.' },
+  kerb:   { name: 'Kerb', text: 'What stands here weighs double, to fall and to add.' },
+  tar:    { name: 'Wet tar', text: 'What stands here adds only half.' },
+  cover:  { name: 'Loose cover', text: 'What stands here falls twice.' },
+  drain:  { name: 'Drain', text: 'Nothing stands here. The fall carries over it.' },
+};
+const FOES = {
+  bailiff:  { name: 'The Bailiff', k: 1, text: 'Walks one space a turn and treads on what is in the way.' },
+  gull:     { name: 'The Gull', k: 0.85, text: 'Every turn it flies off with the lightest thing standing.' },
+  dog:      { name: 'The Dog', k: 0.62, text: 'Runs: two spaces on every second turn.' },
+  movers:   { name: 'The Movers', k: 0.95, text: 'Every turn they swap the first and last things standing.' },
+  postman:  { name: 'The Postman', k: 1, text: 'Every turn he leaves a filing cabinet in the space nearest you.' },
+  donkey:   { name: 'The Donkey', k: 0.9, text: 'Every turn it kicks away the thing standing nearest to it.' },
+  attendant:{ name: 'The Attendant', k: 0.95, text: 'Every turn he folds the heaviest thing standing down to weight 1.' },
+  landlady: { name: 'The Landlady', k: 0.85, text: 'Every turn she puts her weight up by a tenth.' },
+  crab:     { name: 'The Crab', k: 0.9, text: 'Hard shell: ignores any push under a third of its weight.' },
+  carousel: { name: 'The Carousel', k: 1.25, boss: true, text: 'Every turn it spins the whole row end for end.' },
+  mayor:    { name: 'The Mayor', k: 1, boss: true, text: 'Only listens to a push bigger than the last one that hit him.' },
+  hotel:    { name: 'The Grand Hotel', k: 1.15, boss: true, text: 'Every turn it takes in your heaviest standing piece and puts on its weight.' },
+};
+const BOSS_AT = { 4: 'carousel', 8: 'mayor', 12: 'hotel' };
+const WEIGHT = [0, 12, 16, 22, 28, 40, 50, 62, 72, 92, 114, 140, 170];
+const ROSTER = [['bailiff'], ['gull', 'dog', 'movers', 'postman'], ['donkey', 'attendant', 'landlady', 'crab']];
+const TOOLS = {
+  brick:  { name: 'Bricks', c: 4, text: 'Put them in one piece: it grows 5 for good.', pick: true },
+  carbon: { name: 'Carbon paper', c: 7, text: 'Copy one piece. Not a creature.', pick: true },
+  glove:  { name: 'Boxing glove', c: 5, text: 'Your finger pushes 1 harder for good.' },
+  pocket: { name: 'Big coat', c: 8, text: 'Hold one more piece in your hand for good.' },
+  skip:   { name: 'Skip', c: 0, text: 'Throw one piece out of your bag. Free.', pick: true },
+};
+const RESTAND = { mattress: 3, gramophone: 1, donkey: 2, carousel: SPACES };
+const roll = n => Math.floor(random() * n);
+const oneOf = list => list[roll(list.length)];
+function shuffled(list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = roll(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+let G;
+function newPiece(k, more = 0) { return { id: G.next++, k, w: PIECES[k].w + more }; }
+function newGame() {
+  G = { v: 1, next: 1, phase: 'street', run: { street: 0, lives: LIVES, bag: [], score: 0, top: 0, finger: 1, hand: HAND, beaten: [], met: ['bailiff'] }, fight: null, stall: null, roads: null };
+  for (const k of ['cat', 'cat', 'chair', 'postbox', 'postbox', 'bin', 'door', 'door', 'wardrobe', 'goose']) G.run.bag.push(newPiece(k));
+  G.run.street = 1; startFight('bailiff', rollSpots(1));
+}
+function rollSpots(street, boss = false) {
+  const spots = Array(SPACES).fill(null); if (street === 1) return spots;
+  const n = boss ? 2 : 1 + roll(street > 4 ? 3 : 2), at = shuffled([0, 1, 2, 3, 4, 5]).slice(0, n), kinds = shuffled(['puddle', 'kerb', 'tar', 'cover', 'drain']);
+  at.forEach((s, i) => { spots[s] = kinds[i]; });
+  return spots;
+}
+function startFight(kind, spots) {
+  const max = Math.round(WEIGHT[G.run.street] * FOES[kind].k);
+  G.fight = { kind, max, hp: max, at: SPACES, turn: 1, row: Array(SPACES).fill(null), spots, hand: [], pile: shuffled(G.run.bag.map(p => p.id)), used: [], lost: [], temps: [], fresh: [], last: 0, plant: PLANT, draw: 0 };
+  G.phase = 'fight'; G.roads = null; G.stall = null;
+
+  drawUp();
+}
+const pieceOf = id => G.run.bag.find(p => p.id === id) ?? G.fight?.temps.find(p => p.id === id);
+// Refills the hand. If your finger could start nothing in hand or on the road, the last piece drawn is one it can.
+function drawUp() {
+  const f = G.fight, got = [], most = G.run.hand + f.draw; f.draw = 0;
+  const one = () => { if (!f.pile.length) { f.pile = shuffled(f.used); f.used = []; } return f.pile.length ? f.pile.pop() : null; };
+  while (f.hand.length < most) { const id = one(); if (id === null) break; f.hand.push(id); got.push(id); }
+  const starts = id => { const p = pieceOf(id); return (p.fold ? 1 : p.w) <= G.run.finger; };
+  if (got.length && !f.hand.some(starts) && !f.row.some(id => id !== null && starts(id))) for (const from of [f.pile, f.used]) {
+    const i = from.findIndex(starts); if (i < 0) continue;
+    const swap = got.pop(); f.hand[f.hand.indexOf(swap)] = from[i]; got.push(from[i]); from[i] = swap; break;
+  }
+  return got;
+}
+const planted = f => f.fresh.filter(id => pieceOf(id).k !== 'coop').length;
+const canPlant = (id, slot, f = G.fight) => f.hand.includes(id) && slot >= 0 && slot < f.at && f.row[slot] === null && f.spots[slot] !== 'drain' && (pieceOf(id).k === 'coop' || planted(f) < f.plant);
+function plant(id, slot) { const f = G.fight; if (!canPlant(id, slot)) return false; f.hand.splice(f.hand.indexOf(id), 1); f.row[slot] = id; f.fresh.push(id); return true; }
+function unplant(id) { const f = G.fight; if (!f.fresh.includes(id)) return false; f.row[f.row.indexOf(id)] = null; f.fresh.splice(f.fresh.indexOf(id), 1); f.hand.push(id); return true; }
+
+// The whole collapse from one starting space, changing nothing: every fall in order, and what came of it.
+function topple(f, start, row = f.row.map(id => id === null ? null : pieceOf(id)), finger = G.run.finger) {
+  const w = row.map(p => p ? p.fold ? 1 : p.w : 0), up = row.map(p => !!p), count = row.map(() => 0), steps = [], grow = {}, hand = [], more = { copies: [], draw: 0, plant: 0, back: 0 };
+  let push = finger, falls = 0, gin = false, open = false, at = start, stop = null, hit = false, guard = 0;
+  const heavy = i => w[i] * (f.spots[i] === 'kerb' ? 2 : 1), gain = (i, n) => { if (row[i].fold) return; w[i] += n; grow[row[i].id] = (grow[row[i].id] ?? 0) + n; };
+  const ahead = i => { let j = i + 1; while (j < f.at && f.spots[j] === 'drain') j++; return j; };
+  const behind = i => { let j = i - 1; while (j >= 0 && f.spots[j] === 'drain') j--; return j >= start && row[j] ? j : -1; };
+  while (guard++ < 600) {
+    if (at >= f.at) { hit = true; break; }
+    const p = row[at];
+    if (up[at]) {
+      const need = f.spots[at] === 'puddle' || open ? 0 : p.k === 'crab' ? Math.ceil(heavy(at) / 2) : heavy(at);
+      if (push < need) { stop = { slot: at, need, push }; break; }
+      open = false; up[at] = false;
+      const by = behind(at), last = ahead(at) >= f.at, times = (p.k === 'skittle' ? 2 : 1) * (f.spots[at] === 'cover' ? 2 : 1), doubled = gin; gin = false;
+      for (let t = 0; t < times; t++) {
+        let add = heavy(at);
+        if (p.k === 'seesaw' && by >= 0) add += heavy(by);
+        if (p.k === 'clock') add += 2 * falls;
+        if (p.k === 'lamp' && last) add *= 3;
+        if (p.k === 'mayor') add *= 1 + row.filter((q, i) => q && i !== at && i >= start && PIECES[q.k].foe).length;
+        add *= ++count[at];   // the second fall in one push adds double, the third triple
+        if (doubled) add *= 2;
+        if (f.spots[at] === 'tar') add = Math.floor(add / 2);
+        push += add; falls++; steps.push({ slot: at, add, push, n: count[at], odd: add !== w[at] });
+        if (p.k === 'goose' && by >= 0 && heavy(by) < heavy(at)) { gain(at, 3); steps.at(-1).grew = 3; }
+        if (p.k === 'landlady') { gain(at, 4); steps.at(-1).grew = 4; }
+        if (p.k === 'organ') { for (let j = start; j < at; j++) if (row[j] && !up[j]) gain(j, 2); steps.at(-1).choir = true; }
+        if (p.k === 'pram' && by >= 0 && more.copies.length < 3) more.copies.push({ k: row[by].k, w: w[by] });
+      }
+      if (p.k === 'gin') gin = true;
+      if (p.k === 'attendant') open = true;
+      if (p.k === 'postman') more.draw = 2;
+      if (p.k === 'movers') more.plant = 2;
+      if (p.k === 'bailiff') more.back = 1;
+      if (p.k === 'gull') hand.push(p.id);
+      if (p.k === 'dog' && by >= 0) hand.push(row[by].id);
+      if (RESTAND[p.k]) {
+        let j = at, n = RESTAND[p.k]; const stood = [];
+        for (let i = at - 1; i >= start && n > 0; i--) { if (f.spots[i] === 'drain') continue; n--; if (!row[i]) break; if (!up[i]) { up[i] = true; stood.push(i); j = i; } }
+        if (stood.length) { steps.push({ spring: at, stood }); at = j; gin = false; continue; }
+      }
+    }
+    // Over to the next space, or not.
+    let next = ahead(at), over = 0;
+    if (next < f.at && !row[next] && p.k === 'ladder') { while (over < 2 && next < f.at && !row[next]) { next = ahead(next); over++; } if (next < f.at && !row[next]) { stop = { slot: at + 1, gap: true, push }; break; } push += 6 * over; steps.push({ slot: at, add: 6 * over, push, reach: true, odd: true }); }
+    else if (next < f.at && !row[next]) { stop = { slot: next, gap: true, push }; break; }
+    at = next;
+  }
+  return { start, steps, push, hit, stop, grow, hand, more, up, falls };
+}
+// Your finger goes where it does most: the start whose push lands heaviest.
+function bestPush(f = G.fight, row) {
+  row ??= f.row.map(id => id === null ? null : pieceOf(id)); let best = null;
+  for (let s = 0; s < f.at; s++) { if (!row[s]) continue; const t = topple(f, s, row); t.dmg = t.hit ? landed(f, t.push) : 0; if (!t.steps.length) { best ??= t; continue; } if (!best || !best.steps.length || t.dmg > best.dmg || (t.dmg === best.dmg && t.dmg === 0 && (t.hit > best.hit || t.push > best.push))) best = t; }
+  return best;
+}
+const landed = (f, push) => f.kind === 'crab' && push < Math.ceil(f.max / 3) ? 0 : f.kind === 'mayor' && push <= f.last ? 0 : push;
+
+// Ends your turn, with a push or by waiting. Settles everything at once and returns what happened, in order.
+function endTurn(push) {
+  const f = G.fight, run = G.run, events = [];
+  if (push) {
+    const t = bestPush(f);
+    if (!t) return null;
+    const ids = [...f.row];
+    for (const [id, n] of Object.entries(t.grow)) pieceOf(+id).w += n;
+    for (let s = 0; s < f.at; s++) if (ids[s] !== null && s >= t.start && !t.up[s] && t.steps.length) {
+      const id = ids[s], p = pieceOf(id); p.fold = false;
+      if (p.k === 'cat' && !t.hand.includes(id)) continue;
+      f.row[s] = null; if (t.hand.includes(id)) f.hand.push(id); else if (!p.tmp) f.used.push(id);
+    }
+    for (const c of t.more.copies) { const p = { id: G.next++, k: c.k, w: c.w, tmp: true }; f.temps.push(p); f.hand.push(p.id); }
+    if (t.more.back && f.lost.length) f.hand.push(f.lost.pop());
+    f.draw = t.more.draw; f.plant = PLANT + t.more.plant;
+    if (t.dmg) { f.hp = Math.max(0, f.hp - t.dmg); f.last = t.push; run.score += t.dmg; run.top = Math.max(run.top, t.dmg); }
+    events.push({ e: 'push', t, ids, hp: f.hp, score: run.score, top: run.top, row: [...f.row] });
+    if (f.hp <= 0) { win(events); return events; }
+  } else f.plant = PLANT;
+  f.fresh = [];
+  foeActs(events);
+  if (f.hp <= 0) { win(events); return events; }
+  if (f.at <= 0) { lose(events); return events; }
+  f.turn++;
+  for (const id of f.row) if (id !== null && pieceOf(id).k === 'palm') { pieceOf(id).w += 3; events.push({ e: 'grow', id, slot: f.row.indexOf(id), n: 3 }); }
+  events.push({ e: 'draw', ids: drawUp() });
+  return events;
+}
+function foeActs(events) {
+  const f = G.fight, run = G.run, up = () => f.row.map((id, i) => id === null ? -1 : i).filter(i => i >= 0), w = i => { const p = pieceOf(f.row[i]); return p.fold ? 1 : p.w; };
+  const take = (i, to) => { const id = f.row[i], p = pieceOf(id); f.row[i] = null; p.fold = false; if (!p.tmp) to.push(id); return id; };
+  const s = up(), kind = f.kind;
+  if (kind === 'gull' && s.length) { const i = s.reduce((a, b) => w(b) < w(a) ? b : a); events.push({ e: 'steal', slot: i, id: take(i, f.used) }); }
+  if (kind === 'donkey' && s.length) { const i = s.at(-1); events.push({ e: 'kick', slot: i, id: take(i, f.used) }); }
+  if (kind === 'movers' && s.length > 1) { const a = s[0], b = s.at(-1); [f.row[a], f.row[b]] = [f.row[b], f.row[a]]; events.push({ e: 'swap', a, b, row: [...f.row] }); }
+  if (kind === 'attendant' && s.length) { const i = s.reduce((a, b) => w(b) >= w(a) ? b : a); if (w(i) > 1) { pieceOf(f.row[i]).fold = true; events.push({ e: 'fold', slot: i, id: f.row[i] }); } }
+  if (kind === 'landlady') { const n = Math.ceil(f.max * 0.1); f.hp += n; events.push({ e: 'heavier', n, hp: f.hp }); }
+  if (kind === 'postman') { const i = f.row.findIndex((id, i) => id === null && i < f.at - 1 && f.spots[i] !== 'drain'); if (i >= 0) { const p = { id: G.next++, k: 'cabinet', w: 3 + run.street, tmp: true }; f.temps.push(p); f.row[i] = p.id; events.push({ e: 'post', slot: i, id: p.id }); } }
+  if (kind === 'carousel') {   // turns what stands end for end, over the ground it stands on
+    const open = []; for (let i = 0; i < f.at; i++) if (f.spots[i] !== 'drain') open.push(i);
+    if (s.length) { const was = open.map(i => f.row[i]).reverse(); open.forEach((i, j) => { f.row[i] = was[j]; }); events.push({ e: 'spin', row: [...f.row] }); }
+  }
+  if (kind === 'hotel' && s.length) { const i = s.reduce((a, b) => w(b) >= w(a) ? b : a), n = w(i); f.hp += n; events.push({ e: 'swallow', slot: i, n, hp: f.hp, id: take(i, f.lost) }); }
+  for (let step = kind === 'dog' && f.turn % 2 === 0 ? 2 : 1; step > 0 && f.at > 0 && f.hp > 0; step--) {
+    const i = f.at - 1, id = f.row[i], p = id === null ? null : pieceOf(id);
+    if (p) {
+      take(i, f.lost);
+      if (p.k === 'boiler') { const n = p.w * 6; f.hp = Math.max(0, f.hp - n); run.score += n; events.push({ e: 'burst', slot: i, id, n, hp: f.hp, score: run.score }); if (f.hp <= 0) break; }
+      if (p.k === 'bollard') { events.push({ e: 'held', slot: i, id }); continue; }
+    }
+    f.at--; events.push({ e: 'advance', at: f.at, id });
+  }
+}
+function settle() { for (const p of G.run.bag) p.fold = false; G.fight = null; }
+function win(events) {
+  const f = G.fight, run = G.run, kind = f.kind;
+  if (kind === 'hotel') { events.push({ e: 'won' }); G.phase = 'done'; return; }
+  const p = newPiece(kind, Math.max(0, run.street - 2)); run.beaten.push(kind); settle(); run.bag.push(p);
+  events.push({ e: 'beaten', kind, piece: p }); rollStall(); events.push({ e: 'onward' });
+}
+function lose(events) {
+  const run = G.run, f = G.fight, cost = 1;
+  run.lives -= cost; events.push({ e: 'past', lives: Math.max(0, run.lives), cost });
+  if (run.lives <= 0 || f.kind === 'hotel') { events.push({ e: 'lost', kind: f.kind }); G.phase = 'done'; return; }
+  settle(); rollStall(); events.push({ e: 'onward' });
+}
+// Between fights: a street of things to carry off, as far as your arms allow, and then two roads.
+const arms = () => 10 + G.run.street * 3;
+function rollStall() {
+  const street = G.run.street, tier = street < 3 ? 0 : street < 7 ? 1 : 2, more = Math.floor(street / 2);
+  const kinds = Object.keys(PIECES).filter(k => !PIECES[k].foe && !PIECES[k].none && (PIECES[k].tier ?? 0) <= tier && !['chair', 'postbox', 'bin', 'door'].includes(k));
+  const items = shuffled(kinds).slice(0, 4).map(k => ({ what: 'piece', k, w: PIECES[k].w + (k === 'cat' || k === 'coop' ? 0 : roll(more + 1)) }));
+  for (const it of items) it.c = it.w;
+  items.push({ what: 'tool', k: oneOf(['brick', 'brick', 'carbon', 'glove', 'pocket']) }); items.at(-1).c = TOOLS[items.at(-1).k].c;
+  items.push({ what: 'tool', k: 'skip', c: 0 });
+  G.stall = { items, room: arms(), pick: null }; G.phase = 'street';
+}
+const canTake = i => { const it = G.stall.items[i]; return it && !it.gone && it.c <= G.stall.room; };
+function takeItem(i) {
+  if (!canTake(i)) return false; const it = G.stall.items[i];
+  if (it.what === 'tool' && TOOLS[it.k].pick) { G.stall.pick = i; return 'pick'; }
+  it.gone = true; G.stall.room -= it.c;
+  if (it.what === 'piece') G.run.bag.push(newPiece(it.k, it.w - PIECES[it.k].w));
+  if (it.k === 'glove') G.run.finger++; if (it.k === 'pocket') G.run.hand++;
+  return 'taken';
+}
+const canUse = p => { const k = G.stall.items[G.stall.pick].k; return k === 'carbon' ? !PIECES[p.k].foe : k === 'skip' ? G.run.bag.length > 6 : true; };
+function useTool(id) {
+  const it = G.stall.items[G.stall.pick], p = pieceOf(id); if (!p || !canUse(p)) return false;
+  if (it.k === 'brick') p.w += 5; if (it.k === 'carbon') G.run.bag.push({ id: G.next++, k: p.k, w: p.w }); if (it.k === 'skip') G.run.bag.splice(G.run.bag.indexOf(p), 1);
+  it.gone = true; G.stall.room -= it.c; G.stall.pick = null; return true;
+}
+function leaveStreet() {
+  G.run.street++; G.stall = null; const s = G.run.street;
+  if (BOSS_AT[s]) { G.roads = [{ kind: BOSS_AT[s], spots: rollSpots(s, true) }]; G.phase = 'roads'; return; }
+  const pool = s <= 3 ? ROSTER[1] : s <= 7 ? [...ROSTER[1], ...ROSTER[2]] : [...ROSTER[2], 'movers', 'postman'];
+  let fresh = pool.filter(k => !G.run.met.includes(k)); if (fresh.length < 2) fresh = pool;
+  const two = shuffled(fresh).slice(0, 2); G.run.met.push(...two.slice(0, 0));
+  G.roads = two.map(kind => ({ kind, spots: rollSpots(s) })); G.phase = 'roads';
+}
+function takeRoad(i) { const r = G.roads[i]; if (!r) return false; G.run.met.push(r.kind); startFight(r.kind, r.spots); return true; }
+// ---- END OF RULES
+
+// ---- DRAWINGS. Everything is a flat: drawn on the front, a wooden prop behind.
+const WOOD = shade(PALETTE.orange, 0.38), WOOD2 = shade(PALETTE.orange, 0.55), GREEN = mix('green', '#000000', 0.2), IRON = mix('muted', DARK ? '#ffffff' : '#000000', 0.22), BRASS = mix('yellow', 'orange', 0.35), COAL = mix('muted', '#000000', DARK ? 0.45 : 0.6), SKIN = mix(mix('orange', BONE, 0.62), 'red', 0.08);
+const box = (x0, y0, x1, y1) => poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+const line = (g, pts, w, color = INK, z = 0.08) => cut(g, ribbon(pts, () => w), color, [0, 0, z], { ink: 0 });
+const dot = (g, x, y, r, color = INK, z = 0.1) => cut(g, oval(r), color, [x, y, z], { ink: 0 });
+const eyes = (g, x, y, gap, r, { z = 0.16, lid = null, angry = 0.2, iris = 'yellow', slit = false } = {}) => { for (const s of [-1, 1]) eye(g, x + s * gap, y, z, r, { lid, angry, iris, slit }); };
+const ART = {
+  chair: g => { cut(g, box(-0.42, 0, -0.32, 1.35), WOOD, [0, 0, 0]); cut(g, box(0.32, 0, 0.42, 1.35), WOOD); for (const y of [0.85, 1.05, 1.25]) cut(g, box(-0.36, y, 0.36, y + 0.1), pale(WOOD, 0.2), [0, 0, 0.05]); cut(g, poly([[-0.48, 0.6], [0.48, 0.6], [0.42, 0.74], [-0.42, 0.74]]), 'red', [0, 0, 0.1]); cut(g, box(-0.34, 0.25, 0.34, 0.32), WOOD2, [0, 0, -0.05]); },
+  cat: g => { const c = mix('orange', 'yellow', 0.3); const t = joint(g, [0.36, 0.1, -0.06]); t.name = 'tail'; cut(t, ribbon([[0, 0], [0.4, 0.1], [0.42, 0.6], [0.25, 0.85]], u => 0.085 - u * 0.02), shade(c, 0.2)); cut(g, blob([[-0.36, 0], [-0.4, 0.4], [-0.22, 0.85], [0.22, 0.85], [0.42, 0.4], [0.38, 0]]), c); cut(g, blob([[-0.16, 0.05], [-0.2, 0.4], [0, 0.65], [0.2, 0.4], [0.16, 0.05]]), BONE, [0, 0, 0.07], { ink: 0.02 }); cut(g, poly([[-0.36, 0.95], [-0.36, 1.42], [-0.14, 1.26], [0.14, 1.26], [0.36, 1.42], [0.36, 0.95], [0.2, 0.74], [-0.2, 0.74]]), c, [0, 0, 0.1]); eyes(g, 0, 1.05, 0.16, 0.095, { lid: shade(c, 0.15), slit: true, iris: 'green' }); cut(g, poly([[-0.05, 0.93], [0.05, 0.93], [0, 0.87]]), 'red', [0, 0, 0.18], { ink: 0 }); for (const s of [-1, 1]) line(g, [[s * 0.12, 0.9], [s * 0.5, 0.95]], 0.012, INK, 0.18); for (const y of [0.3, 0.5]) line(g, [[0.22, y], [0.4, y + 0.04]], 0.025, shade(c, 0.45)); },
+  postbox: g => { const c = PALETTE.red; cut(g, box(-0.42, 0, 0.42, 0.18), COAL, [0, 0, 0.04]); cut(g, box(-0.36, 0.1, 0.36, 1.35), c); cut(g, blob([[-0.46, 1.3], [-0.4, 1.52], [0, 1.66], [0.4, 1.52], [0.46, 1.3]]), shade(c, 0.2), [0, 0, 0.05]); cut(g, box(-0.22, 1.08, 0.22, 1.17), INK, [0, 0, 0.08], { ink: 0 }); cut(g, box(-0.2, 0.62, 0.2, 0.92), BONE, [0, 0, 0.07], { ink: 0.02 }); for (const y of [0.7, 0.78]) line(g, [[-0.13, y], [0.13, y]], 0.013, INK, 0.14); cut(g, box(0.06, 1.02, 0.2, 1.12), BONE, [0, 0, 0.14], { turn: 0.2, ink: 0.015 }); },
+  bin: g => { cut(g, poly([[-0.38, 0], [0.38, 0], [0.48, 1.05], [-0.48, 1.05]]), IRON); for (const x of [-0.24, 0, 0.24]) line(g, [[x, 0.1], [x * 1.2, 0.95]], 0.022, shade(IRON, 0.4)); cut(g, blob([[-0.56, 1.04], [-0.3, 1.24], [0, 1.28], [0.3, 1.24], [0.56, 1.04]]), shade(IRON, 0.15), [0.06, 0.04, 0.06], { turn: -0.14 }); cut(g, ribbon([[-0.1, 1.28], [0, 1.4], [0.1, 1.28]], () => 0.03), COAL, [0.1, 0.02, 0.04]); cut(g, blob([[-0.5, 0.95], [-0.62, 1.12], [-0.42, 1.2], [-0.25, 1.06]]), 'green', [0, 0, 0.03], { ink: 0.02 }); line(g, [[-0.62, 1.1], [-0.8, 1.22]], 0.025, BONE, 0.02); },
+  door: g => { const c = mix('blue', 'cyan', 0.4); cut(g, box(-0.52, 0, 0.52, 1.95), shade(c, 0.45), [0, 0, -0.04]); cut(g, box(-0.45, 0.02, 0.45, 1.88), c); for (const [x0, x1] of [[-0.35, -0.05], [0.05, 0.35]]) { cut(g, box(x0, 0.18, x1, 0.82), shade(c, 0.22), [0, 0, 0.06], { ink: 0.02 }); cut(g, box(x0, 1.05, x1, 1.72), shade(c, 0.22), [0, 0, 0.06], { ink: 0.02 }); } cut(g, box(-0.16, 0.88, 0.16, 0.97), BRASS, [0, 0, 0.07], { ink: 0.015 }); dot(g, 0.36, 0.95, 0.055, BRASS); cut(g, oval(0.07, 0.09), BRASS, [0, 1.36, 0.12], { ink: 0.02 }); },
+  wardrobe: g => { cut(g, box(-0.66, 0.1, 0.66, 2.1), WOOD); cut(g, poly([[-0.76, 2.08], [0.76, 2.08], [0.66, 2.26], [0.3, 2.3], [0, 2.46], [-0.3, 2.3], [-0.66, 2.26]]), shade(WOOD, 0.2), [0, 0, 0.05]); for (const s of [-1, 1]) { cut(g, box(s * 0.33 - 0.27, 0.5, s * 0.33 + 0.27, 1.98), pale(WOOD, 0.18), [0, 0, 0.06]); cut(g, oval(0.15, 0.4), shade(WOOD, 0.2), [s * 0.33, 1.3, 0.12], { ink: 0.02 }); dot(g, s * 0.1, 1.2, 0.045, BRASS, 0.14); cut(g, box(s * 0.55 - 0.1, 0, s * 0.55 + 0.1, 0.12), WOOD2); } cut(g, box(-0.6, 0.2, 0.6, 0.44), pale(WOOD, 0.1), [0, 0, 0.06]); cut(g, poly([[-0.06, 0.5], [0.12, 0.5], [0.18, 0.1], [0.02, 0.22]]), 'magenta', [0, 0, 0.14], { ink: 0.02 }); },
+  safe: g => { cut(g, box(-0.72, 0.1, 0.72, 1.5), mix('green', 'muted', 0.7)); for (const s of [-1, 1]) cut(g, oval(0.13), COAL, [s * 0.5, 0.1, 0.05]); cut(g, box(-0.58, 0.24, 0.58, 1.36), shade(mix('green', 'muted', 0.7), 0.25), [0, 0, 0.06]); cut(g, spiky(12, 0.25, 0.21), BRASS, [-0.16, 0.82, 0.12]); dot(g, -0.16, 0.82, 0.07, INK, 0.2); for (let i = 0; i < 3; i++) cut(g, box(-0.02, -0.04, 0.26, 0.04), IRON, [0.3, 0.82, 0.14], { turn: i * 2.09, ink: 0.015 }); for (const y of [0.45, 1.15]) cut(g, box(0.52, y - 0.1, 0.66, y + 0.1), COAL, [0, 0, 0.1], { ink: 0.015 }); },
+  piano: g => { const c = mix('magenta', '#000000', 0.62); cut(g, box(-0.95, 0.08, 0.95, 1.6), c); cut(g, box(-1.02, 1.58, 1.02, 1.72), shade(c, 0.3), [0, 0, 0.05]); cut(g, box(-1, 0.78, 1, 0.94), BONE, [0, 0, 0.1]); for (let i = 0; i < 11; i++) if (i % 4 !== 3) cut(g, box(-0.88 + i * 0.165, 0.85, -0.79 + i * 0.165, 0.95), INK, [0, 0, 0.17], { ink: 0 }); cut(g, box(-1.02, 0.68, 1.02, 0.79), shade(c, 0.2), [0, 0, 0.12]); cut(g, box(-0.3, 1.05, 0.3, 1.46), BONE, [0, 0, 0.08], { turn: 0.04, ink: 0.02 }); for (const y of [1.15, 1.25, 1.35]) line(g, [[-0.22, y], [0.22, y + 0.01]], 0.012, INK, 0.15); for (const s of [-1, 1]) { cut(g, ribbon([[s * 0.5, 1.1], [s * 0.75, 1.1], [s * 0.75, 1.3]], () => 0.03), BRASS, [0, 0, 0.08], { ink: 0.01 }); cut(g, blob([[-0.05, 0], [-0.08, 0.1], [0, 0.26], [0.08, 0.1], [0.05, 0]]), 'yellow', [s * 0.75, 1.32, 0.09], { glow: DARK ? 0.8 : 0.1, ink: 0.015 }); } for (const s of [-1, 1]) cut(g, box(s * 0.12 - 0.05, 0.1, s * 0.12 + 0.05, 0.2), BRASS, [0, 0, 0.1], { ink: 0.015 }); },
+  coop: g => { cut(g, box(-0.48, 0, 0.48, 0.86), WOOD); cut(g, poly([[-0.62, 0.82], [0, 1.34], [0.62, 0.82]]), shade(PALETTE.red, 0.3), [0, 0, 0.05]); for (const [x, y] of [[-0.22, 0.55], [0.22, 0.55], [0, 0.2]]) { cut(g, oval(0.15, 0.17), INK, [x, y, 0.07], { ink: 0 }); cut(g, blob([[-0.1, -0.12], [-0.08, 0.06], [0.02, 0.12], [0.1, 0], [0.1, -0.12]]), mix('muted', BONE, 0.5), [x, y, 0.1], { ink: 0.015 }); dot(g, x + 0.03, y + 0.04, 0.02, 'red', 0.17); cut(g, poly([[0, 0.03], [0, -0.03], [0.07, -0.01]]), BRASS, [x + 0.08, y + 0.02, 0.17], { ink: 0 }); } },
+  gin: g => { for (let i = 0; i < 3; i++) { const x = (i - 1) * 0.3; cut(g, poly([[-0.11, 0.4], [0.11, 0.4], [0.11, 0.95], [0.045, 1.08], [0.045, 1.28], [-0.045, 1.28], [-0.045, 1.08], [-0.11, 0.95]]), ['green', 'cyan', 'green'][i], [x, 0, 0], { glow: DARK ? 0.15 : 0 }); cut(g, box(-0.09, 0.72, 0.09, 0.9), BONE, [x, 0, 0.07], { ink: 0.01 }); } cut(g, box(-0.54, 0, 0.54, 0.64), WOOD, [0, 0, 0.1]); for (const y of [0.2, 0.42]) line(g, [[-0.52, y], [0.52, y]], 0.018, WOOD2, 0.17); cut(g, poly([[-0.09, 0], [0.09, 0], [0.03, 0.16], [0.03, 0.3], [-0.03, 0.3], [-0.03, 0.16]]), BONE, [0, 0.17, 0.18], { turn: 3.14, ink: 0.01 }).position.y = 0.46; },
+  seesaw: g => { cut(g, poly([[-0.3, 0], [0.3, 0], [0.06, 0.62], [-0.06, 0.62]]), shade(PALETTE.blue, 0.3)); cut(g, box(-1, -0.07, 1, 0.07), 'yellow', [0, 0.66, 0.08], { turn: 0.28 }); for (const s of [-1, 1]) { cut(g, ribbon([[s * 0.72, 0.1], [s * 0.72, 0.34], [s * 0.58, 0.36]], () => 0.03), COAL, [0, 0.66 + s * 0.02, 0.1], { turn: 0.28 }); } cut(g, blob([[-0.14, 0], [-0.2, 0.2], [-0.12, 0.42], [0.12, 0.42], [0.2, 0.2], [0.14, 0]]), 'magenta', [0.66, 0.96, 0.05]); dot(g, 0.66, 1.46, 0.001); cut(g, oval(0.15), SKIN, [0.66, 1.46, 0.08]); dot(g, 0.61, 1.48, 0.022, INK, 0.16); dot(g, 0.72, 1.48, 0.022, INK, 0.16); },
+  palm: g => { cut(g, poly([[-0.3, 0], [0.3, 0], [0.38, 0.46], [-0.38, 0.46]]), mix('orange', 'red', 0.4), [0, 0, 0.08]); cut(g, box(-0.42, 0.42, 0.42, 0.54), shade(mix('orange', 'red', 0.4), 0.2), [0, 0, 0.12]); cut(g, ribbon([[0, 0.5], [0.05, 0.85], [-0.02, 1.15]], () => 0.06), WOOD); for (const [x, y] of [[-0.75, 1.1], [-0.6, 1.55], [0.02, 1.85], [0.62, 1.5], [0.74, 1.02]]) cut(g, ribbon([[-0.02, 1.1], [x * 0.5, 1.15 + (y - 1) * 0.55], [x, y]], t => 0.13 * Math.sin((t * 0.86 + 0.1) * 3.1)), x * 3 % 1 > 0 ? GREEN : mix('green', 'cyan', 0.3), [0, 0, 0.04 + Math.abs(x) * 0.06]); },
+  goose: g => { for (const s of [-1, 1]) { line(g, [[s * 0.12, 0.35], [s * 0.12, 0.05]], 0.03, PALETTE.orange, -0.02); cut(g, poly([[-0.04, 0.08], [0.06, 0.08], [0.2, 0], [-0.1, 0]]), 'orange', [s * 0.12, 0, 0], { ink: 0.01 }); } cut(g, blob([[-0.7, 0.75], [-0.4, 0.3], [0.15, 0.25], [0.42, 0.55], [0.3, 0.85], [-0.2, 0.8]]), BONE); cut(g, ribbon([[0.22, 0.6], [0.42, 1], [0.24, 1.35], [0.36, 1.6]], t => 0.15 - t * 0.04), BONE, [0, 0, 0.03]); cut(g, blob([[-0.15, 0], [-0.08, 0.15], [0.1, 0.14], [0.17, 0], [0.04, -0.1]]), BONE, [0.4, 1.62, 0.08]); cut(g, poly([[0, 0.07], [0.3, 0.02], [0.02, -0.02]]), 'orange', [0.53, 1.63, 0.07], { ink: 0.012 }); cut(g, poly([[0, 0], [0.26, -0.1], [0, -0.07]]), 'orange', [0.52, 1.6, 0.07], { ink: 0.012 }); dot(g, 0.45, 1.68, 0.03, INK, 0.16); line(g, [[0.36, 1.77], [0.52, 1.71]], 0.015, INK, 0.16); const w = joint(g, [0.05, 0.7, 0.1]); w.name = 'wing'; cut(w, blob([[0.1, 0.02], [-0.3, 0.12], [-0.78, 0.18], [-0.5, -0.1], [-0.1, -0.22]]), mix(BONE, 'muted', 0.25)); },
+  ladder: g => { for (const s of [-1, 1]) cut(g, poly([[s * 0.36 - 0.05, 0], [s * 0.36 + 0.05, 0], [s * 0.24 + 0.05, 2.75], [s * 0.24 - 0.05, 2.75]]), pale(WOOD, 0.25)); for (let i = 0; i < 8; i++) { const y = 0.25 + i * 0.32, w = 0.38 - y * 0.044; cut(g, box(-w, y, w, y + 0.08), WOOD, [0, 0, 0.06], { ink: 0.018 }); } cut(g, poly([[-0.14, 0], [0.14, 0], [0.11, 0.24], [-0.11, 0.24]]), 'cyan', [0.2, 1.95, 0.14]); },
+  skittle: g => { const c = BONE; cut(g, blob([[-0.2, 0], [-0.36, 0.5], [-0.15, 1.05], [-0.2, 1.4], [0, 1.6], [0.2, 1.4], [0.15, 1.05], [0.36, 0.5], [0.2, 0]]), c); cut(g, box(-0.16, 0, 0.16, 0.07), 'red', [0, 1.02, 0.07], { ink: 0.015 }); cut(g, box(-0.15, 0, 0.15, 0.07), 'red', [0, 1.16, 0.07], { ink: 0.015 }); eyes(g, 0, 0.66, 0.11, 0.075, { iris: 'cyan' }); cut(g, oval(0.07, 0.09), INK, [0, 0.43, 0.1], { ink: 0 }); },
+  gramophone: g => { cut(g, box(-0.48, 0, 0.48, 0.5), WOOD, [0, 0, 0.08]); cut(g, box(-0.34, 0.1, 0.34, 0.38), shade(WOOD, 0.25), [0, 0, 0.14], { ink: 0.02 }); cut(g, oval(0.44, 0.08), INK, [0, 0.54, 0.1], { ink: 0 }); cut(g, ribbon([[0.25, 0.55], [0.4, 0.85], [0.05, 1.0]], () => 0.05), BRASS); cut(g, petal(9, 0.62, 0.12), BRASS, [-0.08, 1.35, 0.1]); cut(g, petal(9, 0.43, 0.12), shade(BRASS, 0.25), [-0.08, 1.35, 0.17]); cut(g, oval(0.17), INK, [-0.08, 1.35, 0.24], { ink: 0 }); cut(g, ribbon([[0.48, 0.25], [0.66, 0.25], [0.66, 0.1]], () => 0.025), IRON, [0, 0, 0.02]); },
+  pram: g => { const c = mix('magenta', 'blue', 0.35); for (const x of [-0.36, 0.36]) { cut(g, oval(0.27), COAL, [x, 0.27, 0.1]); cut(g, oval(0.2), pale(IRON, 0.4), [x, 0.27, 0.17], { ink: 0.02 }); for (let i = 0; i < 3; i++) line(g, [[x - Math.cos(i * 1.05) * 0.2, 0.27 - Math.sin(i * 1.05) * 0.2], [x + Math.cos(i * 1.05) * 0.2, 0.27 + Math.sin(i * 1.05) * 0.2]], 0.012, COAL, 0.24); } cut(g, blob([[-0.6, 0.95], [-0.45, 0.5], [0.4, 0.5], [0.62, 0.95]]), c, [0, 0, 0.05]); const hood = []; for (let i = 0; i <= 8; i++) { const a = 1.57 + i / 8 * 1.57; hood.push([0.05 + Math.cos(a) * 0.68, 0.93 + Math.sin(a) * 0.62]); } cut(g, poly([...hood, [0.05, 0.93]]), shade(c, 0.2), [0, 0, 0.02]); for (const a of [2.1, 2.6]) line(g, [[0.05, 0.95], [0.05 + Math.cos(a) * 0.64, 0.93 + Math.sin(a) * 0.58]], 0.015, INK, 0.09); cut(g, ribbon([[0.55, 0.92], [0.78, 1.05], [0.88, 1.2]], () => 0.035), IRON); cut(g, oval(0.17), SKIN, [0.2, 1.05, -0.02]); eyes(g, 0.2, 1.09, 0.06, 0.04, { z: 0.05 }); },
+  bollard: g => { cut(g, poly([[-0.34, 0], [0.34, 0], [0.22, 1.05], [-0.22, 1.05]]), COAL); cut(g, oval(0.3, 0.26), shade(COAL, 0.2), [0, 1.18, 0.05]); for (const y of [0.35, 0.75]) cut(g, poly([[-0.29 + y * 0.08, 0], [0.29 - y * 0.08, 0], [0.27 - y * 0.08, 0.16], [-0.27 + y * 0.08, 0.16]]), BONE, [0, y, 0.07], { ink: 0.02 }); cut(g, ribbon([[-0.5, 0.5], [-0.3, 0.62], [0, 0.58], [0.3, 0.66], [0.55, 0.45]], () => 0.045), pale(WOOD, 0.35), [0, 0, 0.14]); },
+  boiler: g => { const c = mix('orange', 'red', 0.45); for (const s of [-1, 1]) cut(g, box(s * 0.3 - 0.06, 0, s * 0.3 + 0.06, 0.25), COAL); cut(g, blob([[-0.42, 0.2], [-0.5, 0.75], [-0.42, 1.35], [0, 1.52], [0.42, 1.35], [0.5, 0.75], [0.42, 0.2]]), c); for (const y of [0.42, 1.12]) { cut(g, box(-0.49, y, 0.49, y + 0.09), shade(c, 0.35), [0, 0, 0.06], { ink: 0.015 }); for (let i = 0; i < 5; i++) dot(g, -0.38 + i * 0.19, y + 0.045, 0.022, BRASS, 0.13); } cut(g, oval(0.2), BONE, [0, 0.83, 0.08]); line(g, [[0, 0.83], [0.12, 0.93]], 0.02, PALETTE.red, 0.16); cut(g, ribbon([[0.2, 1.4], [0.2, 1.75], [0.5, 1.8]], () => 0.07), IRON, [0, 0, -0.03]); cut(g, petal(6, 0.17, 0.15), BONE, [0.68, 1.9, -0.02]); },
+  lamp: g => { cut(g, poly([[-0.24, 0], [0.24, 0], [0.12, 0.3], [-0.12, 0.3]]), COAL, [0, 0, 0.04]); cut(g, box(-0.06, 0.25, 0.06, 2.3), COAL); cut(g, ribbon([[-0.32, 2], [0, 1.94], [0.32, 2]], () => 0.03), COAL, [0, 0, 0.05]); cut(g, poly([[-0.14, 2.28], [0.14, 2.28], [0.27, 2.78], [-0.27, 2.78]]), 'yellow', [0, 0, 0.05], { glow: DARK ? 1 : 0.2 }); cut(g, poly([[-0.34, 2.76], [0.34, 2.76], [0.08, 3], [-0.08, 3]]), COAL, [0, 0, 0.1]); line(g, [[0, 2.3], [0, 2.76]], 0.018, COAL, 0.12); },
+  mattress: g => { const c = mix(BONE, 'blue', 0.25); cut(g, blob([[-0.6, 0.05], [-0.66, 1], [-0.58, 2.02], [0, 2.08], [0.58, 2.02], [0.66, 1], [0.6, 0.05], [0, 0]]), c); for (const x of [-0.42, -0.14, 0.14, 0.42]) cut(g, box(x - 0.05, 0.1, x + 0.05, 1.98), mix('blue', BONE, 0.2), [0, 0, 0.065], { ink: 0 }); for (const x of [-0.28, 0, 0.28]) for (const y of [0.45, 1.05, 1.65]) dot(g, x, y, 0.035, shade(c, 0.5), 0.1); for (const [x, y] of [[0.5, 2.1], [-0.35, 2.12]]) cut(g, ribbon([[0, 0], [0.08, 0.07], [-0.06, 0.13], [0.07, 0.2], [-0.05, 0.27], [0.03, 0.34]], () => 0.018, 40), IRON, [x, y - 0.05, 0], { ink: 0 }); cut(g, blob([[-0.2, 0], [-0.12, 0.2], [0.14, 0.22], [0.22, 0]]), shade(BRASS, 0.2), [0.22, 0.6, 0.09], { ink: 0.015 }); },
+  clock: g => { cut(g, box(-0.42, 0, 0.42, 0.34), WOOD2, [0, 0, 0.04]); cut(g, box(-0.3, 0.3, 0.3, 1.75), WOOD); cut(g, box(-0.19, 0.5, 0.19, 1.6), INK, [0, 0, 0.06], { ink: 0 }); const p = joint(g, [0, 1.55, 0.1]); p.name = 'pendulum'; line(p, [[0, 0], [0, -0.75]], 0.018, BRASS, 0); cut(p, oval(0.12), BRASS, [0, -0.78, 0.02]); cut(g, box(-0.43, 1.7, 0.43, 2.45), WOOD2, [0, 0, 0.04]); cut(g, poly([[-0.5, 2.42], [0.5, 2.42], [0.22, 2.6], [0, 2.78], [-0.22, 2.6]]), shade(WOOD2, 0.25), [0, 0, 0.08]); cut(g, oval(0.31), BONE, [0, 2.07, 0.1]); for (let i = 0; i < 12; i++) dot(g, Math.sin(i * 0.5236) * 0.24, 2.07 + Math.cos(i * 0.5236) * 0.24, 0.018, INK, 0.17); line(g, [[0, 2.07], [-0.14, 2.2]], 0.022, INK, 0.18); line(g, [[0, 2.07], [0.03, 2.29]], 0.015, INK, 0.18); },
+  organ: g => { const heights = [1.7, 2.05, 2.4, 2.7, 2.4, 2.05, 1.7]; heights.forEach((h, i) => { const x = (i - 3) * 0.235; cut(g, poly([[x - 0.1, 0.9], [x + 0.1, 0.9], [x + 0.1, h - 0.08], [x, h], [x - 0.1, h - 0.08]]), i % 2 ? BRASS : pale(BRASS, 0.3), [0, 0, i % 2 * 0.04]); cut(g, poly([[x - 0.055, 1.22], [x + 0.055, 1.22], [x, 1.4]]), INK, [0, 0, 0.11], { ink: 0 }); }); cut(g, box(-0.95, 0, 0.95, 1.05), WOOD2, [0, 0, 0.1]); cut(g, box(-0.6, 0.62, 0.6, 0.74), BONE, [0, 0, 0.18], { ink: 0.02 }); cut(g, box(-0.55, 0.78, 0.55, 0.88), BONE, [0, 0, 0.17], { ink: 0.02 }); for (const s of [-1, 1]) cut(g, blob([[-0.2, 0], [-0.14, 0.42], [0, 0.55], [0.14, 0.42], [0.2, 0]]), shade(WOOD2, 0.35), [s * 0.36, 0.05, 0.17], { ink: 0.015 }); },
+  cabinet: g => { const c = mix('green', 'muted', 0.55); cut(g, box(-0.45, 0, 0.45, 1.6), c); for (let i = 0; i < 4; i++) { cut(g, box(-0.37, 0.08 + i * 0.38, 0.37, 0.4 + i * 0.38), shade(c, 0.18), [i === 2 ? 0.06 : 0, 0, 0.07], { ink: 0.02 }); cut(g, box(-0.1, 0.2 + i * 0.38, 0.1, 0.27 + i * 0.38), BRASS, [i === 2 ? 0.06 : 0, 0, 0.14], { ink: 0.012 }); } cut(g, box(-0.2, 0, 0.16, 0.26), BONE, [0.05, 1.15, 0.04], { turn: 0.2, ink: 0.015 }); },
+  // Creatures, each with joints where it moves: al and ar are arms, head the head.
+  bailiff: g => { const c = mix('blue', '#000000', DARK ? 0.45 : 0.35); for (const s of [-1, 1]) { cut(g, box(s * 0.27 - 0.17, 0.06, s * 0.27 + 0.17, 0.9), COAL, [0, 0, -0.05]); cut(g, blob([[-0.26, 0], [-0.2, 0.2], [0.14, 0.22], [0.28, 0]]), INK, [s * 0.32, 0, 0.02], { ink: 0 }); } cut(g, poly([[-0.72, 0.62], [0.72, 0.62], [0.86, 1.55], [0.62, 2.22], [-0.62, 2.22], [-0.86, 1.55]]), c); cut(g, poly([[-0.2, 2.2], [0.2, 2.2], [0.1, 1.2], [-0.1, 1.2]]), BONE, [0, 0, 0.06], { ink: 0.02 }); cut(g, poly([[-0.07, 2.1], [0.07, 2.1], [0.1, 1.45], [0, 1.28], [-0.1, 1.45]]), 'red', [0, 0, 0.12], { ink: 0.02 }); for (const y of [1.0, 0.8]) dot(g, 0, y, 0.045, BRASS); const h = joint(g, [0, 2.25, 0.1]); h.name = 'head'; cut(h, blob([[-0.4, 0], [-0.5, 0.4], [-0.34, 0.78], [0.34, 0.78], [0.5, 0.4], [0.4, 0]]), SKIN); eyes(h, 0, 0.44, 0.19, 0.11, { lid: SKIN, angry: 0.35, iris: 'cyan' }); cut(h, blob([[-0.08, 0.3], [0, 0.46], [0.09, 0.28], [0, 0.2]]), mix(SKIN, 'red', 0.4), [0, -0.02, 0.2], { ink: 0.015 }); cut(h, blob([[-0.34, 0.13], [-0.12, 0.24], [0, 0.18], [0.12, 0.24], [0.34, 0.13], [0.14, 0.08], [0, 0.12], [-0.14, 0.08]]), WOOD2, [0, 0, 0.22], { ink: 0.012 }); cut(h, blob([[-0.46, 0.7], [-0.46, 1.06], [-0.2, 1.22], [0.2, 1.22], [0.46, 1.06], [0.46, 0.7]]), INK, [0, 0, 0.16], { ink: 0 }); cut(h, box(-0.64, 0.66, 0.64, 0.77), COAL, [0, 0, 0.24], { ink: 0.02 }); const l = joint(g, [-0.78, 2, 0.1]); l.name = 'al'; cut(l, ribbon([[0, 0], [-0.22, -0.5], [0.1, -0.85]], () => 0.15), c); cut(l, box(-0.2, 0, 0.42, 0.78), WOOD, [0.02, -1.3, 0.08]); cut(l, box(-0.14, 0.06, 0.36, 0.66), BONE, [0.02, -1.3, 0.14], { ink: 0.015 }); for (const y of [0.2, 0.33, 0.46]) line(l, [[-0.06, y - 1.3], [0.28, y - 1.3]], 0.014, INK, 0.22); const r = joint(g, [0.78, 2, 0.06]); r.name = 'ar'; cut(r, ribbon([[0, 0], [0.3, -0.45], [0.18, -0.95]], () => 0.15), c); cut(r, oval(0.16), SKIN, [0.17, -1.02, 0.06]); },
+  gull: g => { const grey = mix('muted', BONE, 0.45); for (const s of [-1, 1]) { const w = joint(g, [s * 0.45, 1.55, -0.1]); w.name = s > 0 ? 'ar' : 'al'; w.userData.flap = 1; cut(w, poly([[0, 0.25], [s * 0.7, 0.75], [s * 1.5, 0.85], [s * 1.3, 0.55], [s * 1.35, 0.35], [s * 1.0, 0.28], [s * 1.0, 0.05], [s * 0.6, 0.05], [0, -0.35]]), grey); cut(w, poly([[s * 1.05, 0.8], [s * 1.5, 0.85], [s * 1.3, 0.55], [s * 1.02, 0.6]]), INK, [0, 0, 0.065], { ink: 0 }); line(g, [[s * 0.18, 0.75], [s * 0.2, 0.08]], 0.045, PALETTE.orange, 0); cut(g, poly([[0, 0.12], [-0.22, 0], [0.22, 0]]), 'orange', [s * 0.22, 0, 0.06], { ink: 0.012 }); } cut(g, blob([[-0.5, 0.95], [-0.62, 1.5], [-0.3, 2.05], [0.3, 2.05], [0.62, 1.5], [0.5, 0.95], [0, 0.65]]), BONE); const h = joint(g, [0, 2.05, 0.1]); h.name = 'head'; cut(h, blob([[-0.38, 0], [-0.42, 0.4], [0, 0.72], [0.42, 0.4], [0.38, 0], [0, -0.14]]), BONE); eyes(h, 0, 0.36, 0.2, 0.14, { iris: 'yellow', lid: BONE, angry: 0.5 }); cut(h, blob([[-0.16, 0.22], [0.16, 0.22], [0.12, -0.12], [0, -0.42], [-0.12, -0.12]]), 'yellow', [0, 0, 0.24]); dot(h, 0.02, -0.24, 0.055, 'red', 0.32); cut(g, poly([[0, 0], [0.34, 0.07], [0.3, 0.2], [0.02, 0.12]]), 'orange', [-0.12, 1.5, 0.36], { turn: -0.4, ink: 0.015 }); },
+  dog: g => { const c = mix('orange', '#000000', 0.3); const t = joint(g, [0.95, 1.2, -0.06]); t.name = 'tail'; cut(t, ribbon([[0, 0], [0.35, 0.3], [0.3, 0.75]], u => 0.11 * (1 - u * 0.6)), c); for (const [x, z] of [[-0.55, 0.05], [-0.25, -0.1], [0.55, 0.05], [0.82, -0.1]]) cut(g, poly([[x - 0.13, 0], [x + 0.13, 0], [x + 0.11, 0.8], [x - 0.11, 0.8]]), z > 0 ? c : shade(c, 0.3), [0, 0, z]); cut(g, blob([[-0.85, 0.75], [-0.8, 1.35], [-0.1, 1.42], [0.7, 1.38], [1.0, 1], [0.75, 0.6], [0, 0.72]]), c); cut(g, blob([[-0.3, 0], [0.1, 0.18], [0.36, 0], [0.1, -0.2]]), shade(c, 0.35), [0.3, 1.15, 0.07], { ink: 0 }); const h = joint(g, [-0.72, 1.5, 0.12]); h.name = 'head'; cut(h, blob([[-0.36, -0.28], [-0.46, 0.2], [-0.2, 0.52], [0.25, 0.5], [0.46, 0.15], [0.34, -0.26]]), c); for (const s of [-1, 1]) cut(h, blob([[0, 0.1], [s * 0.2, 0.05], [s * 0.26, -0.4], [s * 0.08, -0.5], [-s * 0.04, -0.15]]), shade(c, 0.4), [s * 0.36, 0.35, 0.08]); cut(h, blob([[-0.3, -0.35], [-0.24, 0.02], [0.24, 0.02], [0.3, -0.35], [0, -0.48]]), pale(c, 0.5), [0, 0, 0.1]); cut(h, oval(0.13, 0.09), INK, [0, -0.02, 0.18], { ink: 0 }); line(h, [[-0.2, -0.25], [0, -0.32], [0.2, -0.25]], 0.02, INK, 0.18); for (const s of [-1, 1]) cut(h, poly([[-0.04, 0], [0.04, 0], [0, 0.13]]), '#ffffff', [s * 0.15, -0.28, 0.2], { ink: 0.01 }); eyes(h, 0, 0.22, 0.17, 0.1, { iris: 'red', lid: c, angry: 0.45 }); cut(g, ribbon([[-1.05, 1.2], [-0.72, 1.05], [-0.4, 1.22]], () => 0.07), 'red', [0, 0, 0.3]); cut(g, box(-0.12, -0.18, 0.12, 0.12), BRASS, [-0.72, 0.95, 0.36], { ink: 0.015 }); },
+  movers: g => { for (const s of [-1, 1]) { const c = s > 0 ? mix('green', 'muted', 0.35) : mix('yellow', 'muted', 0.35); cut(g, poly([[-0.34, 0], [-0.04, 0], [0, 0.6], [0.04, 0], [0.34, 0], [0.36, 0.95], [-0.36, 0.95]]), COAL, [s * 0.85, 0, 0]); cut(g, blob([[-0.42, 0.8], [-0.5, 1.5], [-0.3, 1.95], [0.3, 1.95], [0.5, 1.5], [0.42, 0.8]]), c, [s * 0.85, 0, 0.05]); cut(g, box(-0.28, 0.8, 0.28, 1.4), shade(c, 0.35), [s * 0.85, 0, 0.12], { ink: 0.02 }); const h = joint(g, [s * 0.88, 1.95, 0.12]); h.name = s > 0 ? 'head' : 'head2'; cut(h, blob([[-0.28, 0], [-0.32, 0.35], [0, 0.58], [0.32, 0.35], [0.28, 0]]), SKIN); cut(h, blob([[-0.36, 0.36], [-0.2, 0.62], [0.2, 0.62], [0.36, 0.36], [s * 0.6, 0.34]]), c, [0, 0, 0.12]); eyes(h, 0, 0.24, 0.12, 0.07, { iris: 'cyan' }); cut(h, oval(0.1, s > 0 ? 0.03 : 0.07), INK, [0, 0.07, 0.12], { ink: 0 }); } cut(g, blob([[-1.3, 0.95], [-1.2, 1.25], [1.2, 1.25], [1.3, 0.95], [1.1, 0.7], [-1.1, 0.7]]), 'magenta', [0, 0, 0.24]); for (const s of [-1, 1]) cut(g, blob([[-0.2, 0], [-0.22, 0.5], [0, 0.62], [0.22, 0.5], [0.2, 0]]), shade(PALETTE.magenta, 0.2), [s * 1.2, 0.72, 0.3]); cut(g, blob([[-0.95, 1.2], [-0.85, 1.75], [0, 1.9], [0.85, 1.75], [0.95, 1.2]]), shade(PALETTE.magenta, 0.12), [0, 0, 0.18]); for (const x of [-0.45, 0, 0.45]) dot(g, x, 1.5, 0.04, BRASS, 0.26); },
+  postman: g => { const c = mix('red', '#000000', 0.25); for (const s of [-1, 1]) { cut(g, box(s * 0.2 - 0.1, 0.05, s * 0.2 + 0.1, 1.15), COAL); cut(g, blob([[-0.2, 0], [-0.1, 0.16], [0.12, 0.16], [0.24, 0]]), INK, [s * 0.24, 0, 0.05], { ink: 0 }); } cut(g, poly([[-0.42, 0.95], [0.42, 0.95], [0.46, 2.15], [0.26, 2.4], [-0.26, 2.4], [-0.46, 2.15]]), c, [0, 0, 0.04]); for (const y of [1.2, 1.5, 1.8, 2.1]) dot(g, 0, y, 0.04, BRASS); const h = joint(g, [0, 2.4, 0.1]); h.name = 'head'; cut(h, blob([[-0.2, 0], [-0.26, 0.5], [0, 0.78], [0.26, 0.5], [0.2, 0], [0, -0.1]]), SKIN); eyes(h, 0, 0.4, 0.11, 0.075, { iris: 'green' }); cut(h, poly([[-0.05, 0.36], [0.05, 0.36], [0.28, 0.16], [0, 0.18]]), mix(SKIN, 'red', 0.35), [0, 0, 0.2], { ink: 0.012 }); line(h, [[-0.1, 0.08], [0.12, 0.06]], 0.02, INK, 0.1); cut(h, poly([[-0.3, 0.58], [-0.34, 0.86], [0.34, 0.86], [0.3, 0.58]]), c, [0, 0, 0.12]); cut(h, box(-0.38, 0.54, 0.38, 0.62), INK, [0, 0, 0.2], { ink: 0 }); cut(h, box(-0.07, 0.66, 0.07, 0.8), BRASS, [0, 0, 0.2], { ink: 0.01 }); cut(g, ribbon([[0.3, 2.3], [0, 1.8], [-0.5, 1.35]], () => 0.05), WOOD2, [0, 0, 0.12]); cut(g, poly([[-0.95, 0.75], [-0.2, 0.75], [-0.26, 1.4], [-0.9, 1.4]]), WOOD, [0, 0, 0.18]); for (let i = 0; i < 3; i++) cut(g, box(-0.15, 0, 0.15, 0.4), BONE, [-0.75 + i * 0.2, 1.28, 0.12], { turn: 0.25 - i * 0.2, ink: 0.015 }); const r = joint(g, [0.44, 2.1, 0.12]); r.name = 'ar'; cut(r, ribbon([[0, 0], [0.42, -0.35], [0.75, 0.1]], () => 0.1), c); cut(r, oval(0.11), SKIN, [0.78, 0.15, 0.05]); cut(r, box(-0.2, -0.13, 0.24, 0.15), BONE, [0.95, 0.34, 0.08], { turn: 0.2, ink: 0.02 }); cut(r, box(0.1, 0.02, 0.2, 0.11), 'red', [0.95, 0.34, 0.15], { turn: 0.2, ink: 0 }); },
+  donkey: g => { const c = mix('muted', BONE, DARK ? 0.35 : 0.15); for (const [x, z] of [[-0.5, 0.05], [-0.2, -0.1], [0.5, 0.05]]) { cut(g, poly([[x - 0.11, 0.1], [x + 0.11, 0.1], [x + 0.16, 1], [x - 0.16, 1]]), z > 0 ? c : shade(c, 0.3), [0, 0, z]); cut(g, box(x - 0.14, 0, x + 0.14, 0.15), INK, [0, 0, z + 0.05], { ink: 0 }); } const r = joint(g, [0.8, 0.95, -0.08]); r.name = 'ar'; cut(r, poly([[-0.15, 0.1], [0.15, 0.15], [0.62, -0.42], [0.45, -0.55]]), shade(c, 0.25)); cut(r, box(-0.14, -0.08, 0.14, 0.1), INK, [0.58, -0.54, 0.04], { turn: 0.8, ink: 0 }); cut(g, blob([[-0.85, 0.9], [-0.8, 1.55], [0, 1.5], [0.8, 1.6], [1.0, 1.1], [0.7, 0.75], [0, 0.82]]), c); cut(g, poly([[-0.35, 1.58], [0.42, 1.6], [0.38, 0.95], [-0.28, 0.95]]), 'red', [0, 0, 0.07]); for (const x of [-0.2, 0.05, 0.3]) line(g, [[x, 1.56], [x, 0.98]], 0.035, PALETTE.yellow, 0.14); const h = joint(g, [-0.75, 1.5, 0.12]); h.name = 'head'; cut(h, poly([[0.25, -0.25], [0.32, 0.35], [-0.05, 0.75], [-0.3, 0.5], [-0.2, -0.2]]), c, [0, 0, -0.04]); for (const s of [-1, 1]) cut(h, blob([[-0.08, 0], [-0.16, 0.45], [0, 0.82], [0.14, 0.42], [0.08, 0]]), shade(c, s > 0 ? 0.25 : 0.05), [-0.15 + s * 0.16, 0.68, s * 0.03], { turn: -s * 0.25 }); cut(h, blob([[-0.1, 0.8], [0.12, 0.55], [0, 0.05], [-0.3, -0.35], [-0.58, -0.3], [-0.6, 0], [-0.4, 0.55]]), c, [0, 0, 0.06]); cut(h, blob([[-0.66, 0.02], [-0.4, 0.1], [-0.18, -0.16], [-0.32, -0.42], [-0.62, -0.36]]), BONE, [0, 0, 0.12]); dot(h, -0.5, -0.08, 0.04, INK, 0.2); for (let i = 0; i < 3; i++) cut(h, box(-0.05, -0.12, 0.05, 0), '#ffffff', [-0.52 + i * 0.1, -0.24, 0.2], { ink: 0.012 }); eye(h, -0.17, 0.46, 0.14, 0.12, { lid: c, angry: 0.3, iris: 'orange', slit: false }); cut(h, poly([[-0.42, 0.72], [0.2, 0.82], [0.1, 0.98], [-0.05, 1.22], [-0.28, 0.9]]), pale(PALETTE.yellow, 0.2), [0.02, 0.02, 0.16]); },
+  attendant: g => { const c = mix('cyan', BONE, 0.3); for (const s of [-1, 1]) { cut(g, box(s * 0.2 - 0.07, 0.1, s * 0.2 + 0.07, 0.75), SKIN); cut(g, blob([[-0.2, 0], [-0.1, 0.12], [0.1, 0.12], [0.2, 0]]), WOOD2, [s * 0.22, 0, 0.04], { ink: 0.01 }); } cut(g, poly([[-0.42, 0.6], [-0.04, 0.6], [0, 0.8], [0.04, 0.6], [0.42, 0.6], [0.44, 1.1], [-0.44, 1.1]]), 'blue', [0, 0, 0.04]); cut(g, blob([[-0.5, 1.05], [-0.62, 1.5], [-0.36, 2.1], [0.36, 2.1], [0.62, 1.5], [0.5, 1.05]]), BONE, [0, 0, 0.07]); for (const y of [1.2, 1.45, 1.7, 1.95]) line(g, [[-0.5, y], [0, y - 0.05], [0.5, y]], 0.05, c, 0.14); const h = joint(g, [0, 2.1, 0.12]); h.name = 'head'; cut(h, blob([[-0.28, 0], [-0.34, 0.34], [0, 0.6], [0.34, 0.34], [0.28, 0]]), SKIN); cut(h, poly([[-0.3, 0.28], [0.3, 0.28], [0.26, 0.44], [-0.26, 0.44]]), INK, [0, 0, 0.1], { ink: 0 }); cut(h, blob([[-0.2, 0.02], [0, 0.12], [0.2, 0.02], [0, -0.02]]), INK, [0, 0.04, 0.1], { ink: 0 }); cut(h, blob([[-0.85, 0.46], [-0.4, 0.55], [-0.28, 0.82], [0.28, 0.82], [0.4, 0.55], [0.85, 0.46], [0, 0.38]]), BRASS, [0, 0, 0.14]); for (const s of [-1, 1]) { const a = joint(g, [s * 0.5, 1.95, 0.1]); a.name = s > 0 ? 'ar' : 'al'; cut(a, ribbon([[0, 0], [s * 0.35, -0.35], [s * 0.6, 0.02]], () => 0.085), SKIN); const ch = joint(a, [s * 0.75, -0.1, 0.06]); cut(ch, box(-0.06, -1.1, 0.06, 0.9), WOOD, [0, 0, 0], { turn: s * 0.18 }); cut(ch, box(-0.06, -1.1, 0.06, 0.9), WOOD, [0, 0, 0.05], { turn: -s * 0.14 }); cut(ch, poly([[-0.2, -0.5], [0.2, -0.5], [0.15, 0.75], [-0.15, 0.75]]), s > 0 ? 'red' : 'green', [0, 0, 0.1]); line(ch, [[0, -0.48], [0, 0.73]], 0.05, BONE, 0.17); } },
+  landlady: g => { const c = PALETTE.magenta; cut(g, blob([[-0.95, 0.05], [-0.85, 0.7], [-0.45, 1.35], [0.45, 1.35], [0.85, 0.7], [0.95, 0.05], [0, -0.02]]), c); for (const [x, y] of [[-0.6, 0.3], [-0.25, 0.55], [0.15, 0.25], [0.5, 0.6], [0.7, 0.2], [0, 0.9], [-0.4, 0.9]]) cut(g, petal(5, 0.11, 0.4), 'yellow', [x, y, 0.07], { ink: 0.012 }); cut(g, poly([[-0.4, 1.3], [0.4, 1.3], [0.55, 0.3], [-0.55, 0.3]]), BONE, [0, 0, 0.12]); cut(g, blob([[-0.6, 1.2], [-0.68, 1.75], [-0.35, 2.12], [0.35, 2.12], [0.68, 1.75], [0.6, 1.2]]), shade(c, 0.15), [0, 0, 0.16]); const h = joint(g, [0, 2.1, 0.2]); h.name = 'head'; cut(h, blob([[-0.34, 0], [-0.42, 0.36], [-0.2, 0.68], [0.2, 0.68], [0.42, 0.36], [0.34, 0], [0, -0.12]]), SKIN); eyes(h, 0, 0.36, 0.16, 0.1, { lid: 'cyan', angry: 0.3, iris: 'magenta' }); cut(h, blob([[-0.14, 0.06], [-0.05, 0.12], [0, 0.09], [0.05, 0.12], [0.14, 0.06], [0, -0.01]]), 'red', [0, 0, 0.12], { ink: 0.01 }); for (const [x, y] of [[-0.46, 0.45], [-0.36, 0.75], [0, 0.92], [0.36, 0.75], [0.46, 0.45]]) { cut(h, oval(0.2, 0.15), mix('orange', 'red', 0.3), [x, y, 0.1]); cut(h, oval(0.13, 0.07), BONE, [x, y, 0.17], { ink: 0.015 }); } const l = joint(g, [-0.6, 1.9, 0.22]); l.name = 'al'; cut(l, ribbon([[0, 0], [-0.5, -0.35], [-0.2, -0.75]], () => 0.12), shade(c, 0.25)); const r = joint(g, [0.6, 1.9, 0.22]); r.name = 'ar'; cut(r, ribbon([[0, 0], [0.45, -0.2], [0.6, 0.3]], () => 0.12), shade(c, 0.25)); cut(r, oval(0.13), SKIN, [0.62, 0.38, 0.06]); cut(r, box(-0.07, 0, 0.07, 1.0), WOOD, [0.66, 0.42, 0.02], { turn: -0.25 }); cut(r, blob([[-0.2, 0], [-0.26, 0.3], [0, 0.42], [0.26, 0.3], [0.2, 0]]), IRON, [0.92, 1.35, 0.06], { turn: -0.25 }); },
+  crab: g => { const c = mix('red', 'orange', 0.35); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) cut(g, ribbon([[s * 0.6, 0.8], [s * (1.15 + i * 0.22), 1.1 - i * 0.2], [s * (1.2 + i * 0.3), 0]], u => 0.1 * (1 - u * 0.7)), shade(c, 0.2 + i * 0.1), [0, 0, -0.04 - i * 0.04]); const a = joint(g, [s * 0.95, 1.2, 0.12]); a.name = s > 0 ? 'ar' : 'al'; cut(a, ribbon([[0, 0], [s * 0.45, 0.1], [s * 0.5, 0.55]], () => 0.14), shade(c, 0.1)); cut(a, blob([[-0.3, 0], [-0.46, 0.55], [-0.2, 1.05], [-0.08, 0.6], [0.06, 0.55], [0.26, 0.95], [0.42, 0.45], [0.26, 0]]), c, [s * 0.5, 0.5, 0.06], { size: s > 0 ? 1.15 : 0.9 }); } cut(g, blob([[-1.1, 0.95], [-0.9, 1.5], [0, 1.75], [0.9, 1.5], [1.1, 0.95], [0.7, 0.5], [-0.7, 0.5]]), c, [0, 0, 0.06]); for (const [x, y] of [[-0.6, 1.35], [-0.2, 1.5], [0.35, 1.45], [0.7, 1.2]]) cut(g, oval(0.09), pale(c, 0.35), [x, y, 0.13], { ink: 0.015 }); for (const s of [-1, 1]) { line(g, [[s * 0.28, 1.55], [s * 0.32, 2]], 0.05, shade(c, 0.2), 0.02); eye(g, s * 0.33, 2.1, 0.1, 0.19, { iris: 'green', lid: c, angry: 0.35, slit: false }); } cut(g, blob([[-0.38, 0.9], [0, 1.0], [0.38, 0.9], [0.2, 0.72], [-0.2, 0.72]]), INK, [0, 0, 0.13], { ink: 0 }); teeth(g, 5, 0.12, 0.95, 0.2, 0.11, BONE); cut(g, poly([[-0.4, 0], [0.4, 0], [0.34, 0.12], [0.24, 0.12], [0.22, 0.5], [-0.22, 0.5], [-0.24, 0.12], [-0.34, 0.12]]), COAL, [-0.05, 1.68, 0.02], { turn: 0.12 }); },
+  carousel: g => { const gold = BRASS; cut(g, poly([[-1.7, 0], [1.7, 0], [1.55, 0.36], [-1.55, 0.36]]), shade(PALETTE.red, 0.3), [0, 0, 0.1]); for (let i = 0; i < 9; i++) cut(g, oval(0.08), 'yellow', [-1.36 + i * 0.34, 0.18, 0.17], { glow: DARK ? 0.9 : 0.1, ink: 0.015 }); cut(g, box(-0.2, 0.3, 0.2, 3), gold, [0, 0, -0.1]); for (const x of [-1.3, -0.65, 0.65, 1.3]) cut(g, box(x - 0.03, 0.3, x + 0.03, 2.5), pale(gold, 0.3), [0, 0, 0.02], { ink: 0.01 }); for (const [x, y, c, n] of [[-0.98, 1.0, 'cyan', 'al'], [0.98, 1.1, 'magenta', 'ar']]) { const s = Math.sign(x), h = joint(g, [x, y, 0.14]); h.name = n; h.userData.ride = s; cut(h, blob([[-0.5, 0], [-0.42, 0.36], [0.2, 0.32], [0.42, 0.75], [0.7, 0.62], [0.52, 0.2], [0.4, -0.12], [-0.4, -0.14]].map(([a, b]) => [a * s, b])), c); for (const q of [-0.35, -0.2, 0.25, 0.4]) line(h, [[q * s, -0.05], [(q + 0.12) * s, -0.5]], 0.05, shade(PALETTE[c], 0.2), -0.02); cut(h, blob([[-0.2, 0.34], [0.15, 0.32], [0.1, 0.02], [-0.18, 0.02]].map(([a, b]) => [a * s, b])), 'yellow', [0, 0, 0.07], { ink: 0.015 }); dot(h, 0.5 * s, 0.6, 0.04, INK, 0.1); } const h = joint(g, [0, 1.75, 0.2]); h.name = 'head'; cut(h, petal(12, 0.72, 0.1), gold); cut(h, oval(0.56), BONE, [0, 0, 0.07]); eyes(h, 0, 0.12, 0.2, 0.15, { z: 0.14, iris: 'red', lid: 'red', angry: 0.4 }); cut(h, blob([[-0.36, -0.12], [0, -0.22], [0.36, -0.12], [0.22, -0.4], [-0.22, -0.4]]), INK, [0, 0, 0.14], { ink: 0 }); teeth(h, 6, 0.1, -0.17, 0.21, 0.1, '#ffffff'); for (let i = 0; i < 8; i++) { const x0 = -1.85 + i * 0.4625, x1 = x0 + 0.4625; cut(g, poly([[x0, 2.5], [x1, 2.5], [x1 * 0.08, 3.5], [x0 * 0.08, 3.5]]), i % 2 ? BONE : 'red', [0, 0, 0.06 + i % 2 * 0.02], { ink: 0.025 }); cut(g, oval(0.23, 0.17), i % 2 ? BONE : 'red', [(x0 + x1) / 2, 2.48, 0.14], { ink: 0.02 }); } cut(g, poly([[0, 0], [0.5, 0.16], [0, 0.34]]), 'yellow', [0, 3.6, 0.05]); line(g, [[0, 3.4], [0, 3.95]], 0.03, COAL, 0.02); },
+  mayor: g => { const c = mix('red', '#000000', 0.3); for (const s of [-1, 1]) { cut(g, box(s * 0.35 - 0.16, 0, s * 0.35 + 0.16, 0.6), BONE, [0, 0, -0.04]); cut(g, blob([[-0.28, 0], [-0.2, 0.22], [0.2, 0.22], [0.3, 0]]), INK, [s * 0.4, 0, 0.02], { ink: 0 }); } cut(g, blob([[-1.15, 0.5], [-1.25, 1.5], [-0.7, 2.5], [0.7, 2.5], [1.25, 1.5], [1.15, 0.5], [0, 0.32]]), c); cut(g, poly([[-0.95, 2.45], [-0.45, 2.5], [-0.35, 0.5], [-0.9, 0.5]]), BONE, [0, 0, 0.07]); cut(g, poly([[0.95, 2.45], [0.45, 2.5], [0.35, 0.5], [0.9, 0.5]]), BONE, [0, 0, 0.07]); for (const s of [-1, 1]) for (const y of [0.8, 1.3, 1.8, 2.2]) cut(g, spiky(3, 0.07, 0.04), INK, [s * 0.66, y, 0.14], { ink: 0 }); cut(g, blob([[-0.42, 0.6], [-0.5, 1.4], [0, 2.2], [0.5, 1.4], [0.42, 0.6]]), mix('yellow', BONE, 0.6), [0, 0, 0.04]); cut(g, ribbon([[-0.85, 2.3], [-0.6, 1.5], [0, 1.15], [0.6, 1.5], [0.85, 2.3]], () => 0.08, 40), BRASS, [0, 0, 0.18], { ink: 0.02 }); cut(g, spiky(10, 0.3, 0.23), BRASS, [0, 1.05, 0.24]); cut(g, poly([[-0.1, -0.12], [0.1, -0.12], [0.1, 0.08], [0.04, 0.12], [-0.04, 0.12], [-0.1, 0.08]]), INK, [0, 1.05, 0.31], { ink: 0 }); const h = joint(g, [0, 2.5, 0.16]); h.name = 'head'; cut(h, blob([[-0.5, 0.05], [-0.62, 0.35], [-0.4, 0.85], [0.4, 0.85], [0.62, 0.35], [0.5, 0.05], [0, -0.12]]), SKIN); for (const s of [-1, 1]) cut(h, blob([[0, 0], [s * 0.28, 0.12], [s * 0.2, 0.5], [s * 0.02, 0.45]]), BONE, [s * 0.46, 0.08, 0.08]); eyes(h, 0, 0.52, 0.2, 0.12, { lid: SKIN, iris: 'blue', angry: -0.25 }); cut(h, oval(0.14, 0.12), mix('red', SKIN, 0.35), [0, 0.35, 0.22], { ink: 0.02 }); cut(h, blob([[-0.3, 0.2], [0, 0.1], [0.3, 0.2], [0.16, 0.0], [-0.16, 0.0]]), '#ffffff', [0, 0, 0.14], { ink: 0.02 }); for (const x of [-0.12, 0, 0.12]) line(h, [[x, 0.16], [x, 0.03]], 0.01, INK, 0.21); cut(h, poly([[-0.8, 0.82], [-0.3, 1.02], [0, 1.3], [0.3, 1.02], [0.8, 0.82], [0, 0.72]]), INK, [0, 0, 0.2], { ink: 0 }); cut(h, petal(6, 0.12, 0.3), 'red', [0, 1.0, 0.27], { ink: 0.015 }); const r = joint(g, [1.0, 2.15, 0.12]); r.name = 'ar'; cut(r, ribbon([[0, 0], [0.45, -0.25], [0.5, 0.35]], () => 0.17), shade(c, 0.15)); cut(r, oval(0.16), SKIN, [0.5, 0.45, 0.08]); cut(r, oval(0.07, 0.35), WOOD, [0.5, 0.65, 0.03]); cut(r, blob([[-0.14, 0], [-0.22, 0.32], [0.22, 0.32], [0.14, 0]]), BRASS, [0.5, 0.95, 0.06]); const l = joint(g, [-1.0, 2.15, 0.12]); l.name = 'al'; cut(l, ribbon([[0, 0], [-0.4, -0.5], [-0.05, -0.85]], () => 0.17), shade(c, 0.15)); cut(l, oval(0.15), SKIN, [0, -0.88, 0.06]); },
+  hotel: g => { const c = mix('yellow', BONE, 0.35), d = shade(c, 0.3); for (const s of [-1, 1]) { cut(g, box(s * 2.1 - 0.75, 0, s * 2.1 + 0.75, 4.1), shade(c, 0.12), [0, 0, -0.06]); cut(g, poly([[s * 2.1 - 0.9, 4.05], [s * 2.1 + 0.9, 4.05], [s * 2.1 + 0.2, 5.3], [s * 2.1 - 0.2, 5.3]]), shade(PALETTE.cyan, 0.3), [0, 0, 0.02]); line(g, [[s * 2.1, 5.2], [s * 2.1, 5.8]], 0.03, COAL, 0); cut(g, poly([[0, 0], [0.55, 0.14], [0, 0.3]]), 'red', [s * 2.1, 5.5, 0.04]); for (let y = 0; y < 4; y++) for (const x of [-0.35, 0.35]) { cut(g, box(-0.2, 0, 0.2, 0.58), (x * s + y) % 2 > 0.4 ? 'yellow' : INK, [s * 2.1 + x, 0.45 + y * 0.9, 0.03], { glow: DARK && (x * s + y) % 2 > 0.4 ? 0.7 : 0, ink: 0.03 }); cut(g, box(-0.28, -0.06, 0.28, 0.03), d, [s * 2.1 + x, 0.42 + y * 0.9, 0.08], { ink: 0.012 }); } } cut(g, box(-1.5, 0, 1.5, 4.5), c); cut(g, poly([[-1.65, 4.45], [1.65, 4.45], [1.2, 5.0], [0.6, 5.1], [0, 5.7], [-0.6, 5.1], [-1.2, 5.0]]), shade(PALETTE.cyan, 0.3), [0, 0, 0.05]); cut(g, box(-1.2, 0, 1.2, 0.5), 'red', [0, 4.02, 0.1]); for (const [i, t] of [...'HOTEL'].entries()) { const x = -0.84 + i * 0.42, L = { H: [[-0.1, -0.15, -0.04, 0.15], [0.04, -0.15, 0.1, 0.15], [-0.1, -0.03, 0.1, 0.03]], O: [[-0.1, -0.15, -0.04, 0.15], [0.04, -0.15, 0.1, 0.15], [-0.1, 0.09, 0.1, 0.15], [-0.1, -0.15, 0.1, -0.09]], T: [[-0.03, -0.15, 0.03, 0.15], [-0.11, 0.09, 0.11, 0.15]], E: [[-0.1, -0.15, -0.04, 0.15], [-0.1, 0.09, 0.1, 0.15], [-0.1, -0.03, 0.06, 0.03], [-0.1, -0.15, 0.1, -0.09]], L: [[-0.1, -0.15, -0.04, 0.15], [-0.1, -0.15, 0.1, -0.09]] }[t]; for (const b of L) cut(g, box(...b), BONE, [x, 4.27, 0.17], { glow: DARK ? 0.7 : 0, ink: 0 }); } for (const s of [-1, 1]) { cut(g, oval(0.42, 0.52), INK, [s * 0.68, 3.1, 0.06], { ink: 0 }); eye(g, s * 0.68, 3.1, 0.1, 0.36, { iris: 'orange', lid: d, angry: 0.4, slit: false }); cut(g, box(-0.5, -0.08, 0.5, 0.06), d, [s * 0.68, 2.5, 0.1]); for (let i = 0; i < 5; i++) cut(g, box(-0.02, 0, 0.02, 0.22), COAL, [s * 0.68 - 0.4 + i * 0.2, 2.56, 0.14], { ink: 0 }); } cut(g, box(-0.14, 1.9, 0.14, 2.6), d, [0, 0, 0.08]); cut(g, blob([[-1.05, 0], [-1.1, 1.1], [0, 1.72], [1.1, 1.1], [1.05, 0]]), INK, [0, 0, 0.1], { ink: 0 }); const j = joint(g, [0, 1.42, 0.16]); j.name = 'jaw'; teeth(j, 7, 0.28, 0.06, 0, 0.42, BONE, -0.28); cut(g, poly([[-0.4, 0.01], [0.4, 0.01], [0.16, 0.95], [-0.16, 0.95]]), 'red', [0, 0, 0.17]); teeth(g, 7, 0.28, 0, 0.22, 0.3, BONE, 0, false); },
+  // Tools lying in the street.
+  brick: g => { for (const [x, y, t] of [[-0.35, 0, 0], [0.35, 0, 0], [0, 0.3, 0], [0.02, 0.62, 0.15]]) cut(g, box(-0.32, 0, 0.32, 0.27), y === 0.3 ? shade(PALETTE.red, 0.2) : mix('red', 'orange', 0.3), [x, y, y * 0.1], { turn: t }); },
+  carbon: g => { cut(g, box(-0.45, 0, 0.45, 1.1), mix('blue', '#000000', 0.55), [0.1, 0, 0], { turn: -0.08 }); cut(g, box(-0.45, 0, 0.45, 1.1), BONE, [-0.06, 0.04, 0.08], { turn: 0.06 }); for (let i = 0; i < 5; i++) line(g, [[-0.4, 0.3 + i * 0.16], [0.22 - i % 2 * 0.2, 0.32 + i * 0.16]], 0.018, INK, 0.16); },
+  glove: g => { cut(g, box(-0.25, 0, 0.25, 0.4), BONE); cut(g, blob([[-0.35, 0.35], [-0.5, 0.8], [-0.35, 1.25], [0.15, 1.32], [0.45, 1], [0.35, 0.4]]), 'red', [0, 0, 0.06]); cut(g, blob([[-0.3, 0.45], [-0.62, 0.65], [-0.55, 0.95], [-0.2, 0.85]]), shade(PALETTE.red, 0.2), [0.02, 0, 0.12]); for (const y of [0.12, 0.25]) line(g, [[-0.15, y], [0.15, y + 0.04]], 0.02, INK, 0.08); },
+  pocket: g => { const c = mix('green', 'orange', 0.5); cut(g, poly([[-0.4, 1.7], [0.4, 1.7], [0.8, 0.75], [0.55, 0.65], [0.42, 0.95], [0.55, 0.05], [-0.55, 0.05], [-0.42, 0.95], [-0.55, 0.65], [-0.8, 0.75]]), shade(c, 0.2)); for (const s of [-1, 1]) cut(g, box(-0.17, 0, 0.17, 0.28), c, [s * 0.27, 0.3, 0.08], { ink: 0.02 }); line(g, [[0, 1.6], [0, 0.08]], 0.015, INK, 0.08); for (const y of [0.75, 1.05, 1.35]) dot(g, 0.07, y, 0.035, BRASS); cut(g, poly([[-0.3, 1.72], [0, 1.4], [0.3, 1.72]]), INK, [0, 0, 0.08], { ink: 0 }); line(g, [[0, 1.7], [0, 2], [0.1, 2.05]], 0.025, IRON, 0); },
+  skip: g => { cut(g, blob([[-0.6, 0.6], [-0.4, 1.1], [0, 0.95], [0.3, 1.2], [0.65, 0.7]]), shade(WOOD, 0.1), [0, 0, -0.03]); cut(g, box(-0.08, 0.5, 0.06, 1.45), WOOD, [-0.2, 0, 0], { turn: 0.3 }); cut(g, poly([[-0.62, 0], [0.62, 0], [0.95, 0.8], [-0.95, 0.8]]), 'yellow', [0, 0, 0.06]); for (let i = 0; i < 4; i++) cut(g, poly([[-0.1, 0.22], [0.06, 0.22], [0.2, 0.5], [0.04, 0.5]]), INK, [-0.48 + i * 0.3, 0, 0.13], { ink: 0 }); cut(g, box(-1.0, 0.74, 1.0, 0.86), shade(PALETTE.yellow, 0.3), [0, 0, 0.12]); },
+  sign: g => { cut(g, box(-0.09, 0, 0.09, 2.6), WOOD2); for (const s of [-1, 1]) cut(g, poly([[0, 0], [s * 0.95, 0], [s * 1.2, 0.21], [s * 0.95, 0.42], [0, 0.42]]), BONE, [0, s > 0 ? 1.95 : 1.4, 0.08], { turn: s * 0.05 }); dot(g, 0, 2.66, 0.13, BRASS, 0); },
+};
+// The prop behind a flat: a strut to the ground and a crossbar.
+function strut(g, h, w) { cut(g, box(-0.045, 0, 0.045, h), WOOD2, [0, 0, -0.1], { ink: 0 }); cut(g, box(-w, h * 0.55, w, h * 0.55 + 0.08), WOOD2, [0, 0, -0.1], { ink: 0 }); const leg = cut(g, box(-0.045, 0, 0.045, h * 0.8), pale(WOOD, 0.2), [0, 0, -0.1], { ink: 0.012 }); leg.position.set(0, 0.02, -h * 0.4 * 4); leg.rotation.x = 1.05; leg.scale.y = 1.9; }
+// The same drawing as a picture for the cards, read back off the flat pieces.
+const pictures = new Map();
+function picture(k) {
+  if (pictures.has(k)) return pictures.get(k);
+  const g = new THREE.Group(), keep = cards; cards = new Map(); ART[k](g); cards = keep; g.updateMatrixWorld(true);
+  const list = []; let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const v = new THREE.Vector3();
+  g.traverse(m => { if (!m.isMesh) return; const z = v.setFromMatrixPosition(m.matrixWorld).z, pts = m.userData.flat.pts.map(p => { v.set(p.x, p.y, 0).applyMatrix4(m.matrixWorld); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, -v.y); y1 = Math.max(y1, -v.y); return `${v.x.toFixed(2)},${(-v.y).toFixed(2)}`; }); list.push({ z, s: `<polygon points="${pts.join(' ')}" fill="${m.userData.flat.color}"${m.userData.flat.ink ? ` stroke="${INK}" stroke-width=".05" stroke-linejoin="round"` : ''}/>` }); m.geometry.dispose(); });
+  const svg = `<svg viewBox="${(x0 - 0.06).toFixed(2)} ${(y0 - 0.06).toFixed(2)} ${(x1 - x0 + 0.12).toFixed(2)} ${(y1 - y0 + 0.12).toFixed(2)}">${list.sort((a, b) => a.z - b.z).map(o => o.s).join('')}</svg>`;
+  pictures.set(k, svg); return svg;
+}
+
+// ---- MODELS. A drawing's pieces are fused into one mesh per moving part, with its colours in the corners.
+const paintStock = (extra = {}) => new THREE.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: 1, ...extra });
+let paperMat, glowMat, ghostMat, badGhostMat;
+const GLOWS = new Set();
+function fuse(node, mat = paperMat) {
+  node.updateMatrix(); const parts = [[], []];
+  for (const c of [...node.children]) if (c.isMesh) { c.updateMatrix(); parts[c.material[0].emissiveIntensity > 0.1 ? 1 : 0].push(c); node.remove(c); } else fuse(c, mat);
+  parts.forEach((list, lit) => {
+    if (!list.length) return;
+    const P = [], N = [], T = [], C = [], v = new THREE.Vector3(), turn = new THREE.Matrix3();
+    for (const m of list) { const { position, normal, uv } = m.geometry.attributes; turn.getNormalMatrix(m.matrix); const flat = m.rotation.x === 0;
+      for (const gr of m.geometry.groups) { const col = m.material[gr.materialIndex].color; for (let i = gr.start; i < gr.start + gr.count; i++) { v.fromBufferAttribute(position, i).applyMatrix4(m.matrix); P.push(v.x, v.y, v.z); v.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize(); if (!(v.lengthSq() > 0.5)) v.set(0, 0, 1); N.push(v.x, v.y, v.z); T.push(uv.getX(i) + m.position.x, uv.getY(i) + m.position.y); C.push(col.r, col.g, col.b); } }
+      m.geometry.dispose(); }
+    const g = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
+    const mesh = new THREE.Mesh(g, lit ? glowMat : mat); mesh.castShadow = !lit; mesh.receiveShadow = !lit; node.add(mesh);
+  });
+  return node;
+}
+const molds = new Map();
+function model(k) {
+  if (!molds.has(k)) {
+    const g = new THREE.Group(); cards = new Map(); ART[k](g); const b = new THREE.Box3().setFromObject(g), tall = b.max.y, wide = Math.min(b.max.x, -b.min.x);
+    strut(g, tall * 0.8, Math.min(0.8, wide * 0.6)); fuse(g); g.userData.tall = tall; molds.set(k, g);
+  }
+  const m = molds.get(k).clone(true); m.scale.z = 0.25; m.userData = { tall: molds.get(k).userData.tall }; return m;
+}
+function ghostOf(k) { const g = model(k); g.traverse(m => { if (m.isMesh) { m.material = ghostMat; m.castShadow = false; m.receiveShadow = false; } }); return g; }
+
+// ---- THE TOWN: stage wings on both sides of one road, which stand up and fall down like everything else.
+const GAP = 1.3, ROWX = 0.45, slotZ = i => -0.9 - i * GAP;
+let lands = [], land = null, road, marks = [], spotMeshes = {}, farMat = [];
+const WALLS = ['red', 'cyan', 'yellow', 'green', 'magenta', 'orange', 'blue'];
+const wall = i => mix(WALLS[((i % 7) + 7) % 7], mix('muted', BONE, DARK ? 0.25 : 0.45), 0.42);
+function pane(g, x, y, w, h, lit, frame, boarded) { cut(g, box(-w / 2 - 0.08, -0.08, w / 2 + 0.08, h + 0.08), frame, [x, y, 0.05], { ink: 0.03 }); cut(g, box(-w / 2, 0, w / 2, h), lit ? 'yellow' : mix('blue', '#000000', 0.6), [x, y, 0.11], { glow: lit && DARK ? 0.75 : 0, ink: 0.02 }); cut(g, box(-0.025, 0, 0.025, h), frame, [x, y, 0.17], { ink: 0 }); cut(g, box(-w / 2, h * 0.5 - 0.025, w / 2, h * 0.5 + 0.025), frame, [x, y, 0.17], { ink: 0 }); if (boarded) for (const t of [0.5, -0.45]) cut(g, box(-w * 0.72, -0.08, w * 0.72, 0.08), pale(WOOD, 0.25), [x, y + h / 2, 0.2 + t * 0.04], { turn: t, ink: 0.02 }); }
+function notice(g, x, y) { cut(g, box(-0.22, 0, 0.22, 0.56), BONE, [x, y, 0.2], { turn: 0.06, ink: 0.02 }); cut(g, box(-0.15, 0.38, 0.15, 0.47), 'red', [x, y, 0.27], { turn: 0.06, ink: 0 }); for (let i = 0; i < 3; i++) line(g, [[x - 0.15, y + 0.12 + i * 0.09], [x + 0.13, y + 0.13 + i * 0.09]], 0.012, INK, 0.28); }
+const HOUSES = {
+  terrace(g, i) { const c = wall(i), t = shade(c, 0.4), w = 2.1, h = 4.6 + (i * 7 % 3) * 0.35; cut(g, poly([[-w, 0], [w, 0], [w, h], [0, h + 1.25], [-w, h]]), c); cut(g, poly([[-w - 0.2, h - 0.12], [0, h + 1.15], [w + 0.2, h - 0.12], [w + 0.2, h + 0.16], [0, h + 1.5], [-w - 0.2, h + 0.16]]), shade(PALETTE.blue, 0.5), [0, 0, 0.08]); for (const x of [-1.5, -1.12]) cut(g, box(x - 0.14, h + 0.5, x + 0.14, h + 1.6 + (x < -1.3 ? 0 : 0.14)), mix('red', 'orange', 0.5), [0, 0, -0.05]); for (const [x, y] of [[-1.1, 2.75], [1.1, 2.75], [1.05, 0.85]]) pane(g, x, y, 0.85, 1.15, (i + x * 10 | 0) % 3 === 0, t, (i + y * 4 | 0) % 2 === 0); cut(g, box(-1.6, 0, -0.6, 2), t, [0, 0, 0.05]); cut(g, box(-1.48, 0, -0.72, 1.85), WALLS[(i + 3) % 7], [0, 0, 0.11]); dot(g, -0.85, 0.9, 0.05, BRASS, 0.2); if (i % 2) notice(g, -1.1, 1.05); for (let k = 0; k < 5; k++) { const x = scatter(-1.8, 1.6), y = scatter(0.4, h - 0.3); cut(g, box(0, 0, 0.3, 0.1), shade(c, 0.2), [x, y, 0.045], { ink: 0.012 }); } },
+  shop(g, i) { const c = wall(i + 2), a = WALLS[(i + 4) % 7]; cut(g, box(-2.2, 0, 2.2, 4.3), c); cut(g, poly([[-2.35, 4.2], [2.35, 4.2], [2.2, 4.6], [1.2, 4.75], [0, 5.35], [-1.2, 4.75], [-2.2, 4.6]]), shade(c, 0.3), [0, 0, 0.06]); for (const x of [-1.2, 1.2]) pane(g, x, 2.85, 0.9, 1, (i + x * 5 | 0) % 2 === 0, shade(c, 0.45), x > 0 && i % 2); cut(g, box(-1.95, 0.5, 0.5, 1.75), shade(PALETTE.blue, 0.55), [0, 0, 0.08]); for (let k = 0; k < 4; k++) cut(g, oval(0.16, 0.22 + k % 2 * 0.1), WALLS[(k + i) % 7], [-1.6 + k * 0.6, 0.78, 0.14], { ink: 0.02 }); cut(g, box(0.85, 0, 1.75, 1.8), shade(c, 0.55), [0, 0, 0.08]); for (let k = 0; k < 8; k++) { const x = -2.3 + k * 0.575; cut(g, poly([[x + 0.08, 2.45], [x + 0.49, 2.45], [x + 0.6, 1.95], [x + 0.3, 1.78], [x, 1.95]]), k % 2 ? BONE : a, [0, 0, 0.16 + k % 2 * 0.02], { ink: 0.025 }); } notice(g, 1.3, 0.8); },
+  hut(g, i) { const c = WALLS[(i * 2) % 7]; for (let k = 0; k < 7; k++) { const x = -1.4 + k * 0.4, top = 3 + (1.4 - Math.abs(x + 0.2)) * 0.7; cut(g, box(x, 0.35, x + 0.41, top - (k === 0 || k === 6 ? 0.1 : 0)), k % 2 ? BONE : mix(c, BONE, 0.15), [0, 0, k % 2 * 0.02], { ink: 0.02 }); } cut(g, poly([[-1.8, 2.75], [0, 4.1], [1.8, 2.75], [1.8, 3.05], [0, 4.45], [-1.8, 3.05]]), shade(mix(c, 'muted', 0.3), 0.3), [0, 0, 0.1]); cut(g, box(-0.6, 0.35, 0.6, 2.3), shade(PALETTE[c], 0.25), [0, 0, 0.1]); cut(g, oval(0.2), BONE, [0, 1.8, 0.17]); for (const x of [-1.3, 1.1]) cut(g, box(x, 0, x + 0.22, 0.4), WOOD2, [0, 0, 0.04]); dot(g, 0.42, 1.2, 0.06, BRASS, 0.18); if (i % 2) cut(g, petal(4, 0.4, 0.15), 'red', [0, 3.25, 0.17]); else notice(g, 0, 1.1); },
+  guest(g, i) { const c = wall(i + 5), t = shade(c, 0.4); cut(g, box(-1.7, 0, 1.7, 6.2), c); cut(g, poly([[-1.9, 6.1], [1.9, 6.1], [1.3, 7.2], [-1.3, 7.2]]), shade(PALETTE.magenta, 0.55), [0, 0, 0.07]); for (let y = 0; y < 3; y++) for (const x of [-0.9, 0.9]) { pane(g, x, 1.1 + y * 1.7, 0.8, 1.05, (i + y + (x > 0 ? 1 : 0)) % 3 === 0, t, (i + y) % 4 === 1 && x > 0); cut(g, box(-0.62, -0.1, 0.62, 0.02), t, [x, 1 + y * 1.7, 0.2], { ink: 0.02 }); } cut(g, box(-0.22, 1.5, 0.22, 4.6), 'red', [1.75, 0.6, 0.2]); for (let k = 0; k < 5; k++) cut(g, box(-0.1, -0.06, 0.1, 0.14), BONE, [1.75, 2.45 + k * 0.5, 0.27], { glow: DARK ? 0.5 : 0, ink: 0 }); cut(g, poly([[-1.75, 0.9], [1.75, 0.9], [1.6, 0.72], [-1.6, 0.72]]), t, [0, 0, 0.2]); },
+  wheel(g, i) { for (const s of [-1, 1]) cut(g, poly([[s * 1.5 - 0.12, 0], [s * 1.5 + 0.12, 0], [0.1, 3.4], [-0.1, 3.4]]), IRON, [0, 0, -0.05]); const w = joint(g, [0, 3.4, 0.05]); w.name = 'wheel'; for (let k = 0; k < 6; k++) cut(w, box(-2.3, -0.04, 2.3, 0.04), BONE, [0, 0, 0.02], { turn: k * 0.5236, ink: 0 }); const ring = []; for (let k = 0; k <= 36; k++) ring.push([Math.cos(k / 36 * 6.28) * 2.3, Math.sin(k / 36 * 6.28) * 2.3]); cut(w, ribbon(ring, () => 0.07, 60), 'red', [0, 0, 0.08], { ink: 0.02 }); for (let k = 0; k < 12; k++) cut(w, oval(0.24), WALLS[k % 7], [Math.cos(k * 0.5236) * 2.3, Math.sin(k * 0.5236) * 2.3, 0.14], { glow: DARK && k % 2 ? 0.5 : 0, ink: 0.025 }); cut(w, spiky(10, 0.45, 0.3), 'yellow', [0, 0, 0.16]); },
+  chapel(g, i) { const c = mix('muted', BONE, DARK ? 0.35 : 0.5); cut(g, poly([[-1.9, 0], [1.9, 0], [1.9, 3], [0, 5], [-1.9, 3]]), c); cut(g, box(-0.6, 3.8, 0.6, 6), shade(c, 0.12), [0, 0, 0.05]); cut(g, poly([[-0.75, 5.9], [0.75, 5.9], [0, 8.2]]), shade(PALETTE.blue, 0.5), [0, 0, 0.1]); cut(g, petal(6, 0.55, 0.2), 'magenta', [0, 3, 0.1], { glow: DARK ? 0.6 : 0 }); cut(g, blob([[-0.6, 0], [-0.62, 1.3], [0, 2], [0.62, 1.3], [0.6, 0]]), WOOD2, [0, 0, 0.08]); for (const s of [-1, 1]) cut(g, blob([[-0.25, 0], [-0.26, 0.9], [0, 1.3], [0.26, 0.9], [0.25, 0]]), s > 0 ? 'yellow' : 'cyan', [s * 1.25, 1, 0.07], { glow: DARK ? 0.6 : 0 }); notice(g, 0.1, 0.7); },
+};
+const LANDS = [
+  { sky: ['blue', 'magenta'], road: ['muted', 'orange', 0.25], l: ['terrace', 'shop', 'terrace', 'guest', 'terrace', 'chapel'], r: ['shop', 'terrace', 'guest', 'terrace', 'shop', 'terrace'] },
+  { sky: ['cyan', 'yellow'], road: ['orange', 'yellow', 0.6], l: ['hut', 'hut', 'shop', 'hut', 'wheel', 'guest'], r: ['hut', 'shop', 'hut', 'hut', 'guest', 'hut'] },
+  { sky: ['magenta', 'red'], road: ['muted', 'magenta', 0.25], l: ['guest', 'shop', 'guest', 'wheel', 'chapel', 'guest'], r: ['shop', 'guest', 'terrace', 'guest', 'guest', 'terrace'] },
+];
+function buildTown() {
+  road = new THREE.Group(); scene.add(road);
+  const ground = new THREE.PlaneGeometry(70, 60); ground.rotateX(-Math.PI / 2); ground.translate(0, -0.02, -12); ground.attributes.uv.array.forEach((v, i, all) => { all[i] = v * 60; });
+  const floor = new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ map: grain, roughness: 1 })); floor.receiveShadow = true; road.add(floor); road.userData.floor = floor;
+  // The road: planks of paper, kerbs and a few weeds, baked into one.
+  const strip = new THREE.Group(); cards = new Map(); const lay = (shape, color, x, z, y = 0, turn = 0, ink = 0.02) => { const m = cut(strip, shape, color, [x, y, z], { thick: 0.03, ink }); m.rotation.set(-Math.PI / 2, 0, turn); return m; };
+  for (let z = 4; z > -24; z -= 0.8) { let x = -2.9 + (z * 10 % 3) * 0.12; while (x < 2.8) { const w = Math.min(scatter(0.75, 1.25), 2.95 - x); if (w < 0.25) break; lay(box(0.03, 0.03, w - 0.03, 0.77), mix('#ffffff', '#000000', scatter(0.05, 0.26)), x, z, -0.02 + scatter(0, 0.015), 0, 0.016); x += w; } }
+  for (const s of [-1, 1]) for (let z = 4; z > -24; z -= 1.6) lay(box(0, 0, 0.24, 1.56), '#ffffff', s * 3.08 - 0.12, z, 0.05);
+  fuse(strip); const stones = strip.children[0]; stones.material = paintStock(); stones.castShadow = false; road.add(strip); road.userData.stones = stones;
+  LANDS.forEach((L, n) => {
+    const g = new THREE.Group(); g.visible = false; scene.add(g); const wings = [];
+    for (const [side, kinds] of [[-1, L.l], [1, L.r]]) kinds.forEach((k, i) => { const w = new THREE.Group(); cards = new Map(); HOUSES[k](w, i * 2 + n * 3 + (side > 0 ? 1 : 0)); const b = new THREE.Box3().setFromObject(w), half = Math.max(b.max.x, -b.min.x); strut(w, b.max.y * 0.72, 1.2); fuse(w); w.scale.z = 0.4; w.position.set(side * (3.3 + half + (i % 2) * 0.25), -0.02, -1.8 - i * 2.9 - (side > 0 ? 0.9 : 0)); w.rotation.order = 'YXZ'; w.rotation.y = -side * 0.12; w.userData = { tip: 0, i, side, wheel: w.getObjectByName('wheel') }; g.add(w); wings.push(w); });
+    wings.sort((a, b) => b.position.z - a.position.z);
+    // Bunting across the road, and a lamp or two.
+    const strings = new THREE.Group(); cards = new Map(); for (const [z, y] of [[-5, 4.6], [-12, 5]]) { const pts = [[-3.6, y], [0, y - 0.7], [3.6, y]]; const at = curve(pts, false); cut(strings, ribbon(pts, () => 0.02), INK, [0, 0, z], { ink: 0 }); for (let k = 1; k < 13; k++) { const p = at.getPointAt(k / 13); cut(strings, poly([[-0.17, 0], [0.17, 0], [0, -0.38]]), WALLS[(k + n) % 7], [p.x, p.y, z + 0.02], { thick: 0.02, ink: 0.02 }); } } fuse(strings); g.add(strings);
+    const far = new THREE.Group(); g.add(far); const tone = t => new THREE.MeshBasicMaterial({ color: mix(sky(n)[1], DARK ? '#000000' : 'muted', t), fog: false });
+    const shapes = [box(-60, -2, 60, 1.2), blob([[-40, -1], [-34, 5], [-24, 3.2], [-14, 6], [-6, 2], [4, 1.2], [14, 2], [22, 6.5], [32, 4], [40, -1]]), n === 1 ? poly([[-2, -1], [-2, 2.6], [22, 2.6], [22, 4.2], [24, 6], [26, 4.2], [26, 2.6], [34, 2.6], [34, -1]]) : poly([[-5, -1], [-5, 4], [-4.2, 4], [-4.2, 9], [-3.6, 10.5], [-3, 9], [-3, 4], [0, 5.6], [3, 4], [3, 3], [6, 3], [6, 5], [7, 5.8], [8, 5], [8, -1]])];
+    shapes.forEach((s, i) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(s, 8), tone([0.34, 0.12, 0.22][i])); m.position.set(0, -0.5, -46 + i * 2); far.add(m); });
+    for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.ShapeGeometry(blob([[-5, 0], [-3.6, 1.1], [-1.2, 0.9], [0.4, 1.9], [2.4, 1], [4, 1.1], [5.4, 0]]), 8), new THREE.MeshBasicMaterial({ color: mix(sky(n)[1], DARK ? sky(n)[0] : '#ffffff', 0.55), fog: false })); m.position.set(-34 + i * 17, 11 + (i * 5) % 7, -45.5); m.userData.cloud = 1; far.add(m); }
+    lands.push({ g, wings, far });
+  });
+  // What is painted or wet on the spaces.
+  const flat = (k, draw) => { const g = new THREE.Group(); cards = new Map(); draw(g); fuse(g); g.rotation.x = -Math.PI / 2; g.scale.z = 0.12; spotMeshes[k] = g; };
+  flat('puddle', g => { cut(g, blob([[-0.62, -0.1], [-0.4, 0.42], [0.2, 0.36], [0.66, 0.28], [0.58, -0.2], [0.1, -0.44], [-0.4, -0.38]]), 'blue'); cut(g, blob([[-0.3, 0.1], [-0.1, 0.22], [0.2, 0.16], [0, 0.06]]), BONE, [0, 0, 0.08], { ink: 0 }); });
+  flat('kerb', g => { cut(g, box(-0.75, -0.48, 0.75, 0.48), BONE, [0, 0, 0.5], { thick: 0.5 }); cut(g, box(-0.62, -0.36, 0.62, 0.36), pale(IRON, 0.35), [0, 0, 1.02]); });
+  flat('tar', g => { cut(g, blob([[-0.66, 0], [-0.5, 0.38], [-0.1, 0.3], [0.3, 0.46], [0.68, 0.12], [0.5, -0.36], [0, -0.3], [-0.45, -0.42]]), INK); for (const [x, y, r] of [[-0.2, 0.05, 0.09], [0.25, -0.05, 0.06], [0.3, 0.2, 0.05]]) cut(g, oval(r), IRON, [x, y, 0.08], { ink: 0 }); });
+  flat('cover', g => { cut(g, oval(0.56), IRON); cut(g, oval(0.45), shade(IRON, 0.3), [0, 0, 0.07], { ink: 0.02 }); for (let i = 0; i < 9; i++) cut(g, box(-0.07, -0.03, 0.07, 0.03), BRASS, [Math.cos(i * 0.785) * (i < 8 ? 0.28 : 0), Math.sin(i * 0.785) * (i < 8 ? 0.28 : 0), 0.14], { turn: i, ink: 0 }); });
+  flat('drain', g => { cut(g, box(-0.72, -0.5, 0.72, 0.5), IRON); cut(g, box(-0.62, -0.4, 0.62, 0.4), INK, [0, 0, 0.07], { ink: 0 }); for (let i = 0; i < 6; i++) cut(g, box(-0.04, -0.4, 0.04, 0.4), pale(IRON, 0.2), [-0.5 + i * 0.2, 0, 0.12], { ink: 0.01 }); });
+  flat('space', g => { const r = 0.5, w = 0.04; for (const [a, b, c, d] of [[-0.7, -r, 0.7, -r + w], [-0.7, r - w, 0.7, r], [-0.7, -r, -0.7 + w, r], [0.7 - w, -r, 0.7, r]]) cut(g, box(a, b, c, d), '#ffffff', [0, 0, 0], { ink: 0, thick: 0.02 }); });
+  for (let i = 0; i < SPACES; i++) { const g = new THREE.Group(); g.position.set(ROWX, 0.03, slotZ(i)); g.rotation.y = LEAN; const m = spotMeshes.space.clone(); m.children[0].material = new THREE.MeshBasicMaterial({ color: BONE, transparent: true, opacity: 0.5 }); g.add(m); const hitBox = new THREE.Mesh(new THREE.PlaneGeometry(2.6, GAP), new THREE.MeshBasicMaterial({ visible: false })); hitBox.rotation.x = -Math.PI / 2; hitBox.userData.slot = i; g.add(hitBox); g.userData = { line: m.children[0], hitBox, spot: null }; road.add(g); marks.push(g); }
+}
+const LEAN = -0.3;
+const sky = n => { const [a, b] = LANDS[n].sky; return DARK ? [mix('background', a, 0.42), mix(mix('background', b, 0.36), '#000000', 0.05)] : [mix(a, '#ffffff', 0.45), mix(mix('background', b, 0.22), '#ffffff', 0.25)]; };
+function setLand(n) {
+  land = lands[n]; lands.forEach(l => { l.g.visible = l === land; }); setSky(...sky(n), 14, 52);
+  const [a, b, t] = LANDS[n].road; road.userData.stones.material.color.set(mix(mix(a, b, t), BONE, DARK ? 0.2 : 0.35)); road.userData.floor.material.color.set(mix(mix(a, b, t), DARK ? 'background' : BONE, 0.45));
+  for (const w of land.wings) { w.userData.tip = 0; w.userData.want = 0; }
+}
+
+function build() {
+  if (INPUT.lite) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  grain = paperTexture(); inkMaterial = new THREE.MeshBasicMaterial({ color: INK });
+  paperMat = paintStock(); glowMat = new THREE.MeshBasicMaterial({ vertexColors: true }); ghostMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false });
+  buildTown(); actors = new THREE.Group(); scene.add(actors);
+  sun.position.set(-8, 13, 5); sun.target.position.set(0, 0, -6); scene.add(sun.target); sun.intensity = DARK ? 2.2 : 1.9; Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 13, bottom: -11, near: 1, far: 42 }); const s = INPUT.lite ? 1024 : 2048; sun.shadow.mapSize.set(s, s); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
+  buildSparks(); if (!INPUT.lite) buildGlow();
+  $('path').innerHTML = Array.from({ length: STREETS }, (_, i) => `<i class="${BOSS_AT[i + 1] ? 'boss' : ''}"></i>`).join('');
+  $('ui').addEventListener('pointerdown', e => { const el = e.target.closest('[data-do]'); if (!el || state !== 'playing' || e.button) return; _unlockSound(); taps.push({ ...el.dataset }); });
+  $('ui').addEventListener('pointerover', e => { const el = e.target.closest('[data-do]'); if (!el || state !== 'playing' || e.pointerType === 'touch' || busy()) return; if (el.dataset.do === 'card') { sel = Number(el.dataset.id); paint(); } if (el.dataset.do === 'item' || el.dataset.do === 'road' || el.dataset.do === 'own') { cursor = Number(el.dataset.i); paint(); } });
+  let press = null; const aimAt = e => pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  renderer.domElement.addEventListener('pointerdown', e => { aimAt(e); press = state === 'playing' ? [e.clientX, e.clientY, e.pointerId] : null; });
+  addEventListener('pointerup', e => { if (press && press[2] === e.pointerId && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && state === 'playing') { aimAt(e); taps.push({ do: 'world' }); } press = null; });
+  renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && state === 'playing' && !e.buttons) hover = true; });
+  titleLine();
+}
+function titleLine() {
+  const s = FIXED_SEED ? null : saved.get('state', null), key = (k, t) => `<span class="key" data-key="${k}">${t}</span>`;
+  $('begin').innerHTML = s?.v === 1 ? `${key('Space', 'Space')} to go on from street ${s.run.street} · ${key('n', 'N')} to start afresh` : `${key('Space', 'Space')} to begin`;
+}
+function screenInput(key) { if (key === 'n' && state === 'title') { if (!FIXED_SEED) saved.remove('state'); startRound(); return true; } return false; }
+
+// ---- THE TABLE. What you see follows the rules step by step, through the queue.
+let actors, views = new Map(), foe = null, ghost = null, taps = [], hover = false, sel = null, mark = 0, cursor = 0, bagOpen = false, booted = false, demo = null, seen = {}, stall = [], signs = [], glide = null, joined = null, castNow = null, castWith = null;
+const save = () => { if (FIXED_SEED) return; if (G.phase === 'done') saved.remove('state'); else saved.set('state', G); };
+const compact = () => innerHeight <= 500;
+function resized() {
+  uiScale(); if (compact()) { U = Math.min(innerHeight / 32, innerWidth / 62); $('ui').style.fontSize = `${U}px`; }
+  const half = Math.max(Math.tan(THREE.MathUtils.degToRad(25)), 0.62 / camera.aspect); camera.fov = Math.min(88, THREE.MathUtils.radToDeg(Math.atan(half)) * 2); camera.updateProjectionMatrix();
+}
+function reset() {
+  clearQueue(); $('floats').innerHTML = ''; $('fade').style.opacity = 0; taps = []; bagOpen = false; acting = false; $('bag').classList.remove('show'); score = 0; joined = null;
+  if (!booted) { booted = true; newGame(); startDemo(); return; }
+  demo = null; const keep = FIXED_SEED ? null : saved.get('state', null);
+  if (keep?.v === 1 && keep.run && keep.phase !== 'done') G = keep; else { newGame(); openingHand(); }
+  enter();
+}
+// The very first hand is always the same, so the first lesson is too.
+function openingHand() { const f = G.fight, all = [...f.hand, ...f.pile], hand = ['cat', 'postbox', 'door', 'goose', 'wardrobe'].map(k => all.find(id => pieceOf(id).k === k)); f.hand = hand; f.pile = all.filter(id => !hand.includes(id)); }
+const landAt = s => s <= 4 ? 0 : s <= 8 ? 1 : 2;
+const HOME = { x: -2.55, z: 2.75, yaw: -0.36, pitch: -0.13 };
+// Where you stand: a few steps behind the marked space and everything that stands; on a phone further back, looking down more.
+const homeAt = () => { const f = G.fight, first = f ? f.row.findIndex(id => id !== null) : -1, small = compact(), far = small ? 3.5 : HOME.z; return { ...HOME, pitch: small ? -0.17 : HOME.pitch, z: THREE.MathUtils.clamp(Math.max(slotZ(mark) + 6.2, first < 0 ? -9 : slotZ(first) + 5.4), small ? 2.6 : 1.3, far) }; };
+let strolled = false, acting = false;   // acting: the screen is still catching up with the rules
+const follow = (seconds = 0.45) => { const h = homeAt(); if (!strolled && Math.abs((glide?.goal.z ?? me.z) - h.z) > 0.1) sendMe(h, seconds); };
+function sendMe(to, seconds = 0.8) { const from = { x: me.x, z: me.z, yaw: me.yaw, pitch: me.pitch }, goal = { ...from, ...to }; glide = { t: 0, seconds, from, goal }; }
+function clearStage() { for (const v of views.values()) actors.remove(v.g); views.clear(); for (const s of [...stall, ...signs]) actors.remove(s.g); stall = []; signs = []; if (foe) actors.remove(foe.g); foe = null; if (ghost) actors.remove(ghost.g); ghost = null; for (const m of marks) { if (m.userData.spot) m.remove(m.userData.spot); m.userData.spot = null; } }
+function enter() {   // nothing of the last place may still be moving
+  tweens = []; clearStage(); const run = G.run; setLand(landAt(run.street)); score = run.score; cursor = 0; glide = null; me.eye = 2.05;
+  if (G.phase === 'fight') {
+    const f = G.fight; f.spots.forEach((s, i) => { if (s) { const m = spotMeshes[s].clone(); marks[i].add(m); marks[i].userData.spot = m; } });
+    foe = makeFoe(f.kind); foe.g.position.set(ROWX, 0, slotZ(f.at) - 0.35); syncRow(); foe.up = 0; tween(0.7, t => { foe.up = t; });
+    sel = lightest(); mark = firstMark(); refresh(); strolled = false; Object.assign(me, HOME, { z: HOME.z + 2.2 }); sendMe(homeAt(), 1.1);
+  } else if (G.phase === 'street') {
+    Object.assign(me, { x: 0, z: 5.4, yaw: 0, pitch: -0.12 }); sendMe({ z: 3.2 }, 1.1);
+    G.stall.items.forEach((it, i) => { const g = model(it.k), s = i % 2 ? 1 : -1; g.position.set(s * [2.4, 1.6, 0.8][i >> 1], 0, [-0.5, -2.1, -3.9][i >> 1]); g.rotation.y = -s * 0.2; if (it.gone) g.visible = false; actors.add(g); stall.push({ g, tall: g.userData.tall, i, up: 0 }); });
+  } else if (G.phase === 'roads') {
+    Object.assign(me, { x: 0, z: 4.6, yaw: 0, pitch: -0.06 }); sendMe({ z: 2.2 }, 1.1);
+    const two = G.roads.length > 1; if (two) { const g = model('sign'); g.position.set(0, 0, -3.4); actors.add(g); signs.push({ g, post: true, up: 0 }); }
+    G.roads.forEach((r, i) => { const m = makeFoe(r.kind); m.g.position.set(two ? (i ? 2.1 : -2.1) : 0, 0, two ? -5.2 : -6.5); m.i = i; actors.add(m.g); signs.push(m); });
+  }
+  seen = { ...seen, lives: run.lives, top: run.top, total: null }; paint();
+}
+function makeFoe(kind) { const g = model(kind), mat = paperMat.clone(); mat.emissive = new THREE.Color('#ffffff'); mat.emissiveIntensity = 0; g.traverse(m => { if (m.isMesh && m.material === paperMat) m.material = mat; }); const size = kind === 'hotel' ? 0.82 : kind === 'carousel' ? 1.05 : 1; g.scale.set(size, size, 0.25); g.rotation.order = 'YXZ'; actors.add(g); return { g, mat, kind, size, tall: g.userData.tall * size, hurt: 0, up: 1, fall: 0, lunge: 0, spin: 0 }; }
+const lightest = () => [...G.fight.hand].sort(byWeight)[0] ?? null, byWeight = (a, b) => pieceOf(a).w - pieceOf(b).w || a - b;
+const open = i => i >= 0 && i < G.fight.at && G.fight.row[i] === null && G.fight.spots[i] !== 'drain';
+function firstMark() {
+  const f = G.fight, spaces = []; for (let i = 0; i < f.at; i++) if (f.spots[i] !== 'drain') spaces.push(i);
+  let front = spaces.length - 1; while (front >= 0 && f.row[spaces[front]] === null) front--;
+  if (front < 0) return spaces[Math.max(0, spaces.length - 3)] ?? 0;
+  if (front < spaces.length - 1) return spaces[front + 1];
+  while (front >= 0 && f.row[spaces[front]] !== null) front--; return spaces[Math.max(0, front)] ?? 0;
+}
+function nextMark(from) { for (let i = from + 1; i < G.fight.at; i++) if (open(i)) return i; for (let i = from - 1; i >= 0; i--) if (open(i)) return i; return Math.min(from, Math.max(0, G.fight.at - 1)); }
+// The models standing on the road, made to match the rules.
+function putView(id, slot, fresh = false) { const p = pieceOf(id), g = model(p.k); g.rotation.order = 'YXZ'; g.rotation.y = LEAN; g.position.set(ROWX, 0, slotZ(slot)); actors.add(g); const v = { id, g, k: p.k, slot, tip: 0, up: fresh ? 0 : 1, tall: g.userData.tall, w: p.fold ? 1 : p.w, fold: !!p.fold }; views.set(id, v); if (fresh) tween(0.28, t => { v.up = t; }); return v; }
+function dropView(id) { const v = views.get(id); if (v) { actors.remove(v.g); views.delete(id); } }
+function syncRow() { const f = G.fight; for (const id of [...views.keys()]) if (!f.row.includes(id)) dropView(id); f.row.forEach((id, i) => { if (id === null) return; const v = views.get(id) ?? putView(id, i), p = pieceOf(id); v.slot = i; v.tip = 0; v.up = 1; v.w = p.fold ? 1 : p.w; v.fold = !!p.fold; v.g.position.z = slotZ(i); }); }
+const num = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : Math.round(n).toLocaleString();
+const the = k => FOES[k].name.replace('The', 'the');
+function refresh() {
+  const f = G.fight, run = G.run; if (!f) return;
+  seen = { lives: run.lives, top: run.top, hp: f.hp, max: f.max, at: f.at, total: null };
+  if (!f.hand.includes(sel)) sel = lightest(); if (!open(mark)) mark = firstMark(); foresee(); paint();
+}
+// What a push would do now, and with the piece in hand standing on the marked space.
+function foresee() {
+  const f = G.fight; castNow = bestPush(f); castWith = null;
+  if (sel !== null && canPlant(sel, mark)) { const row = f.row.map(id => id === null ? null : pieceOf(id)); row[mark] = pieceOf(sel); castWith = bestPush(f, row); }
+  const k = sel !== null && canPlant(sel, mark) ? pieceOf(sel).k : null;
+  if (ghost && ghost.k !== k) { actors.remove(ghost.g); ghost = null; } if (k && !ghost) { ghost = { k, g: ghostOf(k) }; ghost.g.rotation.y = LEAN; actors.add(ghost.g); } if (ghost) ghost.g.position.set(ROWX, 0, slotZ(mark));
+}
+function verdict(t) {
+  if (!t) return 'Nothing to push yet'; const f = G.fight;
+  if (t.dmg) return `<b class="good">${num(t.dmg)}</b>${t.dmg >= f.hp ? ' flattens it' : ` of ${num(f.hp)}`}`;
+  if (t.hit) return `<b class="bad">${num(t.push)}</b> ${f.kind === 'crab' ? 'bounces off the shell' : 'is not bigger than the last'}`;
+  if (t.stop?.gap) return t.steps.length ? `<b class="bad">${num(t.push)}</b> stops short of it` : 'stops short of it';
+  return `<b class="bad">Stuck</b> at ${num(t.stop.push)}, needs ${num(t.stop.need)}`;
+}
+const keyTag = (k, t) => `<span class="key" data-key="${k}">${t}</span>`;
+const picked = () => G.phase === 'street' && G.stall.pick !== null;
+const bagList = () => [...G.run.bag].sort((a, b) => a.w - b.w || a.k.localeCompare(b.k));
+function paint() {
+  const run = G.run, f = G.fight, phase = acting && !f ? 'act' : G.phase, html = (id, s) => { if ($(id)._s !== s) { $(id)._s = s; $(id).innerHTML = s; } };
+  $('ui').dataset.phase = seen.hide ? 'act' : phase; $('ui').classList.toggle('busy', acting);
+  $('street').textContent = run.street; [...$('path').children].forEach((el, i) => { el.classList.toggle('done', i + 1 < run.street); el.classList.toggle('now', i + 1 === run.street); });
+  html('lives', Array.from({ length: LIVES }, (_, i) => `<i class="${i < (seen.lives ?? run.lives) ? '' : 'gone'}"></i>`).join('')); $('top').textContent = num(seen.top ?? run.top);
+  const kind = foe?.kind ?? f?.kind;
+  if (kind && seen.max) { $('foe').querySelector('h2').textContent = FOES[kind].name; $('foe').querySelector('p').textContent = FOES[kind].text; $('foe').querySelector('.bar i').style.transform = `scaleX(${Math.max(0, Math.min(1, seen.hp / seen.max))})`; $('foe').querySelector('.bar span').textContent = `weighs ${num(seen.hp)}`; }
+  html('total', seen.total === null || seen.total === undefined ? '' : `<b style="font-size:${Math.min(5.5, 2.2 + Math.log10(Math.max(1, seen.total)) * 1.1)}em">${num(seen.total)}</b>`);
+  if (f) {
+    const left = Math.max(0, f.plant - planted(f));
+    html('hand', [...f.hand].sort(byWeight).map((id, i) => { const p = pieceOf(id); return `<div class="card ${id === sel ? 'on' : ''} ${left || p.k === 'coop' ? '' : 'spent'} ${PIECES[p.k].foe ? 'beast' : ''}" data-do="card" data-id="${id}"><u>${i + 1}</u><strong>${num(p.w)}</strong>${picture(p.k)}<span>${PIECES[p.k].name.replace('The ', '')}</span></div>`; }).join(''));
+    const p = sel !== null ? pieceOf(sel) : null, spot = SPOTS[f.spots[mark]];
+    html('info', p ? `<b>${PIECES[p.k].name} ${num(p.w)}</b> ${PIECES[p.k].text}${spot && open(mark) ? ` <em>${spot.name}: ${spot.text}</em>` : ''}` : '<span class="dim">Nothing in hand.</span>');
+    html('cast', `<div>Push now: ${verdict(castNow)}</div>${castWith && left ? `<div class="with">With ${PIECES[p.k].name}: ${verdict(castWith)}</div>` : `<div class="with dim">${left} left to plant</div>`}${f.fresh.length && left ? `<div class="for-touch undo">${keyTag('x', 'Undo')}</div>` : ''}`);
+    html('legend', f.spots.map((s, i) => s && i < f.at ? `<div><b>${SPOTS[s].name}</b> ${SPOTS[s].text}</div>` : '').join('') + `<div class="dim">${f.pile.length} in bag, ${f.used.length} used, ${f.lost.length} crushed</div>`);
+    html('buttons', `<div class="btn go" data-do="push">${keyTag('f', 'F')} Push</div><div class="btn" data-do="wait">${keyTag('r', 'R')} Wait</div><div class="btn ${f.fresh.length ? '' : 'off'}" data-do="undo">${keyTag('x', 'X')} Undo</div><div class="btn" data-do="bag">${keyTag('v', 'V')} Bag</div>`);
+    html('hint', hint());
+  } else if (G.phase === 'street') {
+    const it = G.stall.items[cursor];
+    html('hint', `${joined ? `<b>${PIECES[joined.k].name}, weight ${num(joined.w)}, folds up nicely and joins your bag.</b><br>` : ''}${keyTag('Space', 'Space')} carries a thing off. Your arms hold <b>${G.stall.room}</b> more.`);
+    const D = it && (it.what === 'tool' ? TOOLS[it.k] : PIECES[it.k]);
+    html('info', it && !it.gone ? `<b>${D.name}${it.what === 'piece' ? ` ${num(it.w)}` : ''}</b> ${D.text} ${canTake(cursor) ? `<em>${it.c ? `Uses ${it.c} of the ${G.stall.room} you can carry.` : 'Costs nothing.'}</em>` : '<em>Too heavy to carry now.</em>'}` : '<span class="dim">Gone. The gulls saw nothing.</span>');
+    html('buttons', `<div class="btn go" data-do="walk">${keyTag('f', 'F')} Walk on</div><div class="btn" data-do="bag">${keyTag('v', 'V')} Bag</div>`);
+  } else if (G.phase === 'roads') {
+    html('hint', G.roads.length > 1 ? 'Two ways on. Whatever you flatten, you keep.' : 'Only one way on, and it is occupied.');
+    html('roads', G.roads.map((r, i) => `<div class="panel road ${i === cursor ? 'on' : ''}" data-do="road" data-i="${i}"><h3>${FOES[r.kind].name} <small>weighs ${num(foeWeight(r.kind))}</small></h3><p>${FOES[r.kind].text}</p>${PIECES[r.kind] ? `<p class="keep"><b>In your bag:</b> ${PIECES[r.kind].text}</p>` : '<p class="keep"><b>Not portable.</b></p>'}<p class="dim">${r.spots.some(Boolean) ? `On that road: ${r.spots.filter(Boolean).map(s => SPOTS[s].name.toLowerCase()).join(', ')}` : 'A clear road'}</p></div>`).join(''));
+    html('buttons', `<div class="btn go" data-do="go">${keyTag('Space', 'Space')} Take this road</div><div class="btn" data-do="bag">${keyTag('v', 'V')} Bag</div>`);
+  }
+  if (bagOpen || picked()) {
+    const it = picked() ? G.stall.items[G.stall.pick] : null, list = bagList(), p = list[Math.min(cursor, list.length - 1)];
+    html('bag', `<h2>${it ? TOOLS[it.k].name : 'Your bag'} <small>${it ? TOOLS[it.k].text : `${list.length} things. Your finger pushes ${run.finger}.`}</small></h2><div class="own">${list.map((q, i) => `<div class="card ${i === cursor ? 'on' : ''} ${it && !canUse(q) ? 'spent' : ''} ${PIECES[q.k].foe ? 'beast' : ''}" data-do="own" data-i="${i}"><strong>${num(q.w)}</strong>${picture(q.k)}<span>${PIECES[q.k].name.replace('The ', '')}</span></div>`).join('')}</div><p><b>${PIECES[p.k].name} ${num(p.w)}</b> ${PIECES[p.k].text}</p><p class="dim">${it ? `${keyTag('Space', 'Space')} choose · ${keyTag('x', 'X')} never mind` : `A thing falls if the push is at least its weight, then adds its weight. Falling again in the same push counts double, then triple. <span class="not-touch">${keyTag('v', 'V')} to close</span>`}</p>`);
+    $('bag').classList.add('show');
+  } else $('bag').classList.remove('show');
+}
+const foeWeight = k => Math.round(WEIGHT[G.run.street] * FOES[k].k);
+function hint() {
+  const f = G.fight, n = planted(f), run = G.run; if (run.street > 2 || (run.street === 2 && f.turn > 1)) return '';
+  if (run.street === 2) return `Every creature has its own bad habit. It is written under its name.`;
+  if (f.turn === 1 && n === 0) return `A push topples anything that weighs no more than it does. Your finger is worth 1, so start with the <b>Cat</b>: ${keyTag('Space', 'Space')} stands it on the marked space.`;
+  if (f.turn === 1 && n === 1) return 'What falls adds its weight to the push: 1 and a Cat make 2. So a <b>Postbox</b> of 2 will go over next.';
+  if (f.turn === 1 && n === 2) return 'That makes 4, just enough for a <b>Door</b>. The last thing must stand right in front of the creature.';
+  if (f.turn === 1) return castNow?.dmg ? `Now ${keyTag('f', 'F')} pushes the row over.` : `The push stops on the way. ${keyTag('x', 'X')} takes a thing back.`;
+  if (f.turn === 2) return `It comes a space closer every turn and treads on what is nearest. Push every turn, or wait with ${keyTag('r', 'R')} and build something longer.`;
+  return 'Falling twice in one push counts double. Some things see to that.';
+}
+
+// ---- ACTING IT OUT
+const over = (v, dy = 0.35) => v.g.position.clone().setY(v.tall * (1 - v.tip * 0.8) + dy), onFoe = (text, color, size = 2.4) => foe && floatAt(text, foe.g.position.clone().setY(Math.min(2.7, foe.tall * 0.8)).add(tmp.set(-0.2, 0, 0.4)), bright(color), size, 1.4);
+const dust = (z, n, x = ROWX) => burst(x, 0.15, z, mix('yellow', BONE, 0.6), n, 2.6);
+function fallView(v, seconds) { v.tip = 0; tween(seconds, t => { v.tip = t * t; }); }
+function act(events) {
+  const kind = G.fight?.kind ?? foe?.kind; if (ghost) { actors.remove(ghost.g); ghost = null; } castNow = castWith = null; acting = true;
+  for (const ev of events) {
+    const E = ev.e;
+    if (E === 'push') actPush(ev);
+    if (E === 'steal' || E === 'kick' || E === 'swallow') then(0.55, () => { const v = views.get(ev.id); foe.lunge = 1; if (!v) return; const z0 = v.g.position.z, s = E === 'kick' ? 1 : -1; if (E === 'swallow') { seen.hp = ev.hp; seen.max = Math.max(seen.max, ev.hp); paint(); onFoe(`+${num(ev.n)}`, 'red', 2.2); sound(90, 0.4, 'sawtooth', 50, 0.08); } else { sound(E === 'steal' ? 900 : 200, 0.2, E === 'steal' ? 'triangle' : 'square', E === 'steal' ? 1500 : 70, 0.09); noise(0.15, 0.15, 1500); } tween(0.5, t => { v.g.position.set(ROWX + (E === 'swallow' ? 0 : t * 3.5 * s), (E === 'swallow' ? 0.4 : 3.2) * Math.sin(t * 2.4), E === 'swallow' ? THREE.MathUtils.lerp(z0, foe.g.position.z, t) : z0 - t * 1.5); v.g.rotation.z = t * 5 * s; v.g.scale.setScalar(Math.max(0.02, 1 - t * 0.9)); if (t >= 1) dropView(ev.id); }); });
+    if (E === 'swap' || E === 'spin') then(0.7, () => { foe.lunge = 1; if (E === 'spin') foe.spin = 1; sound(300, 0.4, 'triangle', 620, 0.08); ev.row.forEach((id, i) => { const v = id !== null && views.get(id); if (!v || v.slot === i) return; const z0 = v.g.position.z, z1 = slotZ(i), side = v.slot < i ? 1 : -1; v.slot = i; tween(0.55, t => { const k = ease(t); v.g.position.set(ROWX + Math.sin(k * Math.PI) * 1.3 * side, Math.sin(k * Math.PI) * 0.3, THREE.MathUtils.lerp(z0, z1, k)); }); }); });
+    if (E === 'fold') then(0.5, () => { foe.lunge = 1; const v = views.get(ev.id); if (v) { v.fold = true; v.w = 1; floatAt('folded', over(v), bright('orange'), 1.6); } noise(0.12, 0.2, 2500); sound(500, 0.15, 'square', 160, 0.07); });
+    if (E === 'heavier') then(0.5, () => { seen.hp = ev.hp; seen.max = Math.max(seen.max, ev.hp); foe.lunge = 0.6; paint(); onFoe(`+${num(ev.n)}`, 'red', 1.9); sound(200, 0.25, 'triangle', 320, 0.1); });
+    if (E === 'post') then(0.5, () => { foe.lunge = 1; const v = putView(ev.id, ev.slot, true); dust(slotZ(ev.slot), 12); noise(0.2, 0.25, 500); floatAt('for you', over(v), bright('orange'), 1.5); });
+    if (E === 'burst') then(0.7, () => { const v = views.get(ev.id); seen.hp = ev.hp; score = ev.score; paint(); burst(ROWX, 1, slotZ(ev.slot), 'orange', 90, 7); shake = 0.5; INPUT.rumble(0.9, 220); noise(0.7, 0.35, 600); onFoe(num(ev.n), 'yellow', 3); foe.hurt = 1; if (v) dropView(ev.id); });
+    if (E === 'held') then(0.6, () => { const v = views.get(ev.id); foe.lunge = 0.8; floatAt('held up', foe.g.position.clone().setY(2.4), bright('cyan'), 1.7); noise(0.15, 0.3, 400); sound(150, 0.2, 'square', 80, 0.1); if (v) { v.crush = 0; tween(0.3, t => { v.crush = t; if (t >= 1) dropView(ev.id); }); } });
+    if (E === 'advance') then(0.55, () => { seen.at = ev.at; const z0 = foe.g.position.z, z1 = slotZ(ev.at) - 0.35, v = ev.id !== null && views.get(ev.id); tween(0.45, t => { foe.g.position.z = THREE.MathUtils.lerp(z0, z1, ease(t)); foe.g.position.y = Math.sin(t * Math.PI) * 0.35; if (t >= 1) { shake = Math.max(shake, v ? 0.3 : 0.12); noise(0.2, v ? 0.35 : 0.18, v ? 900 : 300); dust(z1, v ? 25 : 10); } }); if (v) { v.crush = 0; tween(0.45, t => { v.crush = Math.max(0, t * 2 - 1); if (t >= 1) dropView(ev.id); }); floatAt('crushed', over(v), bright('red'), 1.6); } });
+    if (E === 'grow') then(0.25, () => { const v = views.get(ev.id); if (v) { v.w = pieceOf(ev.id)?.w ?? v.w; floatAt(`+${ev.n}`, over(v), bright('green'), 1.6); sound(500, 0.15, 'triangle', 750, 0.08); } });
+    if (E === 'beaten') then(foe && FOES[ev.kind].boss ? 3 : 1.3, () => { joined = ev.piece; fellFoe(ev.kind); });
+    if (E === 'won') then(5.2, () => { fellFoe('hotel', true); });
+    if (E === 'won') then(0.1, () => endRound(true, { title: 'ALL FLAT', detail: `Nothing is left standing in Topple Street, so nothing is left to inspect. Your best push was ${num(G.run.top)}.` }));
+    if (E === 'past') then(1.2, () => { seen.lives = ev.lives; paint(); const z0 = foe.g.position.z; sound(160, 0.7, 'sawtooth', 50, 0.12); INPUT.rumble(0.8, 260); shake = 0.6; float(`${FOES[kind].name} walks right over you`, innerWidth / 2, innerHeight * 0.42, bright('red'), 2, 1.8); $('fade').style.background = mix('red', 'background', 0.4); tween(1.1, t => { foe.g.position.z = THREE.MathUtils.lerp(z0, 4.5, t); foe.g.position.x = THREE.MathUtils.lerp(ROWX, me.x, Math.min(1, t * 1.4)); foe.g.position.y = Math.abs(Math.sin(t * 9)) * 0.3; $('fade').style.opacity = Math.sin(t * Math.PI) * 0.5; if (t >= 1) $('fade').style.background = ''; }); });
+    if (E === 'lost') then(0.3, () => endRound(false, { title: 'FLATTENED', detail: `${FOES[ev.kind].name} got past you on street ${G.run.street} of ${STREETS}. Your best push was ${num(G.run.top)}.` }));
+    if (E === 'onward') onward();
+    if (E === 'draw') then(0.05, () => { syncRow(); sel = lightest(); mark = firstMark(); refresh(); noise(0.08, 0.08, 3500); strolled = false; sendMe(homeAt(), 0.7); });
+  }
+  then(0, () => { save(); paint(); }); paint();
+}
+function onward() { acting = true; then(0.45, () => { seen.hide = true; paint(); tween(0.4, t => { $('fade').style.opacity = t; }); }); then(0.05, () => { seen.hide = false; enter(); tween(0.5, t => { $('fade').style.opacity = 1 - t; }); }); then(0, () => paint()); }
+function actPush(ev) {
+  const { t, ids } = ev, all = t.steps.length, least = Math.max(0.035, Math.min(0.13, 4 / Math.max(1, all)));
+  then(0.35, () => { seen.total = G.run.finger; paint(); sendMe({ x: -2.6, z: slotZ(t.start) + 3.6, yaw: -0.5, pitch: -0.16 }, 0.35); sound(220, 0.08, 'triangle', 260, 0.1); });
+  let i = 0;
+  for (const s of t.steps) {
+    const pace = Math.max(least, 0.34 - i * 0.02), pitch = 110 * 2 ** (Math.min(i, 40) / 12); i++;
+    if (s.spring !== undefined) { then(Math.max(0.12, pace * 1.2), () => { const m = views.get(ids[s.spring]); sound(180, 0.22, 'sine', 720, 0.14); if (m) floatAt('again!', over(m, 0.6), bright('cyan'), 1.9, 0.9); for (const q of s.stood) { const v = views.get(ids[q]); if (v) tween(0.16, k => { v.tip = (1 - k) * (1 - k * 0.2); }); } me.z = me.z; sendMe({ z: slotZ(s.stood.at(-1)) + 3.3 }, 0.25); }); continue; }
+    then(pace, () => {
+      const v = views.get(ids[s.slot]); if (!v) return;
+      fallView(v, Math.min(0.24, pace * 0.8)); seen.total = s.push; paint(); if (v.slot > 1) sendMe({ z: slotZ(s.slot) + 3.5 }, 0.4);
+      const heft = Math.min(1, Math.log10(1 + s.add) / 2.4);
+      tween(Math.min(0.2, pace * 0.75), k => { if (k < 1) return; noise(0.12 + heft * 0.35, 0.14 + heft * 0.22, 260 + pitch); sound(pitch, 0.1 + heft * 0.12, 'triangle', pitch * 0.7, 0.16); dust(slotZ(s.slot) - 0.9, 5 + heft * 22); shake = Math.max(shake, heft * 0.22); if (heft > 0.45) INPUT.rumble(heft * 0.7, 70); });
+      floatAt(`+${num(s.add)}${s.n > 1 ? ` ×${s.n}` : ''}`, over(v), bright(s.n > 2 ? 'red' : s.n > 1 ? 'orange' : s.odd ? 'cyan' : 'yellow'), 1.4 + heft * 1.6, 0.95);
+      if (s.grew) { v.w += s.grew; floatAt(`grows ${s.grew}`, over(v, 0.9), bright('green'), 1.4, 1.1); sound(pitch * 2, 0.15, 'triangle', pitch * 3, 0.07); }
+      if (s.choir) [1, 1.26, 1.5].forEach(q => sound(220 * q, 0.7, 'sine', 220 * q, 0.06));
+    });
+  }
+  if (t.hit) then(t.dmg ? 0.75 : 0.7, () => {
+    const share = Math.min(1, t.dmg / Math.max(1, seen.max)); seen.hp = ev.hp; seen.top = ev.top; score = ev.score; foe.hurt = t.dmg ? 1 : 0.25; paint();
+    if (t.dmg) { onFoe(num(t.push), 'yellow', 3 + share * 2.6); shake = 0.25 + share * 0.5; INPUT.rumble(0.4 + share * 0.6, 120 + share * 160); burst(ROWX, 1.4, foe.g.position.z + 0.3, 'yellow', 25 + share * 80, 4 + share * 5); noise(0.35 + share * 0.4, 0.34, 500 + share * 500); sound(140, 0.35, 'square', 45, 0.12); }
+    else { onFoe('shrugs it off', 'cyan', 1.8); sound(900, 0.15, 'square', 700, 0.06); noise(0.06, 0.2, 6000); }
+  });
+  else then(0.8, () => { const s = t.stop, id = s && ids[s.slot], v = id !== null && id !== undefined && views.get(id); sound(120, 0.3, 'square', 70, 0.09); noise(0.1, 0.2, 400); if (v) { floatAt(`needs ${num(s.need)}`, over(v), bright('red'), 1.9); tween(0.4, k => { v.tip = Math.sin(k * Math.PI) * 0.12; }); } else floatAt('falls short', tmp.set(ROWX, 1, slotZ(s?.slot ?? 0)).clone(), bright('red'), 1.9); });
+  // The fallen are folded away; what can get up does.
+  then(0.3, () => { seen.total = null; for (const id of ids) { const v = id !== null && views.get(id); if (!v || v.tip < 0.5) continue; if (ev.row.includes(id)) tween(0.25, k => { v.tip = 1 - k; }); else tween(0.3, k => { v.up = 1 - k; if (k >= 1) dropView(id); }); } paint(); });
+}
+function fellFoe(kind, all = false) {
+  const boss = FOES[kind].boss; seen.total = null; seen.hp = 0; paint(); sendMe({ ...HOME, yaw: -0.2, pitch: 0.02 }, 0.7);
+  tween(0.75, t => { foe.fall = t * t; if (t >= 1) { noise(0.9, 0.4, 420); sound(70, 0.6, 'square', 28, 0.16); shake = boss ? 0.8 : 0.45; INPUT.rumble(1, 300); for (let i = -2; i <= 2; i++) dust(foe.g.position.z - 1.4, 24, ROWX + i * 0.6); [392, 523, 659, 784].forEach((p, i) => then(0, () => setTimeout(() => sound(p, 0.35, 'triangle', p, 0.1), i * 80))); } });
+  if (!boss) return;
+  // A boss takes the terrace with it: wing after wing, away down the road.
+  land.wings.forEach((w, i) => { const wait = (all ? 1.1 : 0.9) + i * (all ? 0.27 : 0.12); let hit = false; tween(wait + 0.6, t => { const k = Math.max(0, (t * (wait + 0.6) - wait) / 0.6); w.userData.tip = k * k; if (k >= 1 && !hit) { hit = true; noise(0.5, 0.3, 300 + i * 30); sound(60 + i * 12, 0.3, 'square', 35, 0.1); shake = Math.max(shake, 0.4); dust(w.position.z - 2, 20, w.position.x * 0.7); INPUT.rumble(0.6, 110); } }); });
+}
+
+// ---- WHAT THE PLAYER DOES
+const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+window.CONTROLS = () => {
+  if (state !== 'playing') return { menu: { x: 'n' } };
+  const pad = { x: 'f', y: 'r', b: 'x', back: 'v', lb: 'ArrowLeft', rb: 'ArrowRight', rt: 'f' };
+  if (acting) return { walk: false, pad, touch: [['Space', 'Hurry']] };
+  if (bagOpen || picked()) return { walk: false, pad, touch: picked() ? [['Space', 'Choose'], ['x', 'Never mind']] : [['v', 'Close']] };
+  if (G.phase === 'fight') { const f = G.fight, can = sel !== null && canPlant(sel, mark); return { walk: true, pad, touch: can ? [['Space', 'Stand'], ['f', 'Push'], ['r', 'Wait']] : [['f', 'Push'], ['r', 'Wait'], ...(f.fresh.length ? [['x', 'Undo']] : [['v', 'Bag']])] }; }
+  if (G.phase === 'street') return { walk: true, pad, touch: [['Space', 'Take'], ['f', 'Walk on'], ['v', 'Bag']] };
+  return { walk: false, pad, touch: [['Space', 'Go'], ['v', 'Bag']] };
+};
+const tick = (f = 520) => sound(f, 0.04, 'triangle', f * 1.1, 0.05);
+const nope = why => { sound(140, 0.1, 'square', 110, 0.06); float(why, innerWidth / 2, innerHeight * 0.6, bright('orange'), 1.4, 1.1); };
+function standUp(id, slot) {
+  const f = G.fight; if (!canPlant(id, slot)) { nope(f.spots[slot] === 'drain' ? 'Nothing stands on a drain' : f.row[slot] !== null && slot < f.at ? 'Taken' : f.hand.includes(id) ? 'No more this turn' : 'Nothing in hand'); return; }
+  const at = [...f.hand].sort(byWeight).indexOf(id); plant(id, slot); putView(id, slot, true); sound(260 + slot * 25, 0.08, 'triangle', 200, 0.12); noise(0.06, 0.16, 700); dust(slotZ(slot), 6);
+  const rest = [...f.hand].sort(byWeight); sel = rest[Math.min(at, rest.length - 1)] ?? null; mark = nextMark(slot); save(); refresh(); follow();
+}
+function takeBack(id) { const f = G.fight; id ??= f.fresh.at(-1); if (id === undefined || !f.fresh.includes(id)) return nope('Nothing to take back'); mark = f.row.indexOf(id); unplant(id); dropView(id); sel = id; tick(400); save(); refresh(); follow(); }
+function finish(push) {
+  const f = G.fight; if (push && !f.row.some((id, i) => id !== null)) return nope('Nothing to push over');
+  if (push && !castNow?.steps.length) return nope(`Too heavy for a finger worth ${G.run.finger}`);
+  const events = endTurn(push); if (!events) return; seen.hide = false; save(); act(events);
+}
+// The space or thing you are looking at: nearest to the middle of your view.
+function lookedAt(points) { let best = 0, far = 9; points.forEach((p, i) => { if (!p) return; const dx = p.x - me.x, dz = p.z - me.z, a = Math.abs(Math.atan2(-dx, -dz) - me.yaw), d = Math.min(a, 6.283 - a) + Math.hypot(dx, dz) * 0.03; if (d < far) { far = d; best = i; } }); return best; }
+function update(dt) {
+  if (glide) { glide.t = Math.min(1, glide.t + dt / glide.seconds); const k = ease(glide.t); for (const q of ['x', 'z', 'yaw', 'pitch']) me[q] = THREE.MathUtils.lerp(glide.from[q], glide.goal[q], k); if (glide.t >= 1) glide = null; }
+  const was = busy(); stepQueue(dt * (was && (isHeld('action') || isHeld('push')) ? 2.6 : 1)); if (state !== 'playing') return;
+  if (busy()) { taps = []; return; } if (was || acting) { acting = false; paint(); }
+  const tap = taps.shift() ?? {}, dx = (wasPressed('cardRight') ? 1 : 0) - (wasPressed('cardLeft') ? 1 : 0), dy = (wasPressed('farther') ? 1 : 0) - (wasPressed('nearer') ? 1 : 0), digit = DIGITS.findIndex(n => wasPressed(`n${n}`)), ok = wasPressed('action');
+  if (bagOpen || picked()) {
+    const list = bagList(), n = list.length, wide = Math.max(1, Math.round($('bag').querySelector('.own')?.clientWidth / ($('bag').querySelector('.card')?.offsetWidth * 1.08 || 1)) || 8); if (cursor >= n) cursor = 0;
+    if (dx || dy) { cursor = Math.max(0, Math.min(n - 1, cursor + dx - dy * wide)); tick(); paint(); }
+    const chosen = tap.do === 'own' ? Number(tap.i) : ok ? cursor : -1;
+    if (picked()) {
+      if (wasPressed('undo')) { G.stall.pick = null; cursor = 0; save(); paint(); }
+      else if (chosen >= 0) { if (tap.do === 'own' && INPUT.device === 'touch' && chosen !== cursor) { cursor = chosen; paint(); return; } const i = G.stall.pick; if (useTool(list[chosen].id)) { sound(330, 0.25, 'triangle', 660, 0.12); cursor = i; vanish(i); save(); paint(); } else { cursor = chosen; paint(); nope('Not that one'); } }
+    } else if (tap.do === 'own') { cursor = chosen; paint(); } else if (wasPressed('bag') || wasPressed('undo') || ok || tap.do) { bagOpen = false; cursor = 0; tick(400); paint(); }
+    return;
+  }
+  if (wasPressed('bag') || tap.do === 'bag') { bagOpen = true; cursor = 0; tick(); paint(); return; }
+  const moved = glide ? 0 : walk(dt, 3.2, (x, z) => Math.abs(x) < 2.95 && z < 4.6 && z > -9.5);
+  if (G.phase === 'fight') {
+    const f = G.fight, hand = [...f.hand].sort(byWeight); let fresh = false;
+    if (dx && hand.length) { sel = hand[(hand.indexOf(sel) + dx + hand.length) % hand.length]; fresh = true; }
+    if (dy) { let i = mark; do i += dy; while (i >= 0 && i < f.at && !open(i)); if (open(i)) { mark = i; fresh = true; follow(); } }
+    if (moved) strolled = true;
+    if (moved || (INPUT.look.x && !glide)) { const i = lookedAt(marks.map((m, i) => open(i) ? m.position : null)); if (i !== mark && open(i)) { mark = i; fresh = true; } }
+    if (hover) { hover = false; const hit = pick(marks.slice(0, f.at).map(m => m.userData.hitBox)); if (hit && open(hit.object.userData.slot) && hit.object.userData.slot !== mark) { mark = hit.object.userData.slot; fresh = true; } }
+    if (fresh) { tick(); foresee(); paint(); }
+    if (tap.do === 'card') { sel = Number(tap.id); tick(); foresee(); paint(); }
+    else if (tap.do === 'world') { const v = pick([...views.values()].map(v => v.g)); const own = v && [...views.values()].find(q => { let o = v.object; while (o && o !== q.g) o = o.parent; return o; }); const spot = pick(marks.slice(0, f.at).map(m => m.userData.hitBox))?.object.userData.slot ?? -1; if (open(spot) && sel !== null && canPlant(sel, spot)) standUp(sel, spot); else if (own && f.fresh.includes(own.id)) takeBack(own.id); else if (spot >= 0) standUp(sel, spot); }
+    else if (digit >= 0 && digit < hand.length) standUp(hand[digit], mark);
+    else if (ok) { if (sel !== null && canPlant(sel, mark)) standUp(sel, mark); else nope(INPUT.device === 'keys' ? 'All planted: F pushes, R waits' : 'All planted: push or wait'); }
+    else if (wasPressed('undo') || tap.do === 'undo') takeBack();
+    else if (wasPressed('push') || tap.do === 'push') finish(true);
+    else if (wasPressed('wait') || tap.do === 'wait') finish(false);
+  } else if (G.phase === 'street') {
+    const n = G.stall.items.length; let to = cursor;
+    if (dx) to = (cursor + dx + n) % n; if (dy) to = Math.max(0, Math.min(n - 1, cursor + dy * 2));
+    if (moved) to = lookedAt(stall.map(s => G.stall.items[s.i].gone ? null : s.g.position));
+    const under = () => { const hit = pick(stall.filter(s => s.g.visible).map(s => s.g)); return hit ? stall.findIndex(q => { let o = hit.object; while (o && o !== q.g) o = o.parent; return o; }) : -1; };
+    if (hover) { hover = false; const i = under(); if (i >= 0) to = i; }
+    let take = ok ? cursor : digit >= 0 && digit < n ? digit : -1;
+    if (tap.do === 'world' || tap.do === 'item') { const i = tap.do === 'item' ? Number(tap.i) : under(); if (i >= 0) { if (i === cursor || INPUT.device !== 'touch') take = i; to = i; } }
+    if (to !== cursor) { cursor = to; tick(); paint(); }
+    if (take >= 0) { cursor = take; const it = G.stall.items[take]; if (it.gone) nope('Already gone'); else { const got = takeItem(take); if (!got) nope('Your arms are full'); else if (got === 'pick') { cursor = 0; tick(); save(); paint(); } else { sound(300, 0.12, 'triangle', 620, 0.12); noise(0.1, 0.12, 900); vanish(take); save(); paint(); } } }
+    else if (wasPressed('push') || tap.do === 'walk') { joined = null; leaveStreet(); save(); tick(300); sendMe({ z: 0.4 }, 0.5); onward(); }
+  } else if (G.phase === 'roads') {
+    const n = G.roads.length; if (dx && n > 1) { cursor = (cursor + dx + n) % n; tick(); paint(); }
+    let go = ok || tap.do === 'go' ? cursor : digit >= 0 && digit < n ? digit : -1; const under = () => { const foes = signs.filter(s => !s.post), hit = pick(foes.map(s => s.g)); return hit ? foes.findIndex(q => { let o = hit.object; while (o && o !== q.g) o = o.parent; return o; }) : -1; };
+    if (tap.do === 'road' || tap.do === 'world') { const i = tap.do === 'road' ? Number(tap.i) : under(); if (i >= 0) { if (i === cursor || INPUT.device !== 'touch') go = i; else { cursor = i; tick(); paint(); } } }
+    if (go >= 0) { cursor = go; takeRoad(go); save(); sound(200, 0.3, 'triangle', 300, 0.1); sendMe({ z: 0.2, x: n > 1 ? (go ? 1.4 : -1.4) : 0 }, 0.5); onward(); }
+  }
+}
+function vanish(i) { const s = stall[i]; tween(0.4, t => { s.g.position.lerp(tmp.set(me.x, 0.6, me.z), t * 0.3); s.g.position.y = Math.sin(t * 3) * 0.6; s.g.scale.setScalar(Math.max(0.02, 1 - t)); if (t >= 1) s.g.visible = false; }); }
+
+// The title: a row that falls over for ever.
+function startDemo() { setLand(0); Object.assign(me, HOME, { eye: 2.05 }); clearStage(); demo = { t: 0, list: ['cat', 'postbox', 'door', 'goose', 'wardrobe', 'clock', 'mattress'].map((k, i) => { const g = model(k); g.rotation.order = 'YXZ'; g.rotation.y = LEAN; g.position.set(ROWX, 0, slotZ(i)); actors.add(g); const v = { id: `d${i}`, g, k, slot: i, tip: 0, up: 1, tall: g.userData.tall, w: 0 }; views.set(v.id, v); return v; }) }; foe = makeFoe('bailiff'); foe.g.position.set(ROWX, 0, slotZ(7) - 0.35); }
+function drawDemo(dt) { demo.t = (demo.t + dt) % 9; demo.list.forEach((v, i) => { const a = demo.t - 1.2 - i * 0.22, b = demo.t - 6 - i * 0.07; v.tip = a < 0 ? 0 : b > 0 ? Math.max(0, 1 - b * 4) : Math.min(1, a * 4.5) ** 2; }); const a = demo.t - 2.9; foe.fall = a < 0 ? 0 : demo.t > 6.5 ? Math.max(0, 1 - (demo.t - 6.5) * 2.5) : Math.min(1, a * 1.5) ** 2; }
+
+const tagPool = [];
+function tags(list) {
+  while (tagPool.length < list.length) { const el = document.createElement('div'); el.className = 'tag'; $('tags').append(el); tagPool.push({ el, s: '' }); }
+  tagPool.forEach((t, i) => { const q = list[i]; t.el.style.display = q ? '' : 'none'; if (!q) return; tmp.copy(q.at).project(camera); const x = (tmp.x + 1) / 2 * innerWidth, y = Math.max(U * 2.4, (1 - tmp.y) / 2 * innerHeight); t.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; if (tmp.z > 1) t.el.style.display = 'none'; const s = `${q.cls}|${q.html}`; if (s !== t.s) { t.s = s; t.el.className = `tag ${q.cls}`; t.el.innerHTML = q.html; if (q.i !== undefined) { t.el.dataset.do = 'item'; t.el.dataset.i = q.i; } else delete t.el.dataset.do; } });
+}
+let time = 0;
+function draw(dt) {
+  const hidden = state === 'title' || (state === 'help' && _helpFrom === 'title'); $('ui').classList.toggle('off', hidden);
+  if (state !== 'paused') time += dt; swell.value = time;
+  if (state === 'won' || state === 'over') stepQueue(dt);
+  if (demo && state !== 'playing') drawDemo(dt);
+  const damp = THREE.MathUtils.damp, windy = Math.sin(time * 1.7) * 0.5 + Math.sin(time * 2.9) * 0.3;
+  placeEye();
+  for (const w of land.wings) { const u = w.userData; w.rotation.x = -u.tip * 1.5 + windy * 0.006 * (1 - u.tip) * Math.sin(u.i + 1); if (u.wheel) u.wheel.rotation.z = time * 0.1; }
+  for (const c of land.far.children) if (c.userData.cloud) { c.position.x += dt * 0.35; if (c.position.x > 45) c.position.x = -45; }
+  for (const v of views.values()) {
+    const g = v.g, u = v.up, s = u < 1 ? Math.max(0.02, 1 - (1 - u) ** 3) : 1; if (v.crush !== undefined) { g.scale.set(1 + v.crush * 0.3, Math.max(0.03, 1 - v.crush), 0.25); continue; }
+    v.squat = damp(v.squat ?? 1, v.fold ? 0.45 : 1, 12, dt); if (u >= 1 || u > 0.02) { g.scale.set(s, s * v.squat, 0.25 * s); if (!busy() || g.rotation.z === 0) g.rotation.z = 0; }
+    g.rotation.x = -v.tip * 1.46 + (v.tip < 0.01 ? windy * 0.012 : 0); const j = g.getObjectByName('tail'); if (j) j.rotation.z = Math.sin(time * 2.4) * 0.25; const p = g.getObjectByName('pendulum'); if (p) p.rotation.z = Math.sin(time * 3.2) * 0.14; const wing = g.getObjectByName('wing'); if (wing) wing.rotation.z = Math.max(0, Math.sin(time * 1.3)) ** 6 * 0.5;
+  }
+  if (ghost) { const g = ghost.g; g.visible = state === 'playing' && !busy(); g.scale.set(1, 1 + Math.sin(time * 4) * 0.02, 0.25); }
+  ghostMat.opacity = 0.45 + Math.sin(time * 4) * 0.1;
+  const fight = G.phase === 'fight' && foe && !demo;
+  marks.forEach((m, i) => { m.visible = !!fight && (seen.at ?? 7) > i; const on = m.visible && i === mark && !busy(), l = m.userData.line.material; l.color.set(on ? PALETTE.accent : BONE); l.opacity = on ? 1 : 0.4; });
+  for (const a of foe ? [foe, ...signs.filter(s => !s.post)] : signs.filter(s => !s.post)) {
+    const g = a.g, on = signs.length && cursor === a.i; a.hurt = damp(a.hurt, 0, 4, dt); a.lunge = damp(a.lunge, 0, 4, dt); a.spin = damp(a.spin, 0, 2.5, dt); a.k = damp(a.k ?? 0, on ? 1 : 0, 8, dt);
+    const breathe = Math.sin(time * 2.1 + (a.i ?? 0)) * 0.015, rise = 1 - a.up; g.scale.set(a.size * (1 - breathe + a.hurt * 0.1), a.size * (1 + breathe * 1.4 - a.hurt * 0.08) * (1 + a.k * 0.06), 0.25);
+    g.rotation.set(-a.fall * 1.5 - a.hurt * 0.28 + a.lunge * 0.22 - rise * 1.5, (signs.length ? 0 : LEAN * 0.8) + Math.sin(time * 0.8) * 0.05 + a.spin * 9, Math.sin(time * 1.3) * 0.02 + Math.sin(time * 50) * a.hurt * 0.04); a.mat.emissiveIntensity = Math.max(0, a.hurt - 0.4) * 0.8;
+    for (const n of ['al', 'ar']) { const j = g.getObjectByName(n), s = n === 'ar' ? 1 : -1; if (!j) continue; if (j.userData.ride) j.position.y = 1.05 + Math.sin(time * 2 + s) * 0.14; else j.rotation.z = s * (Math.sin(time * 1.8 + s) * 0.08 + a.lunge * 0.8 - a.hurt * 0.4); }
+    for (const n of ['head', 'head2']) { const h = g.getObjectByName(n); if (h) h.rotation.z = Math.sin(time * 1.1 + n.length) * 0.05 + a.hurt * 0.25; } const jaw = g.getObjectByName('jaw'); if (jaw) jaw.position.y = 1.42 - Math.abs(Math.sin(time * 1.2)) * 0.12 - a.lunge * 0.4; const t = g.getObjectByName('tail'); if (t) t.rotation.z = Math.sin(time * 7) * 0.2;
+  }
+  stall.forEach(s => { const on = G.phase === 'street' && s.i === cursor && !picked(); s.k = damp(s.k ?? 0, on ? 1 : 0, 9, dt); if (s.g.visible && !G.stall?.items[s.i].gone) { s.g.scale.set(1 + s.k * 0.1, 1 + s.k * 0.1, 0.25); s.g.rotation.z = Math.sin(time * 3) * 0.03 * s.k; } });
+  const list = [];
+  if (state === 'playing' && !demo && !bagOpen && !picked()) {
+    if (fight) {
+      const cast = castNow, want = !busy() && cast ? new Map(cast.steps.filter(s => s.add).map(s => [s.slot, s.push])) : null;
+      for (const v of views.values()) if (v.tip < 0.3 && v.crush === undefined) { const stop = want && cast.stop && !cast.stop.gap && cast.stop.slot === v.slot, go = want?.has(v.slot); list.push({ at: over(v, 0.12), cls: stop ? 'stop' : go ? 'go' : '', html: `<b>${num(v.w)}</b>${go ? `<i>${num(want.get(v.slot))}</i>` : ''}` }); }
+    } else if (G.phase === 'street' && G.stall) stall.forEach(s => { const it = G.stall.items[s.i]; if (it.gone || !s.g.visible) return; list.push({ at: s.g.position.clone().setY(s.tall + (s.i === 4 ? 0.65 : 0.15)), cls: `item ${s.i === cursor ? 'on' : ''} ${canTake(s.i) ? '' : 'spent'}`, html: `<u>${s.i + 1}</u> ${(it.what === 'tool' ? TOOLS : PIECES)[it.k].name} <b>${it.c || 'free'}</b>`, i: s.i }); });
+  }
+  tags(list); drawSparks(dt, time);
+}
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = false;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause')) {
+    location.href = '../';                                      // back to all games, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../';   // back to all games, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>

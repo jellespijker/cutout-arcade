@@ -113,7 +113,7 @@
   .compact #stats small { white-space: nowrap; } .compact #say { left: 14.8em; width: 28.6em; box-sizing: border-box; transform: none; white-space: normal; } .compact #buttons #sort, .compact #buttons [data-btn=book] { white-space: normal; line-height: 1.1; }
   .compact #choices { bottom: 1em; } .compact .choice { width: 12.6em; padding: .6em; } .compact .choice svg { width: 3.8em; height: 3.8em; } .compact #say { top: .6em; padding: .4em 1.2em; } .compact #say h2 { font-size: 1.3em; }
   .compact #book { font-size: .86em; width: 70em; padding: .6em 1em; line-height: 1.12; } .compact #book h2 { margin: 0 0 .2em; } .compact #book td { padding: .02em .2em; } .compact #book p { margin: .4em 0; }
-  @media (max-height: 500px) { .screen > div { padding: 12px 30px; max-width: 94vw; max-height: 94vh; overflow: auto; pointer-events: auto; touch-action: pan-y; } .screen h1 { font-size: 36px; margin-bottom: 6px; } .screen p { font-size: 15px; margin: 5px 0; } #help table { font-size: 13px; border-spacing: 14px 2px; margin: 4px auto; } #title.show { padding-bottom: 3vh; } }
+  @media (max-height: 500px) { .screen > div { padding: 12px 30px; max-width: 94vw; max-height: 94vh; overflow: auto; } #help > div { pointer-events: auto; touch-action: pan-y; } .screen h1 { font-size: 36px; margin-bottom: 6px; } .screen p { font-size: 15px; margin: 5px 0; } #help table { font-size: 13px; border-spacing: 14px 2px; margin: 4px auto; } #title.show { padding-bottom: 3vh; } }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
@@ -161,6 +161,7 @@
   <h1>PAUSED</h1>
   <p>Press <span class="key">Esc</span> to resume</p>
   <p class="leave">Press <span class="key">Q</span> to go back to all games</p>
+  <p>Music <b id="music-level">normal</b> · Press <span class="key" data-key="k">K</span> to change</p>
   <p class="dim">Your dive is saved as you go.</p>
 </div></div>
 
@@ -184,12 +185,83 @@
     <tr><td class="key">Controller</td><td>Stick or d-pad move, A / Cross picks, X / Square plays, Y / Triangle tosses, LB / L1 sorts, RB / R1 opens the book, B / Circle skips</td></tr>
     <tr><td class="key">Touch</td><td>Tap cards and buttons; tap a curio to read it</td></tr>
     <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
-    <tr><td class="key">M</td><td>Sound on or off</td></tr>
+    <tr><td class="key">M</td><td>All sound on or off</td></tr>
+    <tr><td class="key">K</td><td>Music volume, while paused</td></tr>
   </table>
   <p class="dim">After every hand the creature acts. Its next move is always shown under its name.</p>
   <p class="dim">Press any key to close</p>
 </div></div>
 
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = score.stings[name](t, players.I); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => piece.stings[m](at, I)]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => piece.bars(b, I)]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
 <!-- CONTROLS START -->
 <script>
 // CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
@@ -206,12 +278,15 @@
   };
   for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
   const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  // Phones let sound start only as a finger lifts, so wake the game's sound then too.
+  const Sound = window.AudioContext, sounds = []; if (Sound) window.AudioContext = class extends Sound { constructor(...a) { super(...a); sounds.push(this); } };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { for (const s of sounds) if (s.state !== 'running') s.resume().catch(() => {}); }, true);
   const coarse = matchMedia('(pointer: coarse)').matches;
   const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
   const shown = id => document.getElementById(id)?.classList.contains('show');
   const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
   const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
-  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q', y: 'k' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
   const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
   const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
   const down = new Map();                                    // what is held: by which button, which key
@@ -295,6 +370,9 @@
     if (e.pointerType === 'touch') device('touch');
     const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
   }, true);
+  // Any tap closes the help, unless it was a scroll or the tap that opened it.
+  let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
   addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
   addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
@@ -481,7 +559,7 @@ function pickPlane(y = 0) {
 // Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
 let _audio = null, _muted = saved.get('muted', false);
 function _unlockSound() {
-  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+  try { _audio ??= new AudioContext(); _audio.resume(); MUSIC.start(_audio, PIECE); } catch {}
 }
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
   if (_muted || _audio?.state !== 'running') return;
@@ -1276,7 +1354,71 @@ function burst(x, y, z, color, n, power = 4) {
   c.needsUpdate = true;
 }
 
+// ---- THE MUSIC: a shanty in D minor, six beats to the bar, that sinks by a tone in each stretch of sea.
+const KEY = { by: 0 };
+const CHORDS = { Dm: [50, 53, 57], C: [48, 52, 55], Am: [45, 48, 52], F: [53, 57, 60], Gm: [43, 46, 50], Bb: [46, 50, 53], A: [45, 49, 52], Eb: [51, 55, 58] };
+const TUNE = {   // per bar: note, eighths
+  chords: ['Dm', 'Dm', 'C', 'C', 'Dm', 'Dm', 'Am', 'Dm', 'F', 'C', 'Gm', 'Am', 'Bb', 'F', 'A', 'Dm'],
+  notes: [[74, 2, 76, 1, 77, 2, 76, 1], [74, 2, 69, 1, 74, 3], [76, 2, 77, 1, 79, 2, 76, 1], [72, 3, 67, 3], [77, 2, 76, 1, 74, 2, 77, 1], [81, 2, 79, 1, 77, 3], [76, 2, 74, 1, 72, 2, 76, 1], [74, 6],
+    [81, 3, 81, 2, 79, 1], [79, 2, 77, 1, 76, 3], [74, 2, 70, 1, 74, 2, 79, 1], [76, 3, 72, 3], [77, 2, 74, 1, 70, 2, 74, 1], [72, 2, 77, 1, 81, 3], [79, 2, 76, 1, 73, 2, 76, 1], [74, 6]],
+};
+const BEAST = {
+  chords: ['Dm', 'Dm', 'Eb', 'Dm', 'Dm', 'Gm', 'A', 'A'],
+  notes: [[62, 3, 65, 3], [64, 2, 65, 1, 62, 3], [67, 3, 70, 3], [69, 6], [69, 3, 65, 3], [67, 2, 69, 1, 70, 3], [69, 3, 73, 3], [69, 6]],
+};
+const beat = { title: 0.36, calm: 0.33, fight: 0.235, boss: 0.262 };   // seconds in an eighth
+const sing = (b, e, bar, play) => { let at = 0; for (let i = 0; i < bar.length; i += 2) { play(b.t + at * e, bar[i] + KEY.by, bar[i + 1] * e, at); at += bar[i + 1]; } };
+const PIECE = {
+  length: b => beat[b.mood] * 6,
+  bars(b, I) {
+    const e = beat[b.mood], at = k => b.t + k * e, key = KEY.by;
+    if (b.mood === 'boss') {
+      const i = b.n % 8, c = CHORDS[BEAST.chords[i]].map(m => m + key), root = c[0] > 47 + key ? c[0] - 12 : c[0];
+      const [lean, turn] = { Dm: [1, i % 2 ? 3 : -2], Eb: [2, -1], Gm: [2, 3], A: [1, i % 2 ? 4 : -2] }[BEAST.chords[i]];
+      [0, 0, lean, 0, 0, turn].forEach((s, k) => I.bass(at(k), root + s, e * 0.7, k % 3 ? 0.17 : 0.25));
+      I.drum(at(0), 105, 38, 0.5, 0.4); I.drum(at(3), 92, 40, 0.36, 0.3); if (i % 2) { I.drum(at(4), 150, 80, 0.2, 0.18); I.drum(at(5), 125, 66, 0.24, 0.2); }
+      for (const k of [2, 5]) c.forEach((m, j) => I.reed(at(k), m + 12, e * 0.45, 0.035, (j - 1) * 0.5, 0.5)); I.tick(at(3), 1700, 0.11, 0.12, 0, 0.2);
+      if (b.n >= 4) sing(b, e, BEAST.notes[i], (t, m, len) => I.horn(t, m, len * 0.92, 0.12)); if (b.n >= 12) sing(b, e, BEAST.notes[i], (t, m, len) => I.reed(t, m + 12, len * 0.9, 0.045, 0.3, 0.7));
+      if (i === 3 || i === 7) I.swell(b.t, e * 6, 0.07, 900); return;
+    }
+    const i = b.n % 16, verse = Math.floor(b.n / 16), name = TUNE.chords[i], c = CHORDS[name].map(m => m + key), root = c[0] > 47 + key ? c[0] - 12 : c[0], tune = TUNE.notes[i];
+    if (b.mood === 'fight') {
+      I.bass(at(0), root, e * 1.6, 0.24); I.bass(at(3), root + (i % 4 === 3 ? 12 : 7), e * 1.4, 0.18);
+      I.drum(at(0), 115, 45, 0.36, 0.24); I.tick(at(3), 1900, 0.1, 0.1, 0.1, 0.15); for (let k = 0; k < 6; k++) I.tick(at(k) + (k % 3 === 1 ? e * 0.08 : 0), 6500, k % 3 === 2 ? 0.045 : 0.022, 0.04, -0.3);
+      for (const k of [2, 5]) c.forEach((m, j) => I.reed(at(k), m + 12, e * 0.4, 0.028, (j - 1) * 0.5, 0.5));
+      if (i % 8 === 7) { I.drum(at(4), 170, 90, 0.18, 0.15); I.drum(at(5), 140, 75, 0.2, 0.16); }
+      if (b.n < 4) return;                                                  // the band strikes up before the tune
+      if (verse % 3 === 1) { sing(b, e, tune, (t, m, len) => I.whistle(t, m, len * 0.9, 0.085, 0.15)); if (i >= 8) c.forEach((m, j) => I.bell(at(j * 2), m + 24, 0.028, -0.3)); }
+      else { sing(b, e, tune, (t, m, len) => I.reed(t, m - (verse % 3 === 2 ? 12 : 0), len * 0.88, 0.095, 0.1, 0.9)); if (verse % 3 === 2) sing(b, e, tune, (t, m, len) => I.bell(t, m, 0.05, -0.2, 0.9)); }
+      return;
+    }
+    const title = b.mood === 'title';
+    I.pad(b.t, [c[0], c[1], c[2], c[0] + 12], e * 5.4, title ? 0.05 : 0.044, title ? 620 : 760); I.bass(at(0), root, e * 4, 0.2);
+    if (i % 4 === 0) { I.bell(at(1), 86 + key, 0.045, 0.6, 2.4); I.bell(at(3), 86 + key, 0.016, -0.6, 2.4); I.bell(at(5), 86 + key, 0.007, 0.5, 2); }   // sonar, and its echo
+    if (i % 4 === 2) I.swell(b.t, e * 12, 0.035, 380);
+    const fragment = i % 8 < 4;                                             // first bits of the tune, then all of it
+    if (title ? b.n >= 2 : verse % 2 || fragment) sing(b, e, tune, (t, m, len, k) => (verse % 2 ? I.reed(t, m - 12, len * 0.85, 0.085, 0.2, 0.4) : I.bell(t, m, k ? 0.085 : 0.11, -0.15, 1.5)));
+    if (!title && !fragment && !(verse % 2)) [0, 1, 2, 1].forEach((j, k) => I.bell(at(k), c[j] + 12, 0.05, 0.25, 1.1));
+  },
+  stings: {
+    won: (t, I) => { [[62, 66, 69], [62, 67, 71], [66, 69, 74]].forEach((c, i) => { c.forEach((m, j) => { I.reed(t + i * 0.42, m + KEY.by, i === 2 ? 1.6 : 0.34, 0.07, (j - 1) * 0.4, 0.9); I.bell(t + i * 0.42, m + 12 + KEY.by, 0.06, 0, 1.8); }); I.drum(t + i * 0.42, 110, 45, 0.35, 0.3); }); return 3.2; },
+    lost: (t, I) => { [69, 65, 64, 62].forEach((m, i) => I.reed(t + i * 0.5, m - 12 + KEY.by, i === 3 ? 1.9 : 0.46, 0.09 - i * 0.008, 0, 0.5)); I.pad(t + 1.5, [38, 45, 50, 53].map(m => m + KEY.by), 2, 0.04, 500); I.drum(t + 1.5, 80, 34, 0.4, 0.7, 0.3); return 5; },
+  },
+};
+// Scoring climbs the scale the band is playing in, so a long hand runs up into the tune.
+const SCALE = [0, 2, 3, 5, 7, 9, 10], rung = i => { const k = Math.min(i, 18); return 293.66 * 2 ** ((SCALE[k % 7] + 12 * Math.floor(k / 7) + KEY.by) / 12); };
+const LEVELS = [0, 0.35, 0.7, 1.1]; let heard = 'title';
+function setMusic(i) { MUSIC.level = LEVELS[i]; $('music-level').textContent = ['off', 'soft', 'normal', 'loud'][i]; }
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setMusic(i); if (!FIXED_SEED) saved.set('music', i); });
+// The band follows what is on screen, not what the rules already know.
+function conduct() {
+  MUSIC.on = !_muted; MUSIC.under = state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+  const ended = state === 'won' || state === 'over'; if (ended && heard !== state) MUSIC.sting(state === 'won' ? 'won' : 'lost'); heard = state;
+  if (state === 'playing') MUSIC.mood = !FOES[show3d.kind] ? 'calm' : FOES[show3d.kind].boss ? 'boss' : 'fight'; else if (ended || state === 'title') MUSIC.mood = 'title';
+}
+
 function build() {
+  setMusic(FIXED_SEED ? 2 : saved.get('music', 2));
   buildWorld(); buildSparks();
   stage = new THREE.Group(); scene.add(stage);
   // High on the left, so every standee throws its outline across the sand.
@@ -1429,7 +1571,7 @@ function onMe(text, color, size = 1.8) { float(text, innerWidth / 2 + (Math.rand
 // Bring on whatever G says is ahead: a creature, a room or a fork.
 function arrive(distance = 16) {
   const kind = G.phase === 'fight' ? G.fight.kind : G.phase === 'fork' ? 'fork' : G.room.kind;
-  biomeNow = BIOMES[Math.min(2, Math.floor((G.run.depth - 1) / 4))]; setWater(biomeNow);
+  biomeNow = BIOMES[Math.min(2, Math.floor((G.run.depth - 1) / 4))]; setWater(biomeNow); KEY.by = -2 * BIOMES.indexOf(biomeNow);
   const mc = motes.geometry.attributes.color, c = new THREE.Color(mix(biomeNow, DARK ? '#ffffff' : '#000000', 0.45)); for (let i = 0; i < mc.count; i++) mc.setXYZ(i, c.r, c.g, c.b); mc.needsUpdate = true;
   stage.clear();
   if (!models[kind]) { const outer = new THREE.Group(), g = new THREE.Group(); outer.add(g); cards = new Map(); MAKE[kind](g); g.scale.z = kind === 'fork' ? 0.5 : 0.22; g.position.y = FOES[kind] ? 1.95 : 1.72; models[kind] = outer; outer.userData.mats = [...cards.values()].map(([m]) => ({ m, color: m.emissive.clone(), i: m.emissiveIntensity })); }
@@ -1479,7 +1621,7 @@ function choose(i) {
 }
 function walkOn(offer) {
   save();
-  [523, 659, 784].forEach((f, i) => then(0.07, () => sound(f, 0.25, 'triangle', f, 0.1)));
+  [7, 9, 11].map(rung).forEach(f => then(0.07, () => sound(f, 0.25, 'triangle', f, 0.1)));
   burst(0, 1.9, -8, offer ? ROOMS[show3d.kind]?.color ?? 'magenta' : 'cyan', 60, 4);
   $('choices').innerHTML = ''; $('say').style.display = 'none';
   Object.assign(seen, { hp: G.run.hp, max: G.run.max }); paint();
@@ -1520,7 +1662,7 @@ function act(events, f, kind) {
       then(0.42, () => { layoutPlayed(); Object.assign(seen, { name: HANDS[ev.type].name, note: `level ${levelOf(ev.type)}`, chips: ev.chips, mult: ev.mult }); paint(); noise(0.12, 0.12, 1800); const on = new Set(ev.steps.map(s => s.card)); ev.ids.forEach(id => cardViews.get(id).el.classList.toggle('idle', !on.has(id))); });
       ev.steps.forEach((s, i) => then(Math.max(0.1, 0.27 - i * 0.012), () => {
         seen.chips = s.chips; seen.mult = s.mult; paint();
-        const pitch = 330 * 2 ** (Math.min(i, 22) / 12);
+        const pitch = rung(i);
         if (s.blight) { overCard(s.card, 'inked', bright('green')); sound(120, 0.12, 'sawtooth', 90, 0.06); return; }
         if (s.card !== undefined) { overCard(s.card, gained(s), bright(s.dMult ? 'red' : 'blue')); sound(pitch, 0.12, 'triangle', pitch * 1.02, 0.14); }
         else { bump(s.curio); const el = $('shelf').children[s.curio].getBoundingClientRect(); float(s.times ? `×${s.times}` : gained(s), el.left - U * 2.6, el.top + el.height / 2, bright(s.times || s.dMult ? 'red' : 'blue'), s.times ? 2 : 1.4, 0.9); sound(pitch * (s.times ? 1.5 : 1), s.times ? 0.25 : 0.14, s.times ? 'square' : 'triangle', pitch * (s.times ? 2 : 1.1), s.times ? 0.08 : 0.14); }
@@ -1537,7 +1679,7 @@ function act(events, f, kind) {
       discard(played); played = []; layout();
     });
     if (ev.e === 'venom') then(0.5, () => { seen.foe.hp = ev.foeHp; seen.foe.venom = ev.venom; paint(); onFoe(`venom ${ev.n.toLocaleString()}`, bright('green'), 1.8); foeAct.hurt = 0.5; burst(0, 1.9, -8, 'green', 25, 2); sound(200, 0.3, 'sawtooth', 70, 0.06); });
-    if (ev.e === 'dead') then(1, () => { seen.foe.hp = 0; paint(); tween(0.9, t => { foeAct.dead = t; }); burst(0, 1.9, -8, 'yellow', 120, 7); shake = 0.5; noise(0.7, 0.3, 700); [392, 523, 659, 784].forEach((p, i) => setTimeout(() => sound(p, 0.3, 'triangle', p, 0.12), i * 70)); });
+    if (ev.e === 'dead') then(1, () => { seen.foe.hp = 0; paint(); tween(0.9, t => { foeAct.dead = t; }); burst(0, 1.9, -8, 'yellow', 120, 7); shake = 0.5; noise(0.7, 0.3, 700); [4, 7, 9, 11].map(rung).forEach((p, i) => setTimeout(() => sound(p, 0.3, 'triangle', p, 0.12), i * 70)); });
     if (ev.e === 'hit') {
       then(0.3, () => { tween(0.6, t => { foeAct.lunge = t < 0.5 ? ease(t * 2) : ease(2 - t * 2); }); sound(110, 0.3, 'sawtooth', 220, 0.07); });
       then(0.6, () => {
@@ -1622,7 +1764,7 @@ function update(dt) {
 let time = 0;
 const eyeAt = { x: 0, y: 0 };
 function draw(dt) {
-  const still = state === 'paused'; if (!still) time += dt;
+  conduct(); const still = state === 'paused'; if (!still) time += dt;
   $('ui').classList.toggle('off', state === 'title' || (state === 'help' && _helpFrom === 'title')); $('ui').classList.toggle('inert', state !== 'playing');
   if (still) return;
   const damp = THREE.MathUtils.damp;
