@@ -207,7 +207,7 @@
   for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
   const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
   const shown = id => document.getElementById(id)?.classList.contains('show');
   const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
   const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
