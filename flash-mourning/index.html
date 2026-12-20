@@ -1,0 +1,1600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash Mourning</title>
+<meta name="description" content="Photograph a party for the dead: line the guests up by depth, before they reach you">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
+  canvas { display: block; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); z-index: 4; }
+  .screen.show { display: grid; }
+  .screen > div { padding: 24px 40px; border-radius: 10px; background: color-mix(in srgb, var(--background) 90%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent); max-width: 700px; box-sizing: border-box; }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 12px; font-size: 54px; line-height: 1.05; letter-spacing: 3px; color: var(--accent); }
+  .screen h1, #room, #who b, #menu h2, #stamp, #tally b, #props b, #photo p { font-family: 'Playfair Display', Georgia, 'Noto Serif', 'Liberation Serif', serif; }
+  .screen p { margin: 7px 0; font-size: 16px; line-height: 1.45; }
+  #title.show { background: none; place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { width: min(440px, 46vw); padding: 24px 28px; } #title h1 { font-size: min(54px, 5.4vw); }
+  @media (orientation: portrait) { #title.show { place-items: end center; padding: 0 0 4vh; } #title > div { width: 88vw; } }
+  .key { color: var(--accent); font-weight: 700; }
+  .dim { color: color-mix(in srgb, var(--foreground) 64%, var(--background)); }
+  #help table { margin: 8px auto; border-spacing: 18px 4px; font-size: 15px; text-align: left; }
+  #over-photo canvas { margin: 10px auto; width: 250px; border: 9px solid var(--paper); box-shadow: 0 4px 18px rgb(0 0 0 / .5); transform: rotate(-2deg); }
+
+  /* Everything in the round is sized in em of #ui, which follows the window. */
+  #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; line-height: 1.3; --panel: color-mix(in srgb, var(--background) 88%, transparent); --line: color-mix(in srgb, var(--foreground) 20%, transparent); }
+  #ui.off { display: none; } #ui.inert * { pointer-events: none !important; }
+  #ui > * { position: absolute; box-sizing: border-box; }
+  .panel { background: var(--panel); border: .07em solid var(--line); border-radius: .5em; }
+  #dread { inset: 0; opacity: 0; box-shadow: inset 0 0 11em 2em var(--hot); }
+  #frame { box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--ink) 58%, transparent); border: .16em solid var(--paper); border-radius: .5em; } #frame.off { display: none; }
+  #lens { inset: 0; width: 100%; height: 100%; }
+  #job { left: 1em; top: 1em; width: clamp(13em, var(--side), 17em); padding: .8em .9em; }
+  #room { font-size: 1.25em; font-weight: 700; color: var(--accent); line-height: 1.15; }
+  #job .money { display: flex; align-items: baseline; gap: .3em; margin-top: .35em; } #got { font-size: 1.75em; }
+  #job .meter { height: .55em; border-radius: .3em; overflow: hidden; background: var(--line); margin: .25em 0 .6em; } #bar { height: 100%; background: var(--accent); transform-origin: left; } .meter.full #bar { background: var(--green); }
+  #plates { display: flex; gap: .3em; margin-bottom: .55em; } #plates i { width: 1.35em; height: 1.65em; border-radius: .15em; background: var(--paper); border: .12em solid var(--ink); box-sizing: border-box; box-shadow: 0 0 0 .07em var(--line); } #plates i.gone { background: none; opacity: .45; border-style: dashed; border-color: var(--foreground); box-shadow: none; }
+  #note { font-size: max(.86em, 11px); } #dare { font-size: max(.86em, 11px); margin-top: .35em; color: var(--accent); } #dare:empty { display: none; } #dare.kept { color: var(--green); } #dare.broke { color: var(--red); }
+  #purse { display: flex; justify-content: space-between; margin-top: .5em; font-size: max(.9em, 11px); } #rep.low { color: var(--red); font-weight: 700; }
+  #job.hallway .work { display: none; }
+  #plan { right: 1em; top: 1em; width: clamp(10em, var(--side), 13em); aspect-ratio: 1; }
+  #props { right: 1em; top: calc(clamp(10em, var(--side), 13em) + 1.6em); width: clamp(13em, var(--side), 17em); display: grid; gap: .35em; } #props > div { padding: .35em .6em; background: var(--panel); border: .07em solid var(--line); border-radius: .4em; pointer-events: auto; } #props b { display: block; font-size: .95em; } #props span { font-size: max(.78em, 11px); line-height: 1.25; } #props .used { opacity: .5; } #props .lens { border-left: .25em solid var(--accent); }
+  #hint { left: 50%; top: 7.5%; transform: translateX(-50%); max-width: 35em; width: max-content; text-align: center; padding: .5em 1.1em; opacity: 0; transition: opacity .2s; z-index: 1; } #hint.show { opacity: 1; }
+  #who { left: 50%; bottom: 8.3em; transform: translateX(-50%); width: max-content; max-width: 33em; text-align: center; padding: .3em .9em; opacity: 0; font-size: .95em; } #who.show { opacity: 1; } #who i { font-style: normal; color: var(--accent); } #who b { font-size: 1.1em; }
+  #frame.off ~ #who { bottom: 2em; padding: .8em 1.6em; font-size: 1.05em; max-width: 44em; } #frame.off ~ #who b { font-size: 1.6em; color: var(--accent); } #frame.off ~ #who > * { display: block; margin: .15em 0; } #who em { font-style: normal; font-weight: 700; } #who i.dear { color: var(--red); }
+  #tally { left: 50%; bottom: 1.1em; transform: translateX(-50%); text-align: center; color: var(--paper); text-shadow: 0 0 .25em var(--ink), 0 0 .12em var(--ink), 0 .05em .15em var(--ink); width: max-content; max-width: 48em; } #tally b { display: block; font-size: 3.6em; line-height: 1.05; transition: transform .12s; } #tally b.enough { color: var(--gold); } #tally b.pop { transform: scale(1.18); color: var(--gold); } #tally span { font-size: 1em; }
+  #stamp { left: 50%; top: 30%; transform: translate(-50%, -50%); font-size: 3.4em; font-weight: 800; letter-spacing: .06em; color: var(--paper); opacity: 0; text-align: center; width: max-content; max-width: 92vw; line-height: 1.1; text-shadow: 0 0 .3em var(--ink), 0 .05em .1em var(--ink); } #stamp.go { animation: stamp var(--t, 1s) ease-out; } @keyframes stamp { 0% { opacity: 0; scale: 1.7; } 18% { opacity: 1; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+  #photo { left: 50%; top: 46%; width: 27em; padding: .9em .9em .3em; background: var(--paper); color: var(--ink); box-shadow: 0 .5em 2em rgb(0 0 0 / .6); transform: translate(-50%, 60%) rotate(5deg) scale(.7); opacity: 0; } #photo canvas { width: 100%; } #photo p { margin: .4em 0 .3em; text-align: center; font-size: 1em; line-height: 1.2; } #photo p b { font-size: 1.5em; }
+  #photo.in { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg); transition: transform .3s ease-out, opacity .2s; } #photo.in canvas { animation: develop 1.1s ease-in; } @keyframes develop { 0% { filter: brightness(2.6) contrast(.1) sepia(1); } 35% { filter: brightness(1.9) contrast(.35); } 100% { filter: none; } } #photo.in.off { transform: translate(-50vw, -60vh) rotate(-20deg) scale(.2); opacity: 0; transition: transform .4s ease-in, opacity .4s .1s; }
+  .float { position: absolute; font-weight: 800; text-align: center; white-space: nowrap; text-shadow: 0 0 .25em var(--ink), 0 0 .12em var(--ink), 0 .05em .1em var(--ink); animation: rise var(--t, 1s) ease-out forwards; } .float small { display: block; font-size: max(.36em, 12px); letter-spacing: .03em; }
+  @keyframes rise { 0% { opacity: 0; translate: 0 .4em; scale: .5; } 15% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -1.2em; } }
+  #menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(58em, 94vw); max-height: 88vh; padding: 1em 1.4em; background: var(--background); display: none; flex-direction: column; pointer-events: auto; z-index: 3; } #menu.show { display: flex; } #menu h2 { margin: 0 0 .2em; color: var(--accent); font-size: 1.4em; } #menu p { margin: .2em 0 .5em; } #menu-rows { overflow: hidden auto; scrollbar-width: none; }
+  #menu .row { display: grid; grid-template-columns: 11em 1fr 10em; gap: .8em; align-items: center; padding: .38em .6em; border: .1em solid transparent; border-radius: .4em; cursor: pointer; } #menu .row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); } #menu .row i { font-style: normal; text-align: right; font-size: max(.9em, 11px); color: var(--accent); }
+  #flash { inset: 0; background-color: #fff; opacity: 0; } #fade { inset: 0; background: var(--ink); opacity: 0; z-index: 2; }
+  @media (max-height: 500px) {
+    .screen > div { padding: 12px 24px; max-width: 620px; } .screen h1 { font-size: 34px; margin-bottom: 6px; } .screen p { font-size: 13px; margin: 4px 0; } #help table { font-size: 12px; border-spacing: 14px 1px; margin: 2px auto; } #over-photo canvas { width: 130px; border-width: 5px; margin: 4px auto; }
+    #job { left: calc(.6em + env(safe-area-inset-left)); top: .6em; width: 15.5em; padding: .5em .7em; } #room { font-size: 1.15em; } #got { font-size: 1.3em; } #job .meter { margin: .15em 0 .35em; } #plates { margin-bottom: .3em; } #plates i { width: 1.1em; height: 1.3em; } #note, #dare { font-size: .95em; line-height: 1.2; } #purse { margin-top: .25em; font-size: .95em; }
+    #plan { right: calc(66px + env(safe-area-inset-right)); top: .7em; width: 10em; } #props { display: none; }
+    #hint { top: 6%; max-width: 29em; padding: .35em .8em; z-index: 2; } #who { bottom: 5.2em; max-width: 25em; padding: .2em .6em; font-size: 1em; line-height: 1.2; } #tally { bottom: .5em; max-width: 25em; } #tally b { font-size: 2.2em; } #frame.off ~ #who { bottom: .8em; padding: .4em 1em; font-size: 1em; max-width: 29em; } #stamp { font-size: 2.2em; } #photo { width: 18em; top: 48%; }
+    #menu { padding: .6em 1em; max-height: 94vh; width: 64vw; left: 4vw; transform: translate(0, -50%); } #menu .row { grid-template-columns: 8.5em 1fr 7.5em; min-height: 44px; }
+    body #touch #touch-acts { max-width: 215px; flex-wrap: wrap-reverse; } body #touch #touch-acts b { min-width: 60px; padding: 0 11px; font-size: 14px; }
+  }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="Flash Mourning"><meta property="og:description" content="Photograph a party for the dead. Line the guests up by depth, before they reach you.">
+<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>
+</head>
+<body>
+<div id="ui" class="off">
+  <div id="dread"></div><div id="frame"></div><canvas id="lens"></canvas>
+  <div id="job" class="panel"><div id="room"></div><div class="work"><div class="money"><b id="got">0</b><span class="dim">of</span><b id="target">0</b></div><div class="meter"><div id="bar"></div></div><div id="plates"></div></div><div id="note"></div><div id="dare"></div><div id="purse"><span><b id="coins">0</b> guineas</span><span id="rep"></span></div></div>
+  <canvas id="plan"></canvas><div id="props"></div>
+  <div id="who" class="panel"></div><div id="tally"></div><div id="hint" class="panel"></div>
+  <div id="photo"></div><div id="flash"></div><div id="floats"></div><div id="stamp"></div>
+  <div id="menu" class="panel"><h2 id="menu-title"></h2><p id="menu-note" class="dim"></p><div id="menu-rows"></div><p id="menu-close" class="dim"></p></div>
+  <div id="fade"></div><span hidden><span id="score"></span><span id="best"></span></span>
+</div>
+
+<div id="title" class="screen show"><div>
+  <h1>FLASH MOURNING</h1>
+  <p>You are the society photographer at a party for the dead. Where you stand decides who lines up. They come closer whenever you move.</p>
+  <p>Walk <span class="key">W A S D</span> or left stick · turn <span class="key">← →</span>, drag or right stick</p>
+  <p id="begin"></p>
+  <p class="dim"><span class="key" data-key="?">?</span> for all controls</p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <p>Press <span class="key">Esc</span> to resume</p>
+  <p class="leave">Press <span class="key">Q</span> to go back to all games</p>
+  <p class="dim">The party is saved as you go. The guests will wait.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <div id="over-photo"></div>
+  <p id="over-best" class="key"></p>
+  <p>Press <span class="key">Space</span> for another party</p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1>CONTROLS</h1>
+  <table>
+    <tr><td class="key">W A S D · left stick</td><td>Walk. Guests come closer while you do</td></tr>
+    <tr><td class="key">← → · drag · right stick</td><td>Turn, which costs nothing</td></tr>
+    <tr><td><span class="key" data-key="Space">Space</span></td><td>Take the picture, choose, hurry along</td></tr>
+    <tr><td><span class="key" data-key="e">E</span></td><td>Stand your best print in front of you</td></tr>
+    <tr><td><span class="key" data-key="r">R</span> · <span class="key" data-key="f">F</span></td><td>Use a prop</td></tr>
+    <tr><td><span class="key" data-key="x">X</span></td><td>Leave once the commission is met</td></tr>
+    <tr><td><span class="key" data-key="v">V</span></td><td>Book: guests, lenses, links</td></tr>
+    <tr><td class="key">Esc / P · M</td><td>Pause · sound on or off</td></tr>
+  </table>
+  <p class="dim">Overlapping guests chain from nearest to farthest. Same height on film: total doubles.<br>Towering over the one in front: copies that quirk. Head hidden: adds nothing, and lunges.</p>
+  <p class="dim">Press any key to close</p>
+</div></div>
+
+<!-- CONTROLS START -->
+<script>
+// CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
+// into the keys the game already knows. The game says what they mean right now with
+//   window.CONTROLS = () => ({ walk: true, pad: { x: 'r', y: 'Tab' }, touch: [['Space', 'Push'], ['r', 'Wait']] })
+// pad names: a b x y lb rb lt rt back l3 r3 up down left right. a is Space, b is nothing, the d-pad the arrows unless told otherwise.
+// INPUT.move and INPUT.look are the sticks, -1..1 with y down. With walk false the left stick steps like the d-pad.
+// Any element with data-key="Space" shows the name of that button on the device in hand, and can be tapped.
+(() => {
+  const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
+  const LABELS = {
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Menu' },
+    ps: { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options' },
+  };
+  for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
+  const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  // Phones let sound start only as a finger lifts, so wake the game's sound then too.
+  const Sound = window.AudioContext, sounds = []; if (Sound) window.AudioContext = class extends Sound { constructor(...a) { super(...a); sounds.push(this); } };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { for (const s of sounds) if (s.state !== 'running') s.resume().catch(() => {}); }, true);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const shown = id => document.getElementById(id)?.classList.contains('show');
+  const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
+  const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q', y: 'k' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
+  const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
+  const down = new Map();                                    // what is held: by which button, which key
+  const press = (id, key) => { if (!key || down.has(id)) return; down.set(id, key); fire('keydown', key); };
+  const release = id => { const key = down.get(id); if (key === undefined) return; down.delete(id); if (![...down.values()].includes(key)) fire('keyup', key); };
+  const tap = key => { press('tap', key); setTimeout(release, 90, 'tap'); };
+  function device(name) { if (INPUT.device === name) return; INPUT.device = name; document.documentElement.dataset.device = name; relabel(); }
+  function rumble(strength = 0.5, ms = 120) { if (INPUT.device === 'touch') navigator.vibrate?.(Math.min(ms, 60)); else if (pad && INPUT.device !== 'keys') pad.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); }
+
+  // Names on screen follow the device in hand.
+  const original = new WeakMap();
+  function nameOf(key, keys, pressed) {
+    if (INPUT.device === 'keys') return keys;
+    const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    return LABELS[INPUT.device][button] ?? keys;
+  }
+  function relabel() { for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+
+  // Gamepad.
+  let pad = null, stepAt = 0, stepWay = '';
+  const kind = p => /054c|dualsense|dualshock|playstation|sony/i.test(p.id) ? 'ps' : 'xbox';
+  const stick = (p, i) => { const x = p.axes[i] ?? 0, y = p.axes[i + 1] ?? 0, l = Math.hypot(x, y); if (l < 0.18) return { x: 0, y: 0 }; const k = Math.min(1, (l - 0.18) / 0.77) / l; return { x: x * k, y: y * k }; };
+  let touchMove = { x: 0, y: 0 };
+  function poll(now) {
+    requestAnimationFrame(poll);
+    const all = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected && p.buttons.length >= 10);
+    const busy = all.find(p => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)); if (busy) pad = busy;
+    pad = pad && all.find(p => p.index === pad.index) || all[0] || null;
+    let move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+    if (pad && document.hasFocus()) {
+      move = stick(pad, 0); look = stick(pad, 2);
+      if (busy) device(kind(pad));
+      const map = padMap();
+      NAMES.forEach((name, i) => { const b = pad.buttons[i]; if (b && (b.pressed || b.value > 0.5)) press('pad' + name, map[name] ?? null); else release('pad' + name); });
+    } else for (const name of NAMES) release('pad' + name);
+    const walking = screen() === 'playing' && wants().walk;
+    if (!walking) {                                           // the stick steps through choices
+      const big = Math.max(Math.abs(move.x), Math.abs(move.y)) > 0.55, way = !big ? '' : Math.abs(move.x) > Math.abs(move.y) ? (move.x > 0 ? 'right' : 'left') : move.y > 0 ? 'down' : 'up';
+      if (way !== stepWay || (way && now > stepAt)) { release('step'); if (way) { press('step', padMap()[way]); stepAt = now + (way === stepWay ? 170 : 380); } stepWay = way; }
+      move = { x: 0, y: 0 };
+    } else if (stepWay) { release('step'); stepWay = ''; }
+    INPUT.move = walking && (touchMove.x || touchMove.y) ? touchMove : move; INPUT.look = look;
+    paint(walking);
+  }
+
+  // Touch: a stick on the left, the actions of the moment on the right, pause at the top.
+  const style = document.createElement('style');
+  style.textContent = `html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  [data-key]{cursor:pointer;pointer-events:auto}
+  [data-device=touch] #hud{padding-right:70px}
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;font:600 15px/1.1 system-ui,sans-serif;color:var(--foreground,#ddd)} [data-device=touch] #touch{display:block}
+  #touch>*{position:absolute;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 62%,transparent);touch-action:none}
+  #touch-stick{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;pointer-events:auto}
+  #touch-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:color-mix(in srgb,var(--foreground,#ddd) 70%,transparent)}
+  #touch-pause{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;pointer-events:auto;display:grid;place-items:center} #touch-pause i{width:16px;height:18px;border:solid currentColor;border-width:0 5px}
+  #touch-acts{border:0!important;background:none!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap;gap:10px;justify-content:flex-start;align-items:flex-end;max-width:50vw}
+  #touch-acts b{pointer-events:auto;min-width:64px;min-height:56px;padding:0 14px;border-radius:28px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 72%,transparent);touch-action:none} #touch-acts b:first-child{min-height:68px;min-width:84px;border-color:var(--accent,#e90);border-radius:34px} #touch-acts b.on{background:var(--accent,#e90);color:var(--background,#111)}
+  #touch-turn{display:none;inset:0;border:0!important;background:var(--background,#111)!important;place-items:center;text-align:center;font-size:20px;padding:30px;pointer-events:auto} @media (orientation:portrait) and (max-width:700px){#touch-turn{display:grid!important}}`;
+  const layer = document.createElement('div'); layer.id = 'touch';
+  layer.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-acts"></div><div id="touch-pause" aria-label="Pause"><i></i></div><div id="touch-turn">Please turn your phone sideways</div>';
+  const $$ = id => layer.querySelector('#' + id), stickEl = $$('touch-stick'), knob = $$('touch-knob'), acts = $$('touch-acts');
+  let finger = null, drawn = '';
+  const aim = e => { const r = stickEl.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.max(1, Math.hypot(x, y)); touchMove = Math.hypot(x, y) < 0.15 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; knob.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
+  const letGo = () => { finger = null; touchMove = { x: 0, y: 0 }; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerdown', e => { finger = e.pointerId; stickEl.setPointerCapture(finger); aim(e); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === finger) aim(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(type, e => { if (e.pointerId === finger) letGo(); });
+  acts.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { b.classList.add('on'); press('touch' + e.pointerId, b.dataset.act); } });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { release('touch' + e.pointerId); acts.querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, true);
+  $$('touch-pause').addEventListener('pointerdown', () => tap('Escape'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'contextmenu']) layer.addEventListener(type, e => { e.stopPropagation(); if (e.cancelable && type !== 'pointerdown') e.preventDefault(); });   // a finger on a button is not one on the world
+  function paint(walking) {
+    const playing = screen() === 'playing'; stickEl.hidden = !walking; stickEl.style.display = walking ? '' : 'none'; $$('touch-pause').style.display = playing ? '' : 'none';
+    if (!walking && finger !== null) letGo();
+    const list = playing && INPUT.device === 'touch' ? wants().touch ?? [] : [], key = JSON.stringify(list);
+    if (key !== drawn) { drawn = key; acts.replaceChildren(...list.map(([k, label]) => { const b = document.createElement('b'); b.dataset.act = k; b.textContent = label; return b; })); }
+    relabel();
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') device('touch');
+    const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
+  }, true);
+  // Any tap closes the help, unless it was a scroll or the tap that opened it.
+  let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
+  const ready = () => {
+    let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
+    document.head.append(style); document.body.append(layer); document.documentElement.dataset.device = INPUT.device;
+    for (const [id, keys] of [['title', { space: 'Space', '?': '?' }], ['paused', { esc: 'Escape', q: 'q' }], ['over', { space: 'Space' }]]) for (const el of document.querySelectorAll(`#${id} .key`)) { const k = keys[el.textContent.trim().toLowerCase()]; if (k && !el.dataset.key) el.dataset.key = k; }
+    requestAnimationFrame(poll);
+  };
+  if (document.body) ready(); else addEventListener('DOMContentLoaded', ready);
+})();
+</script>
+<!-- CONTROLS END -->
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'flash-mourning';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['a'], right: ['d'], turnLeft: ['ArrowLeft'], turnRight: ['ArrowRight'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  action: ['Space', 'Enter'], print: ['e'], prop1: ['r'], prop2: ['f'], done: ['x'], book: ['v', 'Tab'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
+};
+const keyBinding = event => {
+  const key = event.key.toLowerCase();
+  return /^[a-z/?]$/.test(key) ? key : event.code;
+};
+const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
+const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
+addEventListener('keydown', event => {
+  const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
+  if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(key); _stepPressed.add(key); }
+  _held.set(event.code, key);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME
+// =============================================================================
+// ---- KIT: paper cut-outs in a 3D world. Tested; build on it, and delete what the game does not use.
+const DARK = PALETTE.mode === 'dark';
+const BLOOM = DARK;
+const mix = (a, b, t) => '#' + new THREE.Color(PALETTE[a] ?? a).lerp(new THREE.Color(PALETTE[b] ?? b), t).getHexString();
+const PAPER = DARK ? mix('foreground', '#ffffff', 0.72) : mix('background', '#ffffff', 0.6);
+const INK = mix(DARK ? 'background' : 'foreground', '#000000', 0.55);
+const BONE = DARK ? mix('foreground', '#ffffff', 0.5) : mix('background', '#ffffff', 0.5);
+const shade = (c, k = 0.3) => mix(c, '#000000', k), pale = (c, k = 0.4) => mix(c, '#ffffff', k), bright = name => mix(name, DARK ? '#ffffff' : '#000000', 0.25);
+const WHITE = new THREE.Color('#ffffff'), tmp = new THREE.Vector3();
+const V2 = pts => pts.map(([x, y]) => new THREE.Vector2(x, y));
+const poly = pts => new THREE.Shape(V2(pts));
+const flip = pts => pts.map(([x, y]) => [-x, y]);
+const curve = (pts, closed) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), closed, 'centripetal');
+const blob = pts => new THREE.Shape(curve(pts, true).getPoints(pts.length * 7).slice(0, -1).map(p => new THREE.Vector2(p.x, p.y)));
+const oval = (rx, ry = rx, n = 36) => poly(Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * rx, Math.sin(i / n * 6.2832) * ry]));
+const spiky = (n, r1, r2, turn = Math.PI / 2, ry = 1) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = turn + i / n * Math.PI, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r * ry]; }));
+const petal = (n, r, dent) => poly(Array.from({ length: n * 12 }, (_, i) => { const a = i / (n * 12) * 6.2832, q = r * (1 - dent + dent * Math.abs(Math.cos(a * n / 2))); return [Math.cos(a) * q, Math.sin(a) * q]; }));
+// A strip following a line, as wide as width(t): tentacles, kelp, ropes, ribs.
+function ribbon(pts, width, n = 26) {
+  const c = curve(pts, false), w = typeof width === 'function' ? width : t => width * (1 - t * 0.85), left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), k = Math.max(0.008, w(t)); left.push([p.x - d.y * k, p.y + d.x * k]); right.push([p.x + d.y * k, p.y - d.x * k]); }
+  return poly([...left, ...right.reverse()]);
+}
+// A fixed scatter for looks only, so it never moves the round's own luck.
+const scatter = (() => { let s = 12345; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
+
+let grain, inkMaterial, composer = null, cards = new Map(), swaying = false;   // cards: one set of materials per colour; start a new Map per model so it can flash alone
+const swell = { value: 0 };                                                     // set to the time every frame: what is cut with sway leans with it
+// Paper with a drawn grain: flecks, and short strokes of hatching.
+function paperTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { const v = scatter() > 0.5 ? 255 : 160; g.fillStyle = `rgba(${v},${v},${v},.12)`; g.fillRect(scatter(0, 512), scatter(0, 512), scatter(1, 4), 1); }
+  for (let i = 0; i < 60; i++) { const x = scatter(0, 512), y = scatter(0, 512), n = Math.floor(scatter(3, 8)), l = scatter(14, 34); g.strokeStyle = 'rgba(20,20,20,.2)'; g.lineWidth = 1.6; for (let k = 0; k < n; k++) { g.beginPath(); g.moveTo(x + k * 6, y + scatter(-3, 3)); g.lineTo(x + k * 6 - l * 0.6, y + l + scatter(-5, 5)); g.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 0.3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+// Plants lean with the swell: the further from its root, the more a point moves.
+function sways(m) {
+  m.onBeforeCompile = s => { s.uniforms.swell = swell; s.vertexShader = `attribute float sway;\nuniform float swell;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += (sin(swell * 1.1 + position.z * 1.7 + position.y * 0.7) + 0.4) * sway;'); };
+  m.customProgramCacheKey = () => 'sways';
+  return m;
+}
+const face = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, map: grain, roughness: 1, emissive: glow ? color : '#000000', emissiveIntensity: glow });
+function stock(color, glow = 0) {
+  const key = color + glow;
+  if (!cards.has(key)) { const mats = [face(color, glow), new THREE.MeshStandardMaterial({ color: mix(color, '#ffffff', 0.4), roughness: 1 }), inkMaterial]; if (swaying) mats.forEach((m, i) => { mats[i] = sways(i === 2 ? m.clone() : m); }); cards.set(key, mats); }
+  return cards.get(key);
+}
+// One flat piece: its face, its cut edge, and a line of ink drawn just inside the outline.
+function sheet(shape, thick, ink) {
+  const body = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 });
+  // A sliver with no area has no direction, and one such point would black out the glow.
+  const N = body.attributes.normal; for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 0.5)) N.setXYZ(i, 0, 0, 1);
+  if (!ink) return body;
+  const p = shape.getPoints(10), n = p.length, pts = p[0].distanceTo(p[n - 1]) < 1e-6 ? p.slice(0, -1) : p, m = pts.length, way = THREE.ShapeUtils.area(pts) > 0 ? 1 : -1;
+  const inner = pts.map((q, i) => { const a = pts[(i + m - 1) % m], b = pts[(i + 1) % m], e = new THREE.Vector2(q.x - a.x, q.y - a.y).normalize(), f = new THREE.Vector2(b.x - q.x, b.y - q.y).normalize(), x = -(e.y + f.y), y = e.x + f.x, l = Math.hypot(x, y) || 1, w = ink * (0.75 + 0.5 * Math.abs(Math.sin(i * 0.37))); return [q.x + x / l * w * way, q.y + y / l * w * way]; });
+  const position = [...body.attributes.position.array], normal = [...body.attributes.normal.array], uv = [...body.attributes.uv.array], start = position.length / 3, z = thick + 0.012;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, A = [pts[i].x, pts[i].y], B = [pts[j].x, pts[j].y], C = inner[j], D = inner[i]; for (const q of way > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) { position.push(q[0], q[1], z); normal.push(0, 0, 1); uv.push(q[0], q[1]); } }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  for (const g of body.groups) out.addGroup(g.start, g.count, g.materialIndex);
+  out.addGroup(start, position.length / 3 - start, 2);
+  return out;
+}
+function cut(parent, shape, color, at = [0, 0, 0], { glow = 0, turn = 0, size = 1, thick = 0.06, mats = null, ink = 0.035, sway = 0 } = {}) {
+  const mesh = new THREE.Mesh(sheet(shape, thick, ink), mats ?? stock(PALETTE[color] ?? color, glow));
+  mesh.position.set(...at); mesh.rotation.z = turn; mesh.scale.set(size, size, 1); mesh.userData.shape = ink ? shape : null;
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function joint(parent, at, sway = 0) { const j = new THREE.Group(); j.position.set(...at); j.userData.sway = sway; parent.add(j); return j; }
+let motes, sparks; const sparkBits = [];
+function buildSparks() {
+  const make = (n, size, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  motes = make(90, 0.13, 0.55); sparks = make(320, 0.2, 1);
+  const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, scatter(-6, 6), scatter(0.2, 6), scatter(-20, -3));
+  for (let i = 0; i < 320; i++) { sparkBits.push({ life: 0, v: new THREE.Vector3() }); sparks.geometry.attributes.position.setY(i, -50); }
+}
+let sparkNext = 0;
+function burst(x, y, z, color, n, power = 4) {
+  const p = sparks.geometry.attributes.position, c = sparks.geometry.attributes.color, col = new THREE.Color(PALETTE[color] ?? color);
+  for (let k = 0; k < n; k++) { const i = sparkNext = (sparkNext + 1) % sparkBits.length, a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = power * (0.3 + Math.random()); p.setXYZ(i, x, y, z); c.setXYZ(i, col.r, col.g, col.b); sparkBits[i].life = 0.6 + Math.random() * 0.7; sparkBits[i].v.set(Math.cos(a) * s * v, u * v + 1.5, Math.sin(a) * s * v); }
+  c.needsUpdate = true;
+}
+
+// Sparks and drifting motes: call every frame.
+function drawSparks(dt, time) {
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + dt * (0.08 + (i % 5) * 0.03); if (y > 6) y = 0.1; mp.setXYZ(i, mp.getX(i) + Math.sin(time * 0.6 + i) * dt * 0.12, y, mp.getZ(i)); } mp.needsUpdate = true;
+  const sp = sparks.geometry.attributes.position; sparkBits.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.v.multiplyScalar(1 - 1.6 * dt); b.v.y -= 5 * dt; if (b.life <= 0) sp.setXYZ(i, 0, -50, 0); else sp.setXYZ(i, sp.getX(i) + b.v.x * dt, sp.getY(i) + b.v.y * dt, sp.getZ(i) + b.v.z * dt); }); sp.needsUpdate = true;
+}
+// Glow for dark themes. Keep it faint: paper is matte.
+function buildGlow() {
+  if (!DARK) return;
+  composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.5, 0.85)); composer.addPass(new THREE.OutputPass());
+}
+// Sky as a vertical fade into the fog colour, which everything far off takes on.
+function setSky(top, haze, near = 11, far = 40) {
+  if (!scene.background?.isTexture) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace; }
+  const g = scene.background.image.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 256); fall.addColorStop(0, top); fall.addColorStop(0.45, haze); fall.addColorStop(1, haze); g.fillStyle = fall; g.fillRect(0, 0, 8, 256); scene.background.needsUpdate = true;
+  scene.fog.color.set(haze); scene.fog.near = near; scene.fog.far = far;
+}
+// The queue: rules settle at once, the screen then acts them out step by step. Run stepQueue from update(dt), and take input only when !busy().
+let seq = [], seqTime = 0, tweens = [];
+const busy = () => seq.length > 0 || seqTime > 0, then = (wait, fn) => seq.push([wait, fn]), tween = (seconds, fn) => tweens.push({ t: 0, seconds, fn }), ease = t => t * t * (3 - 2 * t);
+function stepQueue(dt) {
+  for (const t of tweens) { t.t = Math.min(1, t.t + dt / t.seconds); t.fn(t.t); }
+  tweens = tweens.filter(t => t.t < 1);
+  if (!busy()) { seqTime = 0; return; }
+  seqTime -= dt;
+  while (seqTime <= 0 && seq.length && state === 'playing') { const [wait, fn] = seq.shift(), rest = seq; seq = []; fn(); seq = [...seq, ...rest]; seqTime += wait; }   // what fn queues comes before the rest
+  if (!seq.length && seqTime < 0) seqTime = 0;
+}
+function clearQueue() { seq = []; seqTime = 0; tweens = []; }
+// Words that pop over the scene. floatAt takes a point in the world.
+function float(text, x, y, color, size = 1.6, seconds = 1) { const el = document.createElement('div'); el.className = 'float'; el.textContent = text; el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}em;--t:${seconds}s;transform:translate(-50%,-50%)`; el.addEventListener('animationend', () => el.remove()); $('floats').append(el); }
+function floatAt(text, point, color, size = 2, seconds = 1.2) { tmp.copy(point).project(camera); if (tmp.z < 1) float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, color, size, seconds); }
+// First-person walking without pointer lock, which would swallow Esc: W/S and A/D walk, arrows turn, dragging looks round.
+const me = { x: 0, z: 0, yaw: 0, pitch: -0.06, bob: 0, eye: 1.65 }; let dragging = null;
+renderer.domElement.addEventListener('pointerdown', e => { dragging = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { dragging = null; });
+addEventListener('pointermove', e => { if (!dragging || state !== 'playing') return; me.yaw += (e.clientX - dragging[0]) * 0.0035; me.pitch = THREE.MathUtils.clamp(me.pitch + (e.clientY - dragging[1]) * 0.002, -0.5, 0.4); dragging = [e.clientX, e.clientY]; });
+function walk(dt, speed = 3, allowed = () => true) {   // returns how far you moved
+  me.yaw += ((isHeld('turnLeft') ? 1 : 0) - (isHeld('turnRight') ? 1 : 0)) * 1.7 * dt - INPUT.look.x * 2.3 * dt;
+  me.pitch = THREE.MathUtils.clamp(me.pitch - INPUT.look.y * 1.4 * dt, -0.5, 0.4);
+  const f = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0) - INPUT.move.y, s = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0) + INPUT.move.x, l = Math.hypot(f, s); if (l < 0.05) return 0;
+  const step = speed * dt * Math.min(1, l) / l, dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * step, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * step, x0 = me.x, z0 = me.z;
+  if (allowed(me.x + dx, me.z)) me.x += dx; if (allowed(me.x, me.z + dz)) me.z += dz;
+  const moved = Math.hypot(me.x - x0, me.z - z0); me.bob += moved; return moved;
+}
+function placeEye() { camera.position.set(me.x, me.eye + Math.abs(Math.sin(me.bob * 2.2)) * 0.05, me.z); camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+let U = 16; const uiScale = () => { U = Math.min(innerWidth / 80, innerHeight / 50); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight); };   // #ui is 80em x 50em, or wider or taller
+// ---- END OF KIT
+
+// ---- RULES: no drawing here. G is the whole evening, plain data, so it can be saved as it is.
+// Where you stand decides everything: a guest's place on film is its bearing from you, and its height on film is height / distance.
+const PRINT_SHARE = 0.125, EYE = 1.55, FRAME = 0.43, REACH = 8, SAME = 0.12, TOWER = 1.75, TOUCH = 0.85, ROOMS = 10, LENS_SLOTS = 5, PROP_SLOTS = 2;
+const BOSSES = ['dowager', 'bride', 'host'];
+// h and w in metres, creep is how fast it comes while you walk. quirk(x) gets the picture so far and returns what it adds.
+const GUESTS = {
+  widow: { name: 'The Widow', h: 1.65, w: 0.85, fame: 8, text: 'The next guest behind her counts fame twice', quirk: x => { x.twice = true; return 0; } },
+  vicar: { name: 'The Vicar', h: 2.05, w: 0.75, fame: 12, text: '+10 for each guest ahead of him', quirk: x => 10 * x.ahead },
+  twins: { name: 'The Twins', h: 1.2, w: 1.2, fame: 15, text: 'Count as two guests', quirk: x => { x.extra++; return 0; } },
+  butler: { name: 'The Butler', h: 1.9, w: 0.75, fame: 6, creep: 1.5, text: '+30 within 3 steps of you. Comes faster', quirk: x => x.p.d < 3 ? 30 : 0 },
+  stag: { name: 'Lord Stag', h: 2.75, w: 1.15, fame: 20, text: '+20 when he towers over the guest in front', quirk: x => x.link === 'tower' ? 20 : 0 },
+  child: { name: 'Little Agnes', h: 1.0, w: 0.65, fame: 5, text: '+25 when she is nearest', quirk: x => x.ahead === 0 ? 25 : 0 },
+  cat: { name: 'The Cat', h: 0.6, w: 0.65, fame: 3, text: '+6 for each guest in the picture', quirk: x => 6 * x.size },
+  duchess: { name: 'The Duchess', h: 1.75, w: 1.6, fame: 38, text: '−12 for each guest ahead of her', quirk: x => -12 * x.ahead },
+  general: { name: 'The General', h: 2.2, w: 0.95, fame: 10, text: '+25 for each double so far', quirk: x => 25 * x.doubles },
+  soprano: { name: 'The Soprano', h: 1.7, w: 1.1, fame: 10, text: '+40 when she is farthest', quirk: x => x.last ? 40 : 0 },
+  undertaker: { name: 'The Undertaker', h: 2.45, w: 0.8, fame: 9, text: '+30 for each hidden head in the frame', quirk: x => 30 * x.insults },
+  poet: { name: 'The Poet', h: 1.55, w: 0.8, fame: 5, text: 'Gains 5 fame for good whenever he is in a print', quirk: () => 0 },
+  hound: { name: 'The Hound', h: 0.9, w: 1.15, fame: 6, text: 'Adds the fame of the guest in front', quirk: x => x.front ? x.front.fame : 0 },
+  governess: { name: 'The Governess', h: 1.9, w: 0.75, fame: 12, text: 'Nobody in her picture dares to lunge. +10', quirk: () => 10 },
+  digger: { name: 'The Gravedigger', h: 1.45, w: 0.95, fame: 8, text: '+8 for each plate gone this room', quirk: x => 8 * x.gone },
+  cousin: { name: 'The Long Cousin', h: 3.2, w: 0.7, fame: 12, text: '+5 for each step between you', quirk: x => 5 * Math.floor(x.p.d) },
+  count: { name: 'The Late Count', h: 1.4, w: 0.85, fame: 20, text: 'Has no head, so it cannot be hidden', quirk: () => 0, headless: true },
+  aunt: { name: 'Aunt Vesper', h: 2.3, w: 0.95, fame: 10, text: 'When she doubles, it is times three instead', quirk: () => 0 },
+  banker: { name: 'The Banker', h: 1.5, w: 1.1, fame: 8, text: 'Pays 1 guinea for each picture he is in', quirk: () => 0 },
+  fencer: { name: 'The Fencer', h: 1.8, w: 1.05, fame: 10, text: '+30 when left of the guest in front', quirk: x => x.front && x.p.a < x.front.a ? 30 : 0 },
+  dowager: { name: 'The Dowager', h: 1.85, w: 1.6, fame: 25, creep: 0, boss: true, text: 'A picture counts half unless she is nearest in it', quirk: () => 0 },
+  bride: { name: 'The Bride', h: 2.15, w: 1.25, fame: 25, creep: 0, boss: true, text: 'Moves only while out of your frame. Doubles the total when farthest', quirk: x => x.last ? x.total : 0 },
+  host: { name: 'The Host', h: 3.3, w: 1.4, fame: 40, creep: 0.5, boss: true, text: 'Keeps the farthest guest of every picture, unless that is himself', quirk: () => 0 },
+  print: { name: 'Your print', h: 1.3, w: 1.15, fame: 0, creep: 0, text: 'Your best picture, standing in the next one', quirk: () => 0, headless: true },
+};
+const PLACES = [
+  { id: 'hall', name: 'The Entrance Hall', w: 10, l: 10, n: 5, target: 90, note: 'Light the guests from nearest to farthest.' },
+  { id: 'drawing', name: 'The Drawing Room', w: 11, l: 10, n: 6, target: 230, rule: 'honour', note: 'Seat of honour: the nearest guest counts fame twice.' },
+  { id: 'gallery', name: 'The Long Gallery', w: 6, l: 16, n: 6, target: 420, rule: 'far', note: 'A long room: guests over 5 steps away add 15.' },
+  { id: 'parlour', name: 'The Winter Parlour', w: 11, l: 11, n: 6, target: 600, boss: 'dowager' },
+  { id: 'garden', name: 'The Rose Garden', w: 13, l: 12, n: 7, target: 1100, rule: 'fog', note: 'Fog: your flash only reaches 6 steps.' },
+  { id: 'dining', name: 'The Dining Room', w: 10, l: 13, n: 7, target: 2100, rule: 'table', note: 'The table is in your way. It is not in theirs.' },
+  { id: 'chapel', name: 'The Chapel', w: 10, l: 13, n: 6, target: 4000, boss: 'bride' },
+  { id: 'crypt', name: 'The Family Crypt', w: 10, l: 12, n: 7, target: 8800, rule: 'cold', note: 'They know this place: guests come half again as fast.' },
+  { id: 'ballroom', name: 'The Ballroom', w: 14, l: 13, n: 8, target: 16500, rule: 'waltz', note: 'They waltz: guests circle you while you walk, and close in slowly.' },
+  { id: 'terrace', name: 'The Last Terrace', w: 13, l: 12, n: 7, target: 30000, boss: 'host' },
+];
+const TABLE = { w: 1.1, l: 3 };   // half sizes of the dining table
+// Things you carry. Lenses work on every picture, props once a room.
+const LENSES = {
+  powder: { name: 'Strong Powder', cost: 4, text: 'Your flash reaches 3 steps further' },
+  soft: { name: 'Soft Focus', cost: 5, text: 'Same height is twice as forgiving' },
+  stereo: { name: 'Stereo Plate', cost: 5, text: "The nearest guest's quirk fires three times" },
+  silver: { name: 'Silver Bath', cost: 5, text: 'Every guest adds 8 more fame' },
+  exposure: { name: 'Double Exposure', cost: 7, text: 'The first double is times three' },
+  mirror: { name: 'Pier Glass', cost: 8, text: 'The chain reads back: every quirk fires again with everyone ahead' },
+  veil: { name: 'Black Veil', cost: 4, text: 'Each hidden head adds 25' },
+  wide: { name: 'Wide Plate', cost: 4, text: 'The frame is a third wider' },
+  magnesium: { name: 'Magnesium Ribbon', cost: 7, text: 'The fourth guest in a chain doubles the total' },
+  cabinet: { name: 'Cabinet Card', cost: 6, text: 'Your print keeps half as much fame again' },
+  slow: { name: 'Felt Slippers', cost: 4, text: 'Guests come a third slower' },
+  retouch: { name: 'Retouching Brush', cost: 5, text: 'The first hidden head is painted back in' },
+  thirds: { name: 'Rule of Thirds', cost: 6, text: 'A chain of exactly three doubles at the end' },
+  memento: { name: 'Memento Mori', cost: 5, text: 'A towering guest also copies the fame in front' },
+  plate: { name: 'Seventh Plate', cost: 5, text: 'One more plate in every room' },
+  sinister: { name: 'Sinister Lens', cost: 5, text: 'A guest left of the one in front adds 15' },
+};
+const PROPS_ = {
+  stilts: { name: 'Stilts', cost: 4, text: 'The guest mid-frame grows or shrinks to match the one in front' },
+  salts: { name: 'Smelling Salts', cost: 3, text: 'Every guest near you goes back where they belong' },
+  bell: { name: 'Dinner Bell', cost: 3, text: 'The guest mid-frame comes 1.5 steps nearer' },
+  sheet: { name: 'Dust Sheet', cost: 3, text: 'The guest mid-frame is out of the way until the next picture' },
+};
+const DARES = {
+  four: { text: 'Put four guests in one chain' },
+  pair: { text: 'Two doubles in one picture' },
+  polite: { text: 'Hide nobody’s head all room' },
+  close: { text: 'Photograph somebody within 2 steps of you' },
+  untouched: { text: 'Let nobody touch you' },
+  quick: { text: 'Meet the commission in three plates' },
+};
+const START = ['widow', 'vicar', 'twins', 'butler', 'stag', 'child', 'cat'];
+const INVITES = Object.keys(GUESTS).filter(k => !GUESTS[k].boss && k !== 'print');
+
+let G = null;
+function rnd() { G.rng = (G.rng + 0x6d2b79f5) >>> 0; let t = Math.imul(G.rng ^ (G.rng >>> 15), G.rng | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const between = (a, b) => a + rnd() * (b - a);
+const sample = (list, n) => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l.slice(0, n); };
+const holds = id => G.lenses.includes(id);
+const placeOf = () => PLACES[G.room];
+const ruleIs = r => placeOf().rule === r;
+const reach = () => (ruleIs('fog') ? 6 : REACH) + (holds('powder') ? 3 : 0);
+const frameHalf = () => FRAME * (holds('wide') ? 1.33 : 1);
+const tolerance = () => SAME * (holds('soft') ? 2 : 1);
+const maxPlates = () => 6 + (holds('plate') ? 1 : 0);
+
+function newGame(seed) {
+  G = { v: 1, rng: seed >>> 0, room: 0, next: 1, roster: [], lenses: [], props: [], print: null, coins: 4, rep: 2, total: 0, phase: 'room', photos: [], r: null, hall: null, dare: null };
+  for (const k of START) addGuest(k);
+  enterRoom();
+}
+function addGuest(k) { G.roster.push({ id: G.next++, k, plus: 0 }); }
+
+const inRoom = (x, z, m = 0.6) => { const p = placeOf(); return Math.abs(x) <= p.w / 2 - m && Math.abs(z) <= p.l / 2 - m; };
+const onTable = (x, z) => ruleIs('table') && Math.abs(x) < TABLE.w + 0.3 && Math.abs(z) < TABLE.l + 0.3;
+const canStand = (x, z) => inRoom(x, z) && !onTable(x, z);
+// A place for a guest to turn up: not on top of you, nor of anybody else.
+function spot(g, least = 3.6) {
+  const r = G.r, p = placeOf(); let bestAt = null, bestGap = -1;
+  for (let i = 0; i < 40; i++) {
+    const x = between(-p.w / 2 + 0.7, p.w / 2 - 0.7), z = between(-p.l / 2 + 0.7, p.l / 2 - 0.7);
+    if (onTable(x, z)) continue;
+    const away = Math.hypot(x - r.me.x, z - r.me.z); if (away < least) continue;
+    const gap = Math.min(3, ...r.guests.filter(o => o !== g).map(o => Math.hypot(o.x - x, o.z - z)));
+    if (gap > 1.1) { g.x = x; g.z = z; return; }
+    if (gap > bestGap) { bestGap = gap; bestAt = [x, z]; }
+  }
+  if (!bestAt) bestAt = [r.me.x > 0 ? -p.w / 2 + 1 : p.w / 2 - 1, r.me.z > 0 ? -p.l / 2 + 1 : p.l / 2 - 1];
+  [g.x, g.z] = bestAt;
+}
+function enterRoom() {
+  const p = placeOf(), r = G.r = { plates: maxPlates(), got: 0, target: p.target, guests: [], me: { x: 0, z: p.l / 2 - 1, yaw: 0 }, print: null, used: [], shots: 0, insults: 0, touches: 0, met: false, best: null, dareDone: false, walked: 0 };
+  const list = G.room === 0 ? G.roster.slice(0, p.n) : sample(G.roster, p.n);
+  if (p.boss) r.guests.push({ id: 900 + G.room, k: p.boss, plus: 0, x: 0, z: -p.l / 4, s: 1 });
+  for (const m of list) { const g = { id: m.id, k: m.k, plus: m.plus, x: 99, z: 99, s: 1 }; r.guests.push(g); spot(g); }
+  if (G.room === 0) (r.me.z = 3.4, [[0.25, 0.6], [-0.35, -0.55], [1.9, -1.6], [-3.4, -2.4], [3, -3.4]]).forEach(([x, z], i) => Object.assign(r.guests[i], { x, z }));   // the first picture is nearly lined up already
+  G.phase = 'room';
+}
+const fameOf = g => g.k === 'print' ? g.fame : GUESTS[g.k].fame + g.plus;
+const heightOf = g => GUESTS[g.k].h * g.s;
+
+// Where everybody is on film, nearest first. a is the bearing from the middle of the frame, half the half width, f the height.
+function project(me = G.r.me, guests = G.r.guests, print = G.r.print) {
+  const out = [];
+  for (const g of print ? [...guests, print] : guests) {
+    if (g.sheet) continue;
+    const dx = g.x - me.x, dz = g.z - me.z, d = Math.max(0.3, Math.hypot(dx, dz)), s = Math.sin(me.yaw), c = Math.cos(me.yaw), h = heightOf(g);
+    out.push({ g, id: g.id, k: g.k, d, a: Math.atan2(dx * c - dz * s, -dx * s - dz * c), half: Math.atan(GUESTS[g.k].w * (0.5 + g.s * 0.5) / 2 / d), h, f: h / d, fame: fameOf(g) });
+  }
+  return out.sort((p, q) => p.d - q.d);
+}
+// Reads the picture: who hides whom, who links to whom. Returns everybody in the frame, marked, and the best chain.
+function readPicture(me, guests, print) {
+  const all = project(me, guests, print).filter(p => Math.abs(p.a) < frameHalf()), lit = all.filter(p => p.d <= reach());
+  let painted = !holds('retouch');
+  for (const [i, p] of lit.entries()) {
+    p.hidden = !GUESTS[p.k].headless && lit.slice(0, i).some(q => Math.abs(p.a - q.a) < q.half * 0.72 && (p.h * 0.9 - EYE) / p.d < (q.h * 0.95 - EYE) / q.d);
+    if (p.hidden && !painted) { p.hidden = false; painted = true; }
+  }
+  const insults = lit.filter(p => p.hidden);
+  let bestOne = { chain: [], steps: [], total: 0, doubles: 0 };
+  const open = lit.filter(p => !p.hidden);
+  for (const lead of open) {
+    const chain = [{ ...lead, front: null, link: null }];
+    for (const p of open) {
+      if (p.d <= lead.d || p === lead) continue;
+      const front = chain.findLast(q => Math.abs(p.a - q.a) < (p.half + q.half) * 0.95);
+      if (!front) continue;
+      const ratio = p.f / front.f, t = 1 + tolerance();
+      chain.push({ ...p, front, ratio, link: ratio <= t && ratio >= 1 / t ? 'same' : ratio >= TOWER ? 'tower' : 'plain' });
+    }
+    const scored = scoreChain(chain, insults.length);
+    if (scored.total > bestOne.total) bestOne = scored;
+  }
+  return { ...bestOne, all, dark: all.filter(p => p.d > reach()), insults };
+}
+// Counts a chain, as the list of steps the flash then lights one by one.
+function scoreChain(chain, insults) {
+  const steps = [], x = { total: 0, ahead: 0, extra: 0, doubles: 0, insults, size: chain.length + chain.filter(p => p.k === 'twins').length, gone: G.r.shots + G.r.touches, twice: false };
+  const add = (p, n, why, kind = 'fame') => { if (!n) return; x.total = Math.max(0, x.total + n); steps.push({ id: p?.id ?? null, n: Math.round(n), why, kind, total: Math.round(x.total) }); };
+  const times = (p, m, why) => { x.total *= m; steps.push({ id: p?.id ?? null, times: m, why, kind: 'times', total: Math.round(x.total) }); };
+  const fire = (p, k, why, kind = 'quirk') => { x.p = p; x.front = p.front; x.link = p.link; const was = x.twice, n = GUESTS[k].quirk(x); add(p, n, why, kind); if (x.twice && !was) steps.push({ id: p.id, why: 'next fame counts twice', kind: 'note', total: Math.round(x.total) }); };
+  chain.forEach((p, i) => {
+    x.ahead = i + x.extra; x.last = i === chain.length - 1;
+    const doubled = x.twice; x.twice = false;
+    add(p, p.fame * (doubled ? 2 : 1) * (i === 0 && ruleIs('honour') ? 2 : 1), doubled ? 'fame, twice' : 'fame');
+    if (holds('silver')) add(p, 8, 'Silver Bath', 'lens');
+    if (ruleIs('far') && p.d > 5) add(p, 15, 'far off', 'lens');
+    if (holds('sinister') && p.front && p.a < p.front.a) add(p, 15, 'Sinister Lens', 'lens');
+    fire(p, p.k, 'quirk');
+    if (i === 0 && holds('stereo')) for (let k = 0; k < 2; k++) fire(p, p.k, 'Stereo Plate', 'lens');
+    if (p.link === 'tower') { if (p.front.k !== p.k) fire(p, p.front.k, `copies ${GUESTS[p.front.k].name}`, 'copy'); if (holds('memento')) add(p, p.front.fame, 'Memento Mori', 'lens'); }
+    if (p.link === 'same') { x.doubles++; times(p, (p.k === 'aunt' ? 3 : 2) + (x.doubles === 1 && holds('exposure') ? 1 : 0), 'SAME HEIGHT'); }
+    if (i === 3 && holds('magnesium')) times(p, 2, 'Magnesium Ribbon');
+  });
+  if (chain.length && holds('veil')) add(null, 25 * insults, 'Black Veil', 'lens');
+  if (holds('mirror') && chain.length > 1) for (const [i, p] of [...chain].reverse().entries()) { x.ahead = chain.length - 1 + x.extra; x.last = i === chain.length - 1; x.twice = false; if (p.k !== 'twins') fire(p, p.k, 'Pier Glass', 'lens'); }
+  if (chain.length === 3 && holds('thirds')) times(null, 2, 'Rule of Thirds');
+  const boss = placeOf().boss;
+  if (boss === 'dowager' && chain.length && chain[0].k !== 'dowager') times(null, 0.5, 'The Dowager is not nearest');
+  return { chain, steps, total: Math.round(x.total), doubles: x.doubles };
+}
+
+// ---- Moving. Everybody else moves only because you do.
+function creepOn(r, moved, events) {
+  const k = creepRate();
+  for (const g of r.guests) {
+    const dx = r.me.x - g.x, dz = r.me.z - g.z, d = Math.hypot(dx, dz) || 1, s = k * (GUESTS[g.k].creep ?? 1) * moved; if (!s || g.sheet) continue;
+    let x = g.x + dx / d * s, z = g.z + dz / d * s;
+    if (ruleIs('waltz') && !GUESTS[g.k].boss) { const w = moved * 0.45 * (g.id % 2 ? 1 : -1); x = g.x + dx / d * s * 0.45 - dz / d * w; z = g.z + dz / d * s * 0.45 + dx / d * w; if (!inRoom(x, z, 0.5)) { x = g.x + dx / d * s; z = g.z + dz / d * s; } }
+    if (r.guests.some(o => o !== g && Math.hypot(o.x - x, o.z - z) < 0.75 && Math.hypot(o.x - g.x, o.z - g.z) > Math.hypot(o.x - x, o.z - z))) continue;   // they queue, being well bred
+    g.x = x; g.z = z;
+  }
+  touchAll(r, events);
+}
+const creepRate = () => (0.4 + G.room * 0.015) * (holds('slow') ? 0.67 : 1) * (ruleIs('cold') ? 1.5 : 1);
+function touchAll(r, events) {
+  for (const g of r.guests) if (!g.sheet && Math.hypot(g.x - r.me.x, g.z - r.me.z) < TOUCH) {
+    r.touches++; r.plates = Math.max(0, r.plates - 1); const from = { x: g.x, z: g.z }; spot(g, 4); events?.push({ t: 'touch', id: g.id, from });
+  }
+}
+// Walks you to x, z as far as the room allows; returns how far you came. events collects who touched you.
+function moveTo(x, z, events = []) {
+  const r = G.r; let nx = x, nz = z;
+  if (!canStand(nx, nz)) { if (canStand(x, r.me.z)) nz = r.me.z; else if (canStand(r.me.x, z)) nx = r.me.x; else return 0; }
+  const moved = Math.hypot(nx - r.me.x, nz - r.me.z); r.me.x = nx; r.me.z = nz; r.walked += moved;
+  creepOn(r, moved, events); settleRoom(events);
+  return moved;
+}
+// The bride alone keeps time: she comes on while she is out of the frame.
+function wait(seconds, events = []) {
+  const r = G.r; if (placeOf().boss !== 'bride' || G.phase !== 'room') return;
+  const b = r.guests.find(g => g.k === 'bride'); if (!b || b.sheet) return;
+  const seen = project(r.me, [b], null)[0]; if (Math.abs(seen.a) < frameHalf() + 0.04) return;
+  const d = Math.hypot(r.me.x - b.x, r.me.z - b.z) || 1; b.x += (r.me.x - b.x) / d * 0.5 * seconds; b.z += (r.me.z - b.z) / d * 0.5 * seconds;
+  touchAll(r, events); settleRoom(events);
+}
+// A soft snap: when you stop, is there a place within half a step where one more double lines up?
+function snap() {
+  const r = G.r, now = readPicture(); let found = null;
+  for (const far of [0.12, 0.24, 0.36]) { for (let i = 0; i < 12; i++) {
+    const x = r.me.x + Math.cos(i / 6 * Math.PI) * far, z = r.me.z + Math.sin(i / 6 * Math.PI) * far; if (!canStand(x, z)) continue;
+    const p = readPicture({ x, z, yaw: r.me.yaw }); if (p.doubles > now.doubles && p.total > (found?.total ?? now.total * 1.15)) found = { x, z, total: p.total };
+  } if (found) return found; }
+  return null;
+}
+
+// ---- The picture.
+function shoot() {
+  const r = G.r; if (G.phase !== 'room' || r.plates <= 0) return null;
+  const pic = readPicture(), events = []; if (!pic.chain.length) return null;
+  r.plates--; r.shots++; r.got += pic.total; G.total += pic.total; r.insults += pic.insults.length;
+  const ids = pic.chain.map(p => p.id), photo = { score: pic.total, room: G.room, n: pic.chain.length, names: ids.map(id => pic.chain.find(p => p.id === id).k), shot: r.shots };
+  if (!r.best || photo.score > r.best.score) r.best = photo;
+  for (const p of pic.chain) { const m = G.roster.find(o => o.id === p.id); if (p.k === 'poet') { p.g.plus += 5; if (m) m.plus += 5; } if (p.k === 'banker') { G.coins++; events.push({ t: 'coin', id: p.id }); } }
+  const dare = G.dare, guests = pic.chain.filter(p => p.k !== 'print').length;
+  if (dare === 'four' && guests >= 4 || dare === 'pair' && pic.doubles >= 2 || dare === 'close' && pic.chain.some(p => p.k !== 'print' && p.d < 2)) r.dareDone = true;
+  for (const g of r.guests) g.sheet = false;
+  // Whoever was photographed is content, and is somewhere else when the light comes back.
+  const tame = pic.chain.some(p => p.k === 'governess');
+  if (placeOf().boss === 'host') { const last = pic.chain.at(-1); if (last.k !== 'host' && last.k !== 'print') { r.guests = r.guests.filter(g => g.id !== last.id); events.push({ t: 'taken', id: last.id }); } }
+  for (const g of r.guests) if (ids.includes(g.id)) { g.s = 1; spot(g, g.k === 'host' ? 5 : 3.6); events.push({ t: 'move', id: g.id }); }
+  for (const p of pic.insults) if (!tame && r.guests.includes(p.g)) { const d = p.d, s = Math.min(1.4, d); p.g.x += (r.me.x - p.g.x) / d * s; p.g.z += (r.me.z - p.g.z) / d * s; events.push({ t: 'lunge', id: p.id }); }
+  touchAll(r, events);
+  if (!r.met && r.got >= r.target) { r.met = true; if (dare === 'quick' && r.shots + r.touches <= 3) r.dareDone = true; events.push({ t: 'met' }); }
+  settleRoom(events);
+  return { pic, photo, events };
+}
+function settleRoom(events = []) { const r = G.r; if (G.phase === 'room' && r.plates <= 0) { events.push({ t: 'out' }); G.phase = 'done'; } }
+function canLeave() { return G.phase === 'done' || (G.phase === 'room' && G.r.met); }
+
+// Puts the print down in front of you, or moves it there.
+function placePrint(ahead = 2.2) {
+  if (!G.print) return false;
+  const r = G.r, x = r.me.x - Math.sin(r.me.yaw) * ahead, z = r.me.z - Math.cos(r.me.yaw) * ahead; if (!inRoom(x, z, 0.4)) return false;
+  r.print = { id: 999, k: 'print', fame: G.print.fame, x, z, s: 1 }; return true;
+}
+const liftPrint = () => { G.r.print = null; };
+function aimed() { return project().filter(p => p.k !== 'print' && Math.abs(p.a) < frameHalf() * 0.6).sort((p, q) => Math.abs(p.a) - Math.abs(q.a) || p.d - q.d)[0] ?? null; }
+// Returns what happened, or a reason why not.
+function useProp(id) {
+  const r = G.r; if (!G.props.includes(id) || r.used.includes(id) || G.phase !== 'room') return { no: 'Already used in this room' };
+  const p = aimed(); let done = null;
+  if (id === 'salts') { const near = r.guests.filter(g => Math.hypot(g.x - r.me.x, g.z - r.me.z) < 4); if (!near.length) return { no: 'Nobody is near enough to smell it' }; near.forEach(g => spot(g, 4.5)); done = { ids: near.map(g => g.id) }; }
+  else if (!p) return { no: 'Aim at a guest first' };
+  else if (id === 'stilts') {
+    const pic = readPicture(), me = pic.chain.find(q => q.id === p.id && q.front) ?? pic.chain.find(q => q.front && q.k !== 'print' && q.link !== 'same'); if (!me) return { no: 'That guest has nobody in front' };
+    me.g.s = Math.min(2.2, Math.max(0.45, me.g.s * me.front.f / me.f)); done = { ids: [me.id] };
+  } else if (id === 'bell') { const s = Math.min(1.5, p.d - 1.2); if (s <= 0.1) return { no: 'Any nearer and they would be wearing you' }; p.g.x += (r.me.x - p.g.x) / p.d * s; p.g.z += (r.me.z - p.g.z) / p.d * s; done = { ids: [p.id] }; }
+  else if (id === 'sheet') { p.g.sheet = true; done = { ids: [p.id] }; }
+  r.used.push(id); return done;
+}
+
+// ---- The hallway between rooms.
+function leaveRoom() {
+  const r = G.r, out = { met: r.met, pay: 0, spare: 0, dare: null, print: false, over: false, won: false };
+  const dare = G.dare; if (dare === 'polite' && r.insults === 0 && r.shots > 0 || dare === 'untouched' && r.touches === 0) r.dareDone = true;
+  if (r.met) { out.spare = r.plates; out.pay = 4 + Math.floor(G.room / 3) + r.plates; } else { G.rep--; out.pay = 1; }
+  if (dare) { out.dare = r.met && r.dareDone; out.pay += out.dare ? 5 : -2; }
+  G.coins = Math.max(0, G.coins + out.pay); G.dare = null;
+  if (r.best) {
+    G.photos.push(r.best);
+    const fame = Math.round(r.best.score * PRINT_SHARE * (holds('cabinet') ? 1.5 : 1));
+    if (!G.print || fame > G.print.fame) { G.print = { fame, score: r.best.score, at: G.photos.length - 1 }; out.print = true; }
+  }
+  if (G.room === ROOMS - 1) { out.over = true; out.won = r.met; }
+  else if (G.rep <= 0) out.over = true;
+  G.phase = out.over ? 'over' : 'hall';
+  if (!out.over) { G.room++; G.hall = { out, invites: sample(INVITES.filter(k => !G.roster.some(m => m.k === k)), 3), invited: false, wares: stockHall(), dare: sample(Object.keys(DARES), 1)[0], struck: false }; }
+  return out;
+}
+function stockHall() {
+  const l = sample(Object.keys(LENSES).filter(id => !holds(id)), 3).map(id => ({ t: 'lens', id, cost: LENSES[id].cost })), p = sample(Object.keys(PROPS_).filter(id => !G.props.includes(id)), 1).map(id => ({ t: 'prop', id, cost: PROPS_[id].cost }));
+  return [...l, ...p];
+}
+function invite(i) { const h = G.hall, k = h.invites[i]; if (!k || h.invited) return false; addGuest(k); h.invited = k; return true; }
+const strikeCost = 3;
+function strike(id) { const h = G.hall; if (G.coins < strikeCost || h.struck || G.roster.length <= 5) return false; G.coins -= strikeCost; G.roster = G.roster.filter(m => m.id !== id); h.struck = true; return true; }
+function shelfFull(ware) { return ware.t === 'lens' ? G.lenses.length >= LENS_SLOTS : G.props.length >= PROP_SLOTS; }
+// swap is the thing you leave behind when the case is full.
+function buy(i, swap = null) {
+  const w = G.hall.wares[i]; if (!w || w.sold || G.coins < w.cost) return false;
+  const list = w.t === 'lens' ? G.lenses : G.props; if (shelfFull(w)) { if (!list.includes(swap)) return false; list.splice(list.indexOf(swap), 1); }
+  G.coins -= w.cost; w.sold = true; list.push(w.id); return true;
+}
+function restock() { if (G.coins < 2) return false; G.coins -= 2; G.hall.wares = stockHall(); return true; }
+function nextRoom(takeDare = false) { G.dare = takeDare ? G.hall.dare : null; G.hall = null; enterRoom(); }
+// ---- END OF RULES
+
+// ---- THE GUESTS: each is one flat drawing in metres, feet at 0, with the head on a joint of its own. Pale paper shows round the edge.
+const NIGHT = mix(mix(DARK ? 'background' : 'foreground', '#000000', DARK ? 0.45 : 0.62), 'blue', 0.07);
+const EDGE = mix(BONE, NIGHT, 0.3), SKIN = mix(BONE, 'cyan', 0.1), CLOTH = (hue, k = 0.62) => mix(mix(hue, 'muted', 0.15), '#000000', k);
+const GLOW = { glow: 0.9, ink: 0 };
+const T = { ink: 0.022 };                                                       // the ink line on people
+const bit = (g, shape, color, at, o) => cut(g, shape, color, at, { ...T, ...o });
+const line = (g, pts, w, color = INK, z = 0.2) => bit(g, ribbon(pts, () => w, 14), color, [0, 0, z], { ink: 0 });
+const box = (w, h, y = 0) => poly([[-w / 2, y], [w / 2, y], [w / 2, y + h], [-w / 2, y + h]]);
+// A bell of a dress: hem, knee, waist, shoulder half widths.
+const dress = (h, hem, waist, shoulder) => blob([[-hem, 0], [-hem * 0.93, h * 0.25], [-hem * 0.6, h * 0.5], [-waist, h * 0.68], [-shoulder, h * 0.93], [-shoulder * 0.5, h], [shoulder * 0.5, h], [shoulder, h * 0.93], [waist, h * 0.68], [hem * 0.6, h * 0.5], [hem * 0.93, h * 0.25], [hem, 0], [0, -0.02]]);
+const folds = (g, h, hem, color, z = 0.1) => { for (const k of [-0.6, -0.2, 0.25, 0.65]) line(g, [[k * hem * 0.45, h * 0.52], [k * hem * 0.8, h * 0.25], [k * hem, 0.03]], 0.011, color, z); };
+// Trousers, shoes and a long coat, with a shirt front.
+function suit(g, h, w, color, { tails = 0.45, shirt = BONE, legs = shade(color, 0.35), split = 0.04 } = {}) {
+  for (const s of [-1, 1]) { bit(g, poly([[s * split, h * 0.5], [s * w * 0.42, h * 0.5], [s * w * 0.36, 0.05], [s * split, 0.05]]), legs, [0, 0, -0.1]); bit(g, blob([[s * 0.02, 0], [s * w * 0.55, 0], [s * w * 0.5, 0.08], [s * 0.06, 0.1]]), INK, [0, 0, -0.02]); }
+  bit(g, blob([[-w * 0.5, h * tails * 0.62], [-w * 0.42, h * 0.66], [-w * 0.5, h * 0.92], [-w * 0.2, h], [w * 0.2, h], [w * 0.5, h * 0.92], [w * 0.42, h * 0.66], [w * 0.5, h * tails * 0.62], [w * 0.08, h * 0.5], [-w * 0.08, h * 0.5]]), color);
+  bit(g, poly([[-w * 0.17, h * 0.99], [w * 0.17, h * 0.99], [0, h * 0.6]]), shirt, [0, 0, 0.08]);
+  for (const s of [-1, 1]) bit(g, poly([[s * w * 0.15, h], [s * w * 0.33, h * 0.9], [s * w * 0.02, h * 0.58]]), shade(color, 0.3), [0, 0, 0.13]);
+  bit(g, poly([[0, h * 0.955], [0.07, h * 0.985], [0.07, h * 0.92], [0, h * 0.955], [-0.07, h * 0.92], [-0.07, h * 0.985]]), INK, [0, 0, 0.2], { ink: 0 });
+}
+const arm = (g, pts, w, color, z = 0.16, hand = SKIN) => { bit(g, ribbon(pts, t => w * (1 - t * 0.25), 12), color, [0, 0, z]); if (hand) bit(g, oval(w * 0.95, w * 0.8, 12), hand, [...pts.at(-1), z + 0.06]); };
+// A gaunt face: hollow sockets with a light in them.
+function mask(g, r, { skin = SKIN, long = 1.22, eyes = 'yellow', mouth = 'flat', brow = 0, nose = 0.3, sock = 0.27, jaw = 0.72, x = 0, y = 0, z = 0.25, one = false } = {}) {
+  const h = r * long, P = (a, b) => [x + a, y + b];
+  bit(g, blob([P(-r, h * 0.25), P(-r * 0.62, h * 0.92), P(0, h * 1.02), P(r * 0.62, h * 0.92), P(r, h * 0.25), P(r * jaw, -h * 0.55), P(0, -h), P(-r * jaw, -h * 0.55)]), skin, [0, 0, z]);
+  bit(g, blob([P(r * 0.45, h * 0.85), P(r * 0.98, h * 0.25), P(r * jaw, -h * 0.55), P(r * 0.1, -h * 0.97), P(r * 0.42, -h * 0.3)]), mix(skin, NIGHT, 0.22), [0, 0, z + 0.05], { ink: 0 });
+  for (const s of one ? [1] : [-1, 1]) { const ex = one ? 0 : s * r * 0.42; bit(g, oval(r * sock * (one ? 1.6 : 1), r * sock * 1.15 * (one ? 1.3 : 1), 18), INK, [...P(ex, h * 0.12), z + 0.1], { ink: 0 }); bit(g, oval(r * 0.1, r * 0.1, 10), eyes, [...P(ex * 0.96, h * 0.1), z + 0.17], GLOW); if (brow) line(g, [P(ex - s * r * 0.3, h * 0.42 - brow * r * 0.35), P(ex + s * r * 0.3, h * 0.42 + brow * r * 0.35)], r * 0.07, INK, z + 0.17); }
+  if (nose) line(g, [P(0, h * 0.05), P(r * nose * 0.5, -h * 0.2), P(-r * 0.04, -h * 0.25)], r * 0.045, INK, z + 0.12);
+  const m = -h * 0.55; if (mouth === 'flat') line(g, [P(-r * 0.28, m), P(r * 0.28, m)], r * 0.045, INK, z + 0.12); else if (mouth === 'sad') line(g, [P(-r * 0.3, m - r * 0.12), P(0, m + r * 0.04), P(r * 0.3, m - r * 0.12)], r * 0.05, INK, z + 0.12); else if (mouth === 'smile') line(g, [P(-r * 0.45, m + r * 0.16), P(0, m - r * 0.12), P(r * 0.45, m + r * 0.16)], r * 0.05, INK, z + 0.12);
+  else if (mouth === 'open') bit(g, oval(r * 0.3, r * 0.4, 18), INK, [...P(0, m), z + 0.12], { ink: 0 }); else if (mouth === 'teeth') { bit(g, oval(r * 0.5, r * 0.2, 18), INK, [...P(0, m), z + 0.12], { ink: 0 }); for (let i = -2; i <= 2; i++) bit(g, box(r * 0.13, r * 0.26, -r * 0.13), BONE, [...P(i * r * 0.17, m), z + 0.17], { ink: 0 }); }
+}
+const topHat = (g, r, h, y, color, band) => { bit(g, poly([[-r * 0.8, 0], [r * 0.8, 0], [r * 0.92, h], [-r * 0.92, h]]), color, [0, y, 0.3]); bit(g, box(r * 1.62, h * 0.2), band, [0, y + 0.01, 0.36], { ink: 0.01 }); bit(g, oval(r * 1.45, r * 0.24, 24), color, [0, y, 0.42]); };
+const flame = (g, x, y, z = 0.2, s = 1) => { bit(g, blob([[-0.035, 0], [-0.045, 0.06], [0, 0.17], [0.045, 0.06], [0.035, 0], [0, -0.02]]), 'orange', [x, y, z], { ...GLOW, size: s }); bit(g, blob([[-0.018, 0], [-0.02, 0.03], [0, 0.09], [0.02, 0.03], [0.018, 0]]), pale(PALETTE.yellow, 0.6), [x, y + 0.01 * s, z + 0.05], { ...GLOW, size: s }); };
+const rose = (g, x, y, r, color = 'red', z = 0.3) => { bit(g, petal(5, r, 0.2), color, [x, y, z], { ink: 0.012 }); bit(g, petal(3, r * 0.55, 0.25), shade(PALETTE[color] ?? color, 0.35), [x, y, z + 0.05], { ink: 0 }); };
+
+const PEOPLE = {
+  widow(g, H) {
+    const c = CLOTH('magenta', 0.5); bit(g, dress(1.32, 0.44, 0.15, 0.2), c); folds(g, 1.32, 0.44, shade(c, 0.5)); for (let i = 0; i < 8; i++) bit(g, oval(0.065, 0.05, 12), shade(c, 0.35), [-0.39 + i * 0.112, 0.05, 0.12], { ink: 0.01 });
+    arm(g, [[-0.19, 1.2], [-0.27, 0.95], [-0.02, 0.86]], 0.06, shade(c, 0.15)); arm(g, [[0.19, 1.2], [0.27, 0.95], [0.04, 0.85]], 0.06, shade(c, 0.15)); bit(g, poly([[-0.07, 0], [0.09, 0.02], [0.05, -0.2], [0, -0.14], [-0.06, -0.22]]), BONE, [0, 0.86, 0.3]);
+    H.position.y = 1.42; bit(H, blob([[-0.14, 0.2], [0, 0.25], [0.14, 0.2], [0.27, -0.12], [0.33, -0.52], [0.12, -0.36], [0, -0.42], [-0.12, -0.36], [-0.33, -0.52], [-0.27, -0.12]]), shade(c, 0.3), [0, 0, 0.05]); mask(H, 0.115, { mouth: 'sad', brow: -0.6, eyes: 'cyan' }); for (const s of [-1, 1]) bit(H, blob([[s * 0.02, 0.2], [s * 0.15, 0.14], [s * 0.22, -0.2], [s * 0.1, -0.1]]), shade(c, 0.15), [0, 0, 0.45]); rose(H, 0.11, 0.19, 0.06, 'magenta', 0.5);
+  },
+  vicar(g, H) {
+    const c = CLOTH('blue', 0.62); bit(g, blob([[-0.31, 0], [-0.25, 0.7], [-0.17, 1.25], [-0.2, 1.52], [-0.08, 1.6], [0.08, 1.6], [0.2, 1.52], [0.17, 1.25], [0.25, 0.7], [0.31, 0], [0, -0.02]]), c); for (let i = 0; i < 9; i++) bit(g, oval(0.018, 0.018, 8), BONE, [0, 0.25 + i * 0.14, 0.1], { ink: 0 });
+    for (const s of [-1, 1]) bit(g, poly([[s * 0.06, 1.55], [s * 0.15, 1.52], [s * 0.17, 0.45], [s * 0.09, 0.45]]), 'magenta', [0, 0, 0.14]); bit(g, box(0.16, 0.06, 1.55), BONE, [0, 0, 0.22]);
+    arm(g, [[-0.18, 1.45], [-0.31, 1.15], [-0.08, 1.05]], 0.065, shade(c, 0.2)); arm(g, [[0.18, 1.45], [0.31, 1.15], [0.1, 1.05]], 0.065, shade(c, 0.2)); bit(g, box(0.26, 0.2, 1.0), shade(PALETTE.red, 0.35), [0, 0, 0.3]); bit(g, box(0.02, 0.13, 1.03), 'yellow', [0, 0, 0.36], { ink: 0 }); bit(g, box(0.08, 0.02, 1.1), 'yellow', [0, 0, 0.36], { ink: 0 });
+    H.position.y = 1.72; mask(H, 0.11, { long: 1.5, mouth: 'smile', nose: 0.8, brow: 0.2 }); bit(H, blob([[-0.34, 0], [0, 0.05], [0.34, 0], [0.12, -0.035], [-0.12, -0.035]]), shade(c, 0.35), [0, 0.12, 0.5]); bit(H, blob([[-0.13, 0], [-0.1, 0.17], [0, 0.2], [0.1, 0.17], [0.13, 0]]), shade(c, 0.35), [0, 0.12, 0.4]);
+  },
+  twins(g, H) {
+    const c = CLOTH('cyan', 0.4); for (const s of [-1, 1]) { const x = s * 0.29, j = joint(g, [x, 0, s * 0.02]); bit(j, dress(0.86, 0.27, 0.12, 0.15), s > 0 ? c : shade(c, 0.22)); bit(j, box(0.3, 0.05, 0.5), BONE, [0, 0, 0.1]); folds(j, 0.86, 0.27, shade(c, 0.5)); for (const q of [-1, 1]) bit(j, box(0.06, 0.1, -0.07), INK, [q * 0.08, 0.02, -0.1]); arm(j, [[-s * 0.13, 0.78], [-s * 0.22, 0.6], [-s * 0.28, 0.47]], 0.045, shade(c, 0.1)); arm(j, [[s * 0.13, 0.78], [s * 0.2, 0.6], [s * 0.12, 0.46]], 0.045, shade(c, 0.1)); bit(j, poly([[-0.14, 0.84], [0.14, 0.84], [0.1, 0.74], [0, 0.78], [-0.1, 0.74]]), BONE, [0, 0, 0.2]); }
+    H.position.y = 0.98; for (const s of [-1, 1]) { const x = s * 0.29; bit(H, blob([[x - 0.17, -0.2], [x - 0.16, 0.1], [x, 0.21], [x + 0.16, 0.1], [x + 0.17, -0.2], [x, -0.1]]), INK, [0, 0, 0.1]); mask(H, 0.12, { x, long: 1.1, mouth: 'flat', eyes: 'cyan', nose: 0.1 }); bit(H, blob([[x - 0.13, 0.05], [x - 0.1, 0.14], [x, 0.17], [x + 0.1, 0.14], [x + 0.13, 0.05], [x, 0.09]]), INK, [0, 0, 0.45]); bit(H, poly([[x, 0.17], [x + 0.11, 0.24], [x + 0.1, 0.12], [x, 0.17], [x - 0.1, 0.12], [x - 0.11, 0.24]]), 'red', [0, 0, 0.5]); }
+  },
+  butler(g, H) {
+    const c = CLOTH('green', 0.68); suit(g, 1.5, 0.48, c); arm(g, [[0.22, 1.36], [0.3, 1.1], [0.18, 0.95]], 0.055, shade(c, 0.1)); arm(g, [[-0.22, 1.36], [-0.36, 1.15], [-0.3, 1.3]], 0.055, shade(c, 0.1), 0.2, BONE);
+    bit(g, oval(0.2, 0.04, 20), 'yellow', [-0.28, 1.38, 0.34]); bit(g, blob([[-0.1, 0], [-0.1, 0.1], [0, 0.16], [0.1, 0.1], [0.1, 0]]), mix('yellow', BONE, 0.5), [-0.28, 1.4, 0.3]); bit(g, oval(0.02, 0.02, 8), 'red', [-0.28, 1.57, 0.36]); bit(g, poly([[0.05, 0], [0.16, 0], [0.16, -0.3], [0.08, -0.26]]), BONE, [0.1, 1.0, 0.34]);
+    H.position.y = 1.67; mask(H, 0.105, { long: 1.55, mouth: 'flat', brow: -0.3, nose: 0.5 }); for (const s of [-1, 1]) bit(H, blob([[s * 0.04, 0.17], [s * 0.12, 0.13], [s * 0.15, -0.02], [s * 0.1, 0.02]]), mix(INK, BONE, 0.3), [0, 0, 0.5]); line(H, [[-0.08, -0.06], [-0.04, -0.05], [0, -0.065], [0.04, -0.05], [0.08, -0.06]], 0.012, INK, 0.5);
+  },
+  stag(g, H) {
+    const c = CLOTH('orange', 0.58), fur = mix('orange', NIGHT, 0.5); suit(g, 1.75, 0.66, c, { shirt: 'red' }); arm(g, [[-0.3, 1.6], [-0.44, 1.3], [-0.12, 1.12]], 0.075, shade(c, 0.1), 0.18, fur); arm(g, [[0.3, 1.6], [0.46, 1.25], [0.42, 0.95]], 0.075, shade(c, 0.1), 0.18, fur); line(g, [[0.42, 1.0], [0.44, 0.5], [0.46, 0.02]], 0.022, INK, 0.3); bit(g, oval(0.045), 'yellow', [0.42, 1.02, 0.36]);
+    H.position.y = 1.95; const horn = mix(BONE, 'orange', 0.25); for (const s of [-1, 1]) { bit(H, ribbon([[s * 0.08, 0.14], [s * 0.2, 0.4], [s * 0.42, 0.52], [s * 0.4, 0.8]], t => 0.035 * (1 - t * 0.7)), horn, [0, 0, 0.05]); bit(H, ribbon([[s * 0.17, 0.33], [s * 0.12, 0.55], [s * 0.2, 0.74]], t => 0.028 * (1 - t * 0.7)), horn, [0, 0, 0.1]); bit(H, ribbon([[s * 0.34, 0.49], [s * 0.5, 0.48], [s * 0.56, 0.64]], t => 0.025 * (1 - t * 0.7)), horn, [0, 0, 0.1]); bit(H, blob([[s * 0.1, 0.1], [s * 0.3, 0.2], [s * 0.32, 0.1], [s * 0.14, 0.0]]), shade(fur, 0.25), [0, 0, 0.12]); }
+    bit(H, blob([[-0.15, 0.17], [0, 0.22], [0.15, 0.17], [0.16, 0], [0.09, -0.24], [0, -0.3], [-0.09, -0.24], [-0.16, 0]]), fur, [0, 0, 0.2]); bit(H, blob([[-0.09, -0.12], [0.09, -0.12], [0.07, -0.26], [0, -0.29], [-0.07, -0.26]]), pale(fur, 0.35), [0, 0, 0.28]); bit(H, oval(0.05, 0.03, 12), INK, [0, -0.16, 0.36], { ink: 0 }); for (const s of [-1, 1]) { bit(H, oval(0.04, 0.045, 14), INK, [s * 0.095, 0.05, 0.34], { ink: 0 }); bit(H, oval(0.016, 0.016, 8), 'yellow', [s * 0.095, 0.05, 0.4], GLOW); }
+  },
+  child(g, H) {
+    const c = CLOTH('yellow', 0.35); bit(g, blob([[-0.3, 0.16], [-0.2, 0.45], [-0.13, 0.68], [0.13, 0.68], [0.2, 0.45], [0.3, 0.16], [0, 0.13]]), c); for (const s of [-1, 1]) { bit(g, box(0.07, 0.2), BONE, [s * 0.08, 0, -0.1]); bit(g, oval(0.07, 0.045, 14), INK, [s * 0.1, 0.04, -0.04], { ink: 0 }); } bit(g, box(0.34, 0.05, 0.42), shade(c, 0.5), [0, 0, 0.1]);
+    const ring = oval(0.23, 0.23, 30); ring.holes.push(new THREE.Path(V2(Array.from({ length: 24 }, (_, i) => [Math.cos(-i / 24 * 6.2832) * 0.195, Math.sin(-i / 24 * 6.2832) * 0.195])))); bit(g, ring, 'orange', [0.27, 0.24, 0.2], { ink: 0 }); arm(g, [[0.12, 0.62], [0.22, 0.52], [0.24, 0.46]], 0.04, shade(c, 0.1), 0.26); arm(g, [[-0.12, 0.62], [-0.22, 0.48], [-0.15, 0.36]], 0.04, shade(c, 0.1)); bit(g, petal(5, 0.06, 0.2), BONE, [-0.15, 0.3, 0.3]);
+    H.position.y = 0.82; bit(H, blob([[-0.17, -0.17], [-0.16, 0.08], [0, 0.18], [0.16, 0.08], [0.17, -0.17], [0, -0.06]]), mix('orange', NIGHT, 0.4), [0, 0, 0.1]); mask(H, 0.125, { long: 1.05, mouth: 'smile', nose: 0, sock: 0.32 }); bit(H, blob([[-0.14, 0.03], [-0.09, 0.14], [0.09, 0.14], [0.14, 0.03], [0, 0.1]]), mix('orange', NIGHT, 0.4), [0, 0, 0.45]); bit(H, poly([[0, 0.14], [0.12, 0.2], [0.1, 0.09], [0, 0.14], [-0.1, 0.09], [-0.12, 0.2]]), INK, [0, 0, 0.5], { ink: 0 });
+  },
+  cat(g, H) {
+    const c = mix('muted', NIGHT, 0.35); bit(g, ribbon([[0.1, 0.08], [0.3, 0.1], [0.32, 0.3], [0.22, 0.42]], t => 0.05 * (1 - t * 0.5)), shade(c, 0.15), [0, 0, -0.1]); bit(g, blob([[-0.2, 0], [-0.17, 0.2], [-0.08, 0.36], [0.08, 0.36], [0.17, 0.2], [0.2, 0], [0, -0.01]]), c); bit(g, blob([[-0.07, 0.3], [0.07, 0.3], [0.05, 0.12], [0, 0.06], [-0.05, 0.12]]), BONE, [0, 0, 0.08]); for (const s of [-1, 1]) bit(g, oval(0.065, 0.04, 14), BONE, [s * 0.08, 0.03, 0.12]);
+    bit(g, box(0.2, 0.04, 0.33), 'red', [0, 0, 0.2]); bit(g, oval(0.025, 0.025, 10), 'yellow', [0, 0.32, 0.28]);
+    H.position.y = 0.44; for (const s of [-1, 1]) bit(H, poly([[s * 0.03, 0.08], [s * 0.15, 0.17], [s * 0.15, 0.02]]), c, [0, 0, 0.1]); bit(H, oval(0.155, 0.12, 26), c, [0, 0, 0.2]); for (const s of [-1, 1]) { bit(H, oval(0.045, 0.04, 14), 'yellow', [s * 0.065, 0.015, 0.28], GLOW); bit(H, oval(0.01, 0.033, 10), INK, [s * 0.065, 0.015, 0.36], { ink: 0 }); for (const k of [-0.02, 0.02]) line(H, [[s * 0.05, -0.045], [s * 0.2, -0.045 + k]], 0.004, BONE, 0.34); } bit(H, poly([[-0.02, 0], [0.02, 0], [0, -0.02]]), 'red', [0, -0.03, 0.32], { ink: 0 });
+  },
+  duchess(g, H) {
+    const c = CLOTH('red', 0.42); bit(g, blob([[-0.8, 0], [-0.78, 0.35], [-0.5, 0.72], [-0.15, 0.9], [0.15, 0.9], [0.5, 0.72], [0.78, 0.35], [0.8, 0], [0, -0.02]]), c); for (const [y, w] of [[0.1, 0.75], [0.36, 0.7], [0.6, 0.52]]) for (let i = 0; i < 9; i++) { const k = (i - 4) / 4; bit(g, oval(w * 0.135, 0.065, 12), i % 2 ? shade(c, 0.3) : shade(c, 0.45), [k * w * 0.92, y - Math.abs(k) * 0.06, 0.1 + (i % 2) * 0.03], { ink: 0.012 }); }
+    for (const x of [-0.4, 0, 0.4]) rose(g, x, 0.5 - Math.abs(x) * 0.15, 0.07, 'magenta', 0.22); bit(g, blob([[-0.13, 0.86], [-0.23, 1.15], [-0.1, 1.28], [0.1, 1.28], [0.23, 1.15], [0.13, 0.86]]), shade(c, 0.2), [0, 0, 0.1]); arm(g, [[-0.2, 1.15], [-0.36, 0.95], [-0.2, 0.84]], 0.055, SKIN); arm(g, [[0.2, 1.15], [0.36, 1.0], [0.26, 1.16]], 0.055, SKIN); bit(g, poly([[0, 0], ...Array.from({ length: 9 }, (_, i) => [Math.cos(0.25 + i * 0.33) * 0.22, Math.sin(0.25 + i * 0.33) * 0.22])]), 'magenta', [0.3, 1.14, 0.34]);
+    H.position.y = 1.42; bit(H, blob([[-0.17, 0], [-0.23, 0.14], [-0.14, 0.3], [0, 0.35], [0.14, 0.3], [0.23, 0.14], [0.17, 0], [0, 0.04]]), pale(PALETTE.muted, 0.55), [0, 0, 0.12]); mask(H, 0.115, { mouth: 'sad', brow: 0.5, nose: 0.4, jaw: 0.85 }); bit(H, poly([[-0.13, 0.15], [-0.15, 0.27], [-0.07, 0.2], [0, 0.3], [0.07, 0.2], [0.15, 0.27], [0.13, 0.15]]), 'yellow', [0, 0, 0.42]); for (const s of [-1, 1]) bit(H, oval(0.025, 0.035, 10), 'yellow', [s * 0.125, -0.07, 0.42]);
+  },
+  general(g, H) {
+    const c = CLOTH('red', 0.5); suit(g, 1.62, 0.6, c, { legs: BONE, shirt: c }); for (const s of [-1, 1]) { bit(g, box(0.2, 0.42), INK, [s * 0.14, 0.02, 0.04]); bit(g, blob([[s * 0.16, 1.55], [s * 0.4, 1.52], [s * 0.4, 1.42], [s * 0.2, 1.45]]), 'yellow', [0, 0, 0.25]); for (let i = 0; i < 5; i++) bit(g, oval(0.022, 0.022, 8), 'yellow', [s * 0.07, 0.95 + i * 0.12, 0.25], { ink: 0.006 }); }
+    for (const [x, y, k] of [[-0.18, 1.3, 'red'], [-0.1, 1.3, 'blue'], [-0.18, 1.18, 'yellow']]) bit(g, petal(5, 0.045, 0.2), k, [x, y, 0.3], { ink: 0.008 }); arm(g, [[0.29, 1.46], [0.44, 1.15], [0.36, 0.9]], 0.07, shade(c, 0.12), 0.2, BONE); arm(g, [[-0.29, 1.46], [-0.42, 1.2], [-0.2, 1.05]], 0.07, shade(c, 0.12), 0.2, BONE); bit(g, poly([[0, 0], [0.04, 0], [0.12, -0.85], [0.1, -0.9]]), pale(PALETTE.muted, 0.6), [0.36, 0.9, 0.16]);
+    H.position.y = 1.78; mask(H, 0.12, { long: 1.25, brow: 0.7, mouth: 'none', jaw: 0.9 }); for (const s of [-1, 1]) bit(H, blob([[0, -0.03], [s * 0.1, -0.02], [s * 0.2, 0.03], [s * 0.13, -0.09], [0, -0.075]]), BONE, [0, 0, 0.45]); bit(H, blob([[-0.36, 0.1], [-0.2, 0.2], [0, 0.4], [0.2, 0.2], [0.36, 0.1], [0, 0.15]]), INK, [0, 0, 0.45]); bit(H, petal(6, 0.05, 0.2), 'red', [0, 0.25, 0.53], { ink: 0.008 }); line(H, [[-0.32, 0.12], [0, 0.17], [0.32, 0.12]], 0.012, PALETTE.yellow, 0.54);
+  },
+  soprano(g, H) {
+    const c = CLOTH('magenta', 0.3); bit(g, blob([[-0.5, 0], [-0.4, 0.35], [-0.34, 0.8], [-0.36, 1.15], [-0.16, 1.28], [0.16, 1.28], [0.36, 1.15], [0.34, 0.8], [0.4, 0.35], [0.5, 0], [0, -0.02]]), c); folds(g, 1.3, 0.5, shade(c, 0.5)); bit(g, blob([[-0.22, 1.2], [0, 1.06], [0.22, 1.2], [0.12, 1.27], [-0.12, 1.27]]), SKIN, [0, 0, 0.1]); for (let i = 0; i < 7; i++) bit(g, oval(0.025, 0.025, 8), BONE, [-0.15 + i * 0.05, 1.22 - Math.sin(i / 6 * 3.14) * 0.06, 0.18], { ink: 0.006 });
+    arm(g, [[-0.33, 1.12], [-0.5, 1.12], [-0.47, 1.36]], 0.08, shade(c, 0.12)); arm(g, [[0.33, 1.12], [0.5, 1.02], [0.36, 0.88]], 0.08, shade(c, 0.12)); bit(g, poly([[0, 0], [0.18, 0.02], [0.18, 0.22], [0, 0.2], [-0.18, 0.22], [-0.18, 0.02]]), BONE, [0.28, 0.76, 0.32]); for (const y of [0.06, 0.11, 0.16]) line(g, [[0.14, 0.76 + y], [0.42, 0.76 + y]], 0.004, INK, 0.4);
+    H.position.y = 1.43; bit(H, blob([[-0.16, -0.08], [-0.2, 0.12], [-0.08, 0.27], [0.08, 0.27], [0.2, 0.12], [0.16, -0.08], [0, 0]]), mix('red', NIGHT, 0.35), [0, 0, 0.1]); mask(H, 0.135, { long: 1.1, mouth: 'open', brow: -0.7, nose: 0.2, jaw: 0.9 }); bit(H, blob([[0, 0], [0.03, 0.14], [0.14, 0.16], [0.1, 0.02]]), 'cyan', [0.08, 0.16, 0.45]);
+  },
+  undertaker(g, H) {
+    const c = CLOTH('muted', 0.6); suit(g, 1.82, 0.5, c, { tails: 0.3 }); arm(g, [[-0.23, 1.66], [-0.36, 1.3], [-0.2, 1.06]], 0.06, shade(c, 0.1)); arm(g, [[0.23, 1.66], [0.36, 1.3], [0.28, 1.0]], 0.06, shade(c, 0.1)); bit(g, ribbon([[0.28, 1.02], [0.29, 0.6]], () => 0.012), INK, [0, 0, 0.3], { ink: 0 }); bit(g, poly([[-0.07, 0], [0.07, 0], [0.11, -0.12], [0.04, -0.34], [-0.04, -0.34], [-0.11, -0.12]]), shade(PALETTE.orange, 0.45), [0.29, 0.68, 0.34]); bit(g, box(0.02, 0.15, -0.2), BONE, [0.29, 0.68, 0.42], { ink: 0 }); bit(g, box(0.08, 0.02, -0.11), BONE, [0.29, 0.68, 0.42], { ink: 0 });
+    H.position.y = 1.98; mask(H, 0.11, { long: 1.45, mouth: 'smile', jaw: 0.5, brow: -0.4, eyes: 'green' }); topHat(H, 0.14, 0.33, 0.1, shade(c, 0.4), mix('red', NIGHT, 0.3)); bit(H, blob([[0.12, 0.2], [0.26, 0.02], [0.28, -0.22], [0.2, -0.1]]), shade(c, 0.2), [0, 0, 0.1]);
+  },
+  poet(g, H) {
+    const c = CLOTH('blue', 0.38); suit(g, 1.22, 0.46, c, { tails: 0.55 }); bit(g, blob([[-0.14, 1.2], [0, 1.26], [0.14, 1.2], [0.17, 1.06], [0, 1.12], [-0.17, 1.06]]), BONE, [0, 0, 0.3]); arm(g, [[-0.2, 1.1], [-0.33, 0.9], [-0.22, 1.02]], 0.05, shade(c, 0.1)); arm(g, [[0.2, 1.1], [0.36, 1.0], [0.3, 1.22]], 0.05, shade(c, 0.1)); bit(g, blob([[0, 0], [0.1, 0.12], [0.08, 0.34], [-0.02, 0.18]]), BONE, [0.31, 1.22, 0.34]); bit(g, box(0.2, 0.26), shade(PALETTE.orange, 0.2), [-0.22, 0.86, 0.36]); line(g, [[-0.29, 1.04], [-0.16, 1.04]], 0.008, BONE, 0.44); line(g, [[-0.29, 0.98], [-0.18, 0.98]], 0.008, BONE, 0.44);
+    H.position.y = 1.34; bit(H, petal(9, 0.185, 0.12), mix('yellow', NIGHT, 0.45), [0, 0.04, 0.1]); mask(H, 0.11, { mouth: 'sad', brow: -0.8, eyes: 'cyan' }); bit(H, blob([[-0.12, 0.05], [-0.1, 0.15], [0.1, 0.15], [0.13, 0.0], [0.03, 0.09]]), mix('yellow', NIGHT, 0.45), [0, 0, 0.45]); bit(H, blob([[0, 0], [-0.015, -0.05], [0.015, -0.05]]), 'cyan', [-0.048, -0.03, 0.5], GLOW);
+  },
+  hound(g, H) {
+    const c = mix('muted', BONE, 0.25); for (const [x, z, s] of [[-0.3, -0.1, 0.25], [-0.16, 0.05, 0], [0.28, -0.1, 0.25], [0.42, 0.05, 0]]) bit(g, blob([[x - 0.05, 0.42], [x - 0.03, 0.05], [x - 0.08, 0], [x + 0.04, 0], [x + 0.05, 0.42]]), shade(c, s), [0, 0, z]); bit(g, blob([[-0.42, 0.62], [-0.2, 0.66], [0.2, 0.6], [0.5, 0.62], [0.5, 0.4], [0.2, 0.42], [-0.1, 0.3], [-0.38, 0.38]]), c); for (let i = 0; i < 4; i++) line(g, [[-0.22 + i * 0.09, 0.56], [-0.24 + i * 0.09, 0.4]], 0.008, shade(c, 0.5), 0.1); bit(g, ribbon([[0.48, 0.56], [0.56, 0.6], [0.56, 0.76]], t => 0.025 * (1 - t * 0.6)), c, [0, 0, -0.1]);
+    bit(g, box(0.16, 0.07, 0), 'red', [-0.34, 0.58, 0.14]); H.position.set(-0.36, 0.72, 0); for (const s of [-1, 1]) bit(H, blob([[s * 0.07, 0.12], [s * 0.2, 0.06], [s * 0.2, -0.14], [s * 0.12, -0.04]]), shade(c, 0.4), [0, 0, 0.35]); bit(H, blob([[-0.1, 0.13], [0, 0.17], [0.1, 0.13], [0.09, -0.02], [0.055, -0.2], [0, -0.23], [-0.055, -0.2], [-0.09, -0.02]]), c, [0, 0, 0.25]); bit(H, oval(0.035, 0.025, 12), INK, [0, -0.16, 0.35], { ink: 0 }); for (const s of [-1, 1]) { bit(H, oval(0.028, 0.028, 12), INK, [s * 0.05, 0.05, 0.35], { ink: 0 }); bit(H, oval(0.011, 0.011, 8), 'red', [s * 0.05, 0.05, 0.42], GLOW); }
+  },
+  governess(g, H) {
+    const c = CLOTH('cyan', 0.66); bit(g, dress(1.5, 0.34, 0.12, 0.19), c); folds(g, 1.5, 0.34, shade(c, 0.5)); bit(g, poly([[-0.09, 1.47], [0.09, 1.47], [0.07, 1.36], [0, 1.4], [-0.07, 1.36]]), BONE, [0, 0, 0.12]); for (let i = 0; i < 5; i++) bit(g, oval(0.014, 0.014, 8), BONE, [0, 1.32 - i * 0.08, 0.12], { ink: 0 }); arm(g, [[-0.18, 1.38], [-0.3, 1.16], [-0.14, 1.04]], 0.052, shade(c, 0.1)); arm(g, [[0.18, 1.38], [0.34, 1.2], [0.28, 1.4]], 0.052, shade(c, 0.1)); line(g, [[0.28, 1.38], [0.36, 1.86]], 0.011, shade(PALETTE.orange, 0.3), 0.32); bit(g, box(0.24, 0.17), shade(PALETTE.red, 0.4), [-0.1, 0.94, 0.3]);
+    H.position.y = 1.64; bit(H, oval(0.08, 0.07, 16), mix('orange', INK, 0.6), [0, 0.19, 0.05]); bit(H, blob([[-0.12, 0], [-0.1, 0.14], [0, 0.17], [0.1, 0.14], [0.12, 0], [0, 0.04]]), mix('orange', INK, 0.6), [0, 0, 0.1]); mask(H, 0.1, { long: 1.35, mouth: 'flat', brow: 0.6, jaw: 0.6 }); for (const s of [-1, 1]) { const rim = oval(0.04, 0.04, 18); rim.holes.push(new THREE.Path(V2(Array.from({ length: 14 }, (_, i) => [Math.cos(-i / 14 * 6.2832) * 0.032, Math.sin(-i / 14 * 6.2832) * 0.032])))); bit(H, rim, 'yellow', [s * 0.043, 0.015, 0.48], { ink: 0 }); } bit(H, blob([[-0.1, 0.06], [-0.07, 0.14], [0, 0.11], [0.07, 0.14], [0.1, 0.06], [0, 0.12]]), mix('orange', INK, 0.6), [0, 0, 0.45]);
+  },
+  digger(g, H) {
+    const c = mix('orange', NIGHT, 0.55); for (const s of [-1, 1]) bit(g, blob([[s * 0.04, 0.5], [s * 0.26, 0.5], [s * 0.24, 0.1], [s * 0.32, 0], [s * 0.04, 0]]), shade(c, 0.35), [0, 0, -0.1]); bit(g, blob([[-0.34, 0.42], [-0.36, 0.85], [-0.24, 1.08], [0.24, 1.08], [0.36, 0.85], [0.34, 0.42], [0, 0.38]]), c); bit(g, box(0.7, 0.07, 0.6), INK, [0, 0, 0.1]); bit(g, box(0.09, 0.09, 0.59), 'yellow', [0, 0, 0.16]);
+    line(g, [[0.34, 1.35], [0.4, 0.3]], 0.02, shade(PALETTE.orange, 0.35), 0.2); bit(g, blob([[-0.09, 0.3], [0.09, 0.3], [0.1, 0.1], [0, -0.02], [-0.1, 0.1]]), pale(PALETTE.muted, 0.5), [0.41, 0.06, 0.24]); arm(g, [[0.28, 1.0], [0.48, 0.85], [0.37, 0.78]], 0.075, shade(c, 0.12), 0.28); arm(g, [[-0.28, 1.0], [-0.46, 0.78], [-0.4, 0.6]], 0.075, shade(c, 0.12)); bit(g, box(0.12, 0.14), 'yellow', [-0.41, 0.36, 0.28], GLOW); bit(g, poly([[-0.09, 0.14], [0.09, 0.14], [0.04, 0.22], [-0.04, 0.22]]), INK, [-0.41, 0.36, 0.34], { ink: 0 });
+    H.position.y = 1.2; mask(H, 0.14, { long: 1, mouth: 'teeth', jaw: 0.95, brow: 0.3, nose: 0.5 }); bit(H, blob([[-0.15, -0.05], [-0.12, -0.2], [0, -0.26], [0.12, -0.2], [0.15, -0.05], [0, -0.16]]), BONE, [0, 0, 0.5]); bit(H, blob([[-0.26, 0.06], [-0.13, 0.1], [-0.1, 0.22], [0.1, 0.24], [0.13, 0.1], [0.26, 0.06], [0, 0.03]]), shade(c, 0.45), [0, 0, 0.55]);
+  },
+  cousin(g, H) {
+    const c = CLOTH('green', 0.45); for (const s of [-1, 1]) { bit(g, poly([[s * 0.02, 1.5], [s * 0.15, 1.5], [s * 0.12, 0.04], [s * 0.04, 0.04]]), shade(c, 0.3), [0, 0, -0.1]); bit(g, blob([[s * 0.02, 0], [s * 0.22, 0], [s * 0.2, 0.07], [s * 0.05, 0.09]]), INK, [0, 0, 0]); }
+    bit(g, blob([[-0.19, 1.1], [-0.15, 1.8], [-0.2, 2.55], [-0.08, 2.65], [0.08, 2.65], [0.2, 2.55], [0.15, 1.8], [0.19, 1.1], [0, 1.2]]), c); bit(g, poly([[-0.07, 2.62], [0.07, 2.62], [0, 1.9]]), BONE, [0, 0, 0.1]); line(g, [[0, 2.5], [0.02, 2.25], [0, 2.0]], 0.025, PALETTE.red, 0.18); for (let i = 0; i < 4; i++) bit(g, oval(0.016, 0.016, 8), BONE, [0.05, 1.8 - i * 0.14, 0.12], { ink: 0 }); arm(g, [[-0.18, 2.5], [-0.3, 1.9], [-0.24, 1.25]], 0.05, shade(c, 0.1)); arm(g, [[0.18, 2.5], [0.31, 1.95], [0.26, 1.25]], 0.05, shade(c, 0.1)); for (const s of [-1, 1]) for (const k of [-0.03, 0, 0.03]) line(g, [[s * 0.25 + k, 1.23], [s * 0.25 + k * 1.6, 1.06]], 0.009, SKIN, 0.24);
+    H.position.y = 2.86; mask(H, 0.1, { long: 1.75, mouth: 'smile', jaw: 0.55, sock: 0.34 }); bit(H, blob([[-0.11, 0.06], [-0.08, 0.19], [0, 0.22], [0.08, 0.19], [0.11, 0.06], [0, 0.15]]), INK, [0, 0, 0.45]); bit(H, box(0.17, 0.06, -0.24), BONE, [0, 0, 0.1]);
+  },
+  count(g, H) {
+    const c = CLOTH('magenta', 0.6); bit(g, blob([[-0.4, 0.05], [-0.34, 0.8], [-0.26, 1.3], [-0.1, 1.2], [0.1, 1.2], [0.26, 1.3], [0.34, 0.8], [0.4, 0.05], [0, 0.12]]), shade(PALETTE.red, 0.45), [0, 0, -0.3]); suit(g, 1.22, 0.46, c); bit(g, oval(0.08, 0.035, 16), 'red', [0, 1.24, 0.25]); bit(g, oval(0.03, 0.015, 10), BONE, [0, 1.245, 0.32], { ink: 0 }); bit(g, blob([[-0.12, 1.2], [0.12, 1.2], [0.08, 1.1], [0, 1.02], [-0.08, 1.1]]), BONE, [0, 0, 0.22]);
+    arm(g, [[0.2, 1.1], [0.36, 0.85], [0.18, 0.66]], 0.06, shade(c, 0.1), 0.2); arm(g, [[-0.2, 1.1], [-0.38, 0.9], [-0.34, 0.6]], 0.06, shade(c, 0.1), 0.2); H.position.set(0.2, 0.78, 0); mask(H, 0.12, { long: 1.2, mouth: 'smile', brow: 0.5, eyes: 'red', z: 0.5 }); bit(H, blob([[-0.12, 0.03], [-0.11, 0.15], [0, 0.18], [0.11, 0.15], [0.12, 0.03], [0.06, 0.1], [0, 0.05], [-0.06, 0.1]]), INK, [0, 0, 0.72]);
+  },
+  aunt(g, H) {
+    const c = CLOTH('blue', 0.5); bit(g, dress(1.72, 0.42, 0.14, 0.24), c); folds(g, 1.72, 0.42, shade(c, 0.5)); for (const s of [-1, 1]) bit(g, blob([[s * 0.08, 1.68], [s * 0.26, 1.62], [s * 0.42, 1.2], [s * 0.46, 0.75], [s * 0.3, 1.0]]), shade(c, 0.25), [0, 0, 0.1]); arm(g, [[-0.22, 1.55], [-0.36, 1.25], [-0.16, 1.12]], 0.055, c, 0.2); arm(g, [[0.22, 1.55], [0.36, 1.25], [0.16, 1.12]], 0.055, c, 0.2); bit(g, oval(0.13, 0.13, 24), 'cyan', [0, 1.18, 0.34], { glow: 0.5, ink: 0.01 }); bit(g, oval(0.05, 0.03, 12), '#ffffff', [-0.04, 1.23, 0.42], GLOW);
+    H.position.y = 1.88; for (const s of [-1, 1]) bit(H, blob([[s * 0.02, 0.1], [s * 0.14, 0.2], [s * 0.36, 0.38], [s * 0.26, 0.14], [s * 0.3, 0.06], [s * 0.14, 0.02]]), shade(c, 0.4), [0, 0, 0.06]); bit(H, blob([[-0.14, -0.1], [-0.16, 0.14], [0, 0.24], [0.16, 0.14], [0.14, -0.1], [0, 0]]), BONE, [0, 0, 0.12]); mask(H, 0.11, { long: 1.4, mouth: 'flat', one: true, nose: 0, eyes: 'cyan' }); for (const x of [-0.08, 0, 0.08]) bit(H, oval(0.016, 0.016, 8), 'cyan', [x, 0.16 - Math.abs(x) * 0.3, 0.45], GLOW);
+  },
+  banker(g, H) {
+    const c = CLOTH('yellow', 0.66); for (const s of [-1, 1]) { bit(g, box(0.2, 0.5), shade(c, 0.3), [s * 0.14, 0, -0.1]); bit(g, oval(0.13, 0.05, 16), INK, [s * 0.16, 0.04, 0], { ink: 0 }); } bit(g, blob([[-0.36, 0.3], [-0.5, 0.65], [-0.36, 1.05], [-0.12, 1.14], [0.12, 1.14], [0.36, 1.05], [0.5, 0.65], [0.36, 0.3], [0, 0.22]]), c); bit(g, blob([[-0.16, 1.1], [-0.26, 0.6], [0, 0.4], [0.26, 0.6], [0.16, 1.1]]), shade(PALETTE.yellow, 0.25), [0, 0, 0.08]); for (let i = 0; i < 4; i++) bit(g, oval(0.02, 0.02, 8), INK, [0, 0.56 + i * 0.13, 0.16], { ink: 0 }); line(g, [[-0.24, 0.68], [-0.12, 0.6], [0.02, 0.66]], 0.012, PALETTE.yellow, 0.2);
+    arm(g, [[-0.4, 0.95], [-0.56, 0.72], [-0.44, 0.5]], 0.075, shade(c, 0.1)); arm(g, [[0.4, 0.95], [0.56, 0.75], [0.4, 0.66]], 0.075, shade(c, 0.1)); bit(g, blob([[-0.12, 0], [-0.15, 0.14], [-0.04, 0.22], [-0.06, 0.27], [0.06, 0.27], [0.04, 0.22], [0.15, 0.14], [0.12, 0]]), BONE, [-0.46, 0.26, 0.3]); bit(g, petal(1, 0.045, 0), 'yellow', [-0.46, 0.36, 0.38]);
+    H.position.y = 1.22; mask(H, 0.14, { long: 1, jaw: 1.02, mouth: 'smile', nose: 0.4 }); bit(H, oval(0.045, 0.045, 16), 'yellow', [0.06, 0.015, 0.46], { glow: 0.3, ink: 0.012 }); topHat(H, 0.13, 0.17, 0.1, shade(c, 0.3), PALETTE.yellow);
+  },
+  fencer(g, H) {
+    const c = mix(BONE, 'muted', 0.25); for (const s of [-1, 1]) { bit(g, blob([[s * 0.02, 0.85], [s * 0.18, 0.82], [s * 0.3, 0.42], [s * 0.36, 0.06], [s * 0.26, 0.06], [s * 0.16, 0.42]]), s > 0 ? c : shade(c, 0.2), [0, 0, -0.1]); bit(g, blob([[s * 0.24, 0], [s * 0.5, 0], [s * 0.4, 0.1], [s * 0.26, 0.12]]), INK, [0, 0, 0], { ink: 0 }); } bit(g, blob([[-0.17, 0.75], [-0.2, 1.3], [-0.07, 1.42], [0.07, 1.42], [0.2, 1.3], [0.17, 0.75], [0, 0.68]]), c); bit(g, ribbon([[-0.17, 1.3], [0, 1.05], [0.18, 0.82]], () => 0.035), 'red', [0, 0, 0.1]); bit(g, petal(6, 0.06, 0.2), shade(PALETTE.red, 0.3), [-0.1, 1.2, 0.16], { ink: 0.01 });
+    arm(g, [[-0.18, 1.28], [-0.36, 1.1], [-0.34, 0.9]], 0.055, shade(c, 0.12)); line(g, [[-0.34, 0.9], [-0.5, 1.75]], 0.009, pale(PALETTE.muted, 0.7), 0.28); bit(g, oval(0.065, 0.035, 16), 'yellow', [-0.35, 0.96, 0.34]); arm(g, [[0.18, 1.28], [0.36, 1.12], [0.2, 0.96]], 0.055, shade(c, 0.12));
+    H.position.y = 1.57; bit(H, blob([[-0.13, 0.05], [-0.1, 0.18], [0, 0.22], [0.1, 0.18], [0.13, 0.05], [0.1, -0.16], [0, -0.2], [-0.1, -0.16]]), mix('muted', NIGHT, 0.4), [0, 0, 0.25]); for (let i = -2; i <= 2; i++) { line(H, [[i * 0.04, 0.17], [i * 0.04, -0.16]], 0.004, BONE, 0.34); line(H, [[-0.1, i * 0.06], [0.1, i * 0.06]], 0.004, BONE, 0.34); } for (const s of [-1, 1]) bit(H, oval(0.018, 0.018, 8), 'yellow', [s * 0.045, 0.03, 0.4], GLOW); bit(H, blob([[0, 0], [0.1, 0.06], [0.3, 0.02], [0.22, -0.1], [0.1, -0.04]]), 'red', [0.04, 0.17, 0.1]);
+  },
+  dowager(g, H) {
+    const c = CLOTH('green', 0.5), wheel = oval(0.4, 0.4, 36); for (let i = 0; i < 8; i++) { const a = i * 0.785, b = a + 0.12, e = a + 0.665, q = r => k => [Math.cos(k) * r, Math.sin(k) * r], o = q(0.34), n = q(0.09); wheel.holes.push(new THREE.Path(V2([o(b), o(e), n(a + 0.4)].reverse()))); }
+    for (const s of [-1, 1]) bit(g, wheel, shade(PALETTE.orange, 0.35), [s * 0.4, 0.4, s > 0 ? 0.35 : 0.32], { ink: 0.012 }); bit(g, blob([[-0.42, 0.3], [-0.5, 1.2], [-0.38, 1.62], [0, 1.74], [0.38, 1.62], [0.5, 1.2], [0.42, 0.3]]), shade(PALETTE.red, 0.5), [0, 0, -0.3]); for (let i = 0; i < 9; i++) bit(g, oval(0.018, 0.018, 8), 'yellow', [Math.cos(0.35 + i * 0.305) * 0.4, 1.2 + Math.sin(0.35 + i * 0.305) * 0.44, -0.2], { ink: 0 });
+    bit(g, blob([[-0.4, 0.06], [-0.36, 0.6], [-0.26, 1.2], [-0.1, 1.34], [0.1, 1.34], [0.26, 1.2], [0.36, 0.6], [0.4, 0.06], [0, 0]]), c, [0, 0, 0.05]); folds(g, 1.2, 0.36, shade(c, 0.5), 0.16); bit(g, blob([[-0.38, 0.75], [0, 0.82], [0.38, 0.75], [0.36, 0.45], [0, 0.4], [-0.36, 0.45]]), mix('magenta', NIGHT, 0.4), [0, 0, 0.18]); arm(g, [[-0.26, 1.15], [-0.44, 0.95], [-0.3, 0.8]], 0.07, shade(c, 0.1), 0.3); arm(g, [[0.26, 1.15], [0.48, 1.12], [0.4, 1.36]], 0.07, shade(c, 0.1), 0.3); bit(g, poly([[0, 0], [0.04, -0.03], [0.3, 0.1], [0.24, 0.26]]), 'yellow', [0.24, 1.46, 0.55]);
+    H.position.y = 1.5; bit(H, petal(9, 0.23, 0.14), BONE, [0, 0.04, 0.1]); mask(H, 0.15, { long: 1.08, mouth: 'sad', jaw: 1, brow: 0.9, nose: 0.6, eyes: 'red' }); bit(H, blob([[-0.14, 0.1], [0, 0.35], [0.14, 0.1], [0, 0.17]]), INK, [0, 0, 0.45]); rose(H, 0, 0.22, 0.05, 'red', 0.5);
+  },
+  bride(g, H) {
+    const c = mix(BONE, 'cyan', 0.2); bit(g, blob([[-0.62, 0], [-0.56, 0.6], [-0.4, 1.3], [-0.26, 1.85], [0, 2.12], [0.26, 1.85], [0.4, 1.3], [0.56, 0.6], [0.62, 0], [0.4, 0.06], [0.2, 0], [0, 0.06], [-0.2, 0], [-0.4, 0.06]]), mix(c, NIGHT, 0.55), [0, 0, -0.3]); for (let i = 0; i < 7; i++) line(g, [[(i - 3) * 0.06, 1.75], [(i - 3) * 0.17, 0.08]], 0.006, c, -0.2);
+    bit(g, dress(1.66, 0.46, 0.13, 0.2), c); folds(g, 1.66, 0.46, mix(c, NIGHT, 0.5)); for (const [x, y, r] of [[-0.2, 0.3, 0.07], [0.15, 0.5, 0.05], [0.28, 0.16, 0.09], [-0.05, 0.12, 0.05]]) bit(g, petal(5, r, 0.2), mix(c, NIGHT, 0.4), [x, y, 0.12], { ink: 0 }); arm(g, [[-0.18, 1.5], [-0.3, 1.2], [-0.05, 1.08]], 0.05, c); arm(g, [[0.18, 1.5], [0.3, 1.2], [0.05, 1.08]], 0.05, c); for (const [x, y, k] of [[-0.09, 1.1, 'red'], [0.08, 1.12, 'magenta'], [0, 1.17, 'red'], [-0.02, 1.02, 'magenta']]) rose(g, x, y, 0.07, mix(k, NIGHT, 0.25), 0.32); for (const x of [-0.08, 0.02, 0.1]) line(g, [[x * 0.5, 1.0], [x * 1.4, 0.72]], 0.01, shade(PALETTE.green, 0.4), 0.28);
+    H.position.y = 1.83; mask(H, 0.115, { long: 1.25, mouth: 'open', sock: 0.38, eyes: 'red', brow: -0.7, skin: c }); for (const s of [-1, 1]) bit(H, blob([[0, 0.2], [s * 0.16, 0.12], [s * 0.22, -0.3], [s * 0.1, -0.06], [s * 0.08, 0.07]]), INK, [0, 0, 0.42]); for (let i = -2; i <= 2; i++) rose(H, i * 0.06, 0.19 - Math.abs(i) * 0.025, 0.042, i % 2 ? BONE : pale(PALETTE.red, 0.2), 0.5);
+  },
+  host(g, H) {
+    const c = CLOTH('red', 0.66); bit(g, blob([[-0.66, 0], [-0.54, 0.9], [-0.4, 1.9], [-0.46, 2.4], [-0.14, 2.56], [0.14, 2.56], [0.46, 2.4], [0.4, 1.9], [0.54, 0.9], [0.66, 0], [0.45, 0.1], [0.3, 0], [0.1, 0.1], [-0.1, 0], [-0.3, 0.1], [-0.45, 0]]), c); folds(g, 2.4, 0.6, shade(c, 0.5)); bit(g, poly([[-0.14, 2.5], [0.14, 2.5], [0.1, 1.5], [0, 1.35], [-0.1, 1.5]]), INK, [0, 0, 0.1]); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) line(g, [[0, 2.3 - i * 0.17], [s * 0.06, 2.34 - i * 0.17], [s * 0.11, 2.26 - i * 0.17]], 0.016, BONE, 0.18);
+    bit(g, blob([[-0.5, 2.42], [-0.2, 2.62], [0, 2.52], [0.2, 2.62], [0.5, 2.42], [0.3, 2.38], [0, 2.45], [-0.3, 2.38]]), shade(PALETTE.yellow, 0.3), [0, 0, 0.2]); arm(g, [[-0.4, 2.3], [-0.62, 1.8], [-0.4, 1.5]], 0.09, shade(c, 0.1), 0.24, BONE); arm(g, [[0.4, 2.3], [0.64, 1.85], [0.46, 1.55]], 0.09, shade(c, 0.1), 0.24, BONE); bit(g, box(0.34, 0.42), shade(PALETTE.orange, 0.5), [-0.42, 1.26, 0.36]); for (let i = 0; i < 4; i++) line(g, [[-0.54, 1.58 - i * 0.07], [-0.32, 1.58 - i * 0.07]], 0.008, BONE, 0.46); line(g, [[0.47, 1.56], [0.49, 1.2]], 0.012, PALETTE.yellow, 0.34); bit(g, oval(0.1, 0.1, 22), 'yellow', [0.49, 1.12, 0.38]); bit(g, oval(0.075, 0.075, 18), BONE, [0.49, 1.12, 0.46], { ink: 0.006 }); line(g, [[0.49, 1.17], [0.49, 1.12], [0.53, 1.1]], 0.006, INK, 0.55);
+    H.position.y = 2.78; bit(H, blob([[-0.17, 0.1], [-0.12, 0.24], [0, 0.28], [0.12, 0.24], [0.17, 0.1], [0.13, -0.06], [0.1, -0.2], [-0.1, -0.2], [-0.13, -0.06]]), BONE, [0, 0, 0.25]); for (const s of [-1, 1]) { bit(H, oval(0.052, 0.058, 18), INK, [s * 0.07, 0.07, 0.35], { ink: 0 }); bit(H, oval(0.02, 0.02, 10), 'red', [s * 0.07, 0.065, 0.42], GLOW); } bit(H, poly([[0, 0.02], [0.025, -0.03], [-0.025, -0.03]]), INK, [0, 0, 0.35], { ink: 0 }); for (let i = -3; i <= 3; i++) line(H, [[i * 0.026, -0.09], [i * 0.026, -0.17]], 0.005, INK, 0.36); line(H, [[-0.09, -0.13], [0.09, -0.13]], 0.005, INK, 0.36);
+    for (let i = -2; i <= 2; i++) { const x = i * 0.08, y = 0.24 - Math.abs(i) * 0.04; bit(H, box(0.04, 0.12 + (i % 2 ? 0.03 : 0.06)), pale(PALETTE.yellow, 0.7), [x, y, 0.2], { ink: 0.008 }); flame(H, x, y + 0.14 + (i % 2 ? 0.02 : 0.05), 0.26, 0.7); }
+  },
+};
+// Melts a drawing into two meshes: paper, lit, and whatever shines by itself. Colours move into the points, so one guest is a handful of draws.
+function fuse(group, edge = null) {
+  group.updateMatrixWorld(true);
+  const paper = { p: [], n: [], u: [], c: [] }, glowing = { p: [], n: [], u: [], c: [] }, v = new THREE.Vector3(), q = new THREE.Vector3(), turn = new THREE.Matrix3(), halo = new THREE.Color(edge ?? '#000');
+  group.traverse(m => {
+    if (!m.isMesh) return;
+    const mats = Array.isArray(m.material) ? m.material : [m.material, m.material, m.material], { position: P, normal: N, uv: U2 } = m.geometry.attributes, groups = m.geometry.groups.length ? m.geometry.groups : [{ start: 0, count: P.count, materialIndex: 0 }]; turn.getNormalMatrix(m.matrixWorld);
+    for (const gr of groups) { const mat = mats[gr.materialIndex], to = mat.emissiveIntensity > 0.2 && mat.emissive?.getHex() ? glowing : paper, col = mat.color;
+      for (let i = gr.start; i < gr.start + gr.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); q.fromBufferAttribute(N, i).applyMatrix3(turn).normalize(); if (!(q.lengthSq() > 0.5)) q.set(0, 0, 1); to.p.push(v.x, v.y, v.z); to.n.push(q.x, q.y, q.z); to.u.push(U2.getX(i) * 1.4, U2.getY(i) * 1.4); to.c.push(col.r, col.g, col.b); } }
+    if (!edge || !m.userData.shape) return;
+    const s = m.userData.shape, raw = s.getPoints(10), pts = raw[0].distanceTo(raw.at(-1)) < 1e-6 ? raw.slice(0, -1) : raw, k = pts.length, way = THREE.ShapeUtils.area(pts) > 0 ? 1 : -1;
+    const out = pts.map((b, i) => { const a = pts[(i + k - 1) % k], d = pts[(i + 1) % k], e = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize(), f = new THREE.Vector2(d.x - b.x, d.y - b.y).normalize(), x = e.y + f.y, y = -(e.x + f.x), l = Math.hypot(x, y) || 1; return new THREE.Vector2(b.x + x / l * 0.032 * way, b.y + y / l * 0.032 * way); });
+    const shape = new THREE.ShapeGeometry(new THREE.Shape(out)), sp = shape.attributes.position; for (const i of shape.index.array) { v.fromBufferAttribute(sp, i).applyMatrix4(m.matrixWorld); paper.p.push(v.x, v.y, -0.42); paper.n.push(0, 0, 1); paper.u.push(v.x, v.y); paper.c.push(halo.r, halo.g, halo.b); }
+  });
+  return [paper, glowing].map(d => { if (!d.p.length) return null; const g = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', d.p, 3], ['normal', d.n, 3], ['uv', d.u, 2], ['color', d.c, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); g.computeBoundingBox(); return g; });
+}
+const MODELS = {};
+function modelOf(kind) {
+  if (MODELS[kind]) return MODELS[kind];
+  const body = new THREE.Group(), head = new THREE.Group(); PEOPLE[kind](body, head); const at = head.position.clone(); head.position.set(0, 0, 0);
+  const b = fuse(body, EDGE), h = fuse(head, EDGE), top = Math.max(b[0].boundingBox.max.y, at.y + h[0].boundingBox.max.y), size = GUESTS[kind].h / top;
+  const wide = Math.max(b[0].boundingBox.max.x, at.x + h[0].boundingBox.max.x) - Math.min(b[0].boundingBox.min.x, at.x + h[0].boundingBox.min.x);
+  return MODELS[kind] = { b, h, at, size, wide: wide * size };
+}
+// One guest to stand in the room: its own paper, so it can be lit alone.
+function standee(kind) {
+  const m = modelOf(kind), g = new THREE.Group(), lean = new THREE.Group(), paper = new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }), shine = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const hang = (parts, parent) => { const a = new THREE.Mesh(parts[0], paper); a.castShadow = true; a.receiveShadow = true; parent.add(a); if (parts[1]) parent.add(new THREE.Mesh(parts[1], shine)); };
+  const head = new THREE.Group(); head.position.copy(m.at); lean.scale.set(m.size, m.size, m.size * 0.25); hang(m.b, lean); hang(m.h, head); lean.add(head); g.add(lean); g.userData = { kind, paper, shine, head, lean, size: m.size };
+  return g;
+}
+
+// ---- THE HOUSE: real rooms to walk through, with everything in them cut from paper.
+const LOOKS = {
+  hall: { wall: 'paper', hue: 'red', floor: 'check', decor: ['portrait', 'sconce', 'clock', 'portrait', 'sconce', 'stand'], lamp: 'chandelier' },
+  drawing: { wall: 'paper', hue: 'green', floor: 'boards', decor: ['fireplace', 'sconce', 'bookcase', 'portrait', 'armchair', 'sconce', 'harp'], lamp: 'chandelier' },
+  gallery: { wall: 'panel', hue: 'blue', floor: 'boards', decor: ['portrait', 'sconce', 'portrait', 'bust', 'portrait', 'window'], lamp: 'chandelier' },
+  parlour: { wall: 'paper', hue: 'cyan', floor: 'check', decor: ['window', 'sconce', 'palm', 'portrait', 'sconce', 'clock', 'window'], lamp: 'chandelier' },
+  garden: { wall: 'hedge', hue: 'green', floor: 'grass', open: true, decor: ['rosebush', 'lantern', 'angel', 'rosebush', 'topiary', 'lantern'], sky: 'trees' },
+  dining: { wall: 'panel', hue: 'orange', floor: 'boards', decor: ['sconce', 'portrait', 'window', 'sconce', 'fireplace', 'portrait'], lamp: 'chandelier' },
+  chapel: { wall: 'stone', hue: 'magenta', floor: 'flags', decor: ['glass', 'sconce', 'column', 'glass', 'pew', 'sconce', 'column'] },
+  crypt: { wall: 'stone', hue: 'muted', floor: 'flags', decor: ['coffin', 'sconce', 'tomb', 'column', 'coffin', 'sconce', 'angel'] },
+  ballroom: { wall: 'paper', hue: 'yellow', floor: 'check', decor: ['curtain', 'window', 'column', 'sconce', 'mirror', 'curtain', 'sconce', 'harp'], lamp: 'chandelier' },
+  terrace: { wall: 'rail', hue: 'blue', floor: 'flags', open: true, decor: ['stoneurn', 'lantern', 'angel', 'stoneurn', 'lantern', 'topiary'], sky: 'trees' },
+  corridor: { wall: 'panel', hue: 'red', floor: 'runner', decor: [] },
+};
+const dim = (hue, k) => mix(mix(hue, 'muted', 0.25), NIGHT, k), WOOD = mix(mix('orange', 'red', 0.3), NIGHT, 0.55), STONE = mix(mix('muted', BONE, 0.25), NIGHT, 0.3), LEAF = mix(mix('green', 'cyan', 0.2), NIGHT, 0.55);
+const arch = (w, h) => poly([[-w / 2, 0], [w / 2, 0], [w / 2, h - w / 2], ...Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * Math.PI) * w / 2, h - w / 2 + Math.sin(i / 10 * Math.PI) * w / 2]), [-w / 2, h - w / 2]]);
+const candle = (g, x, y, z, h = 0.2, s = 1) => { bit(g, box(0.05 * s, h), mix(BONE, 'yellow', 0.2), [x, y, z], { ink: 0.01 }); flame(g, x, y + h, z + 0.05, s); };
+// Standing scenery, drawn with its foot at 0,0 and looking along +z.
+const DECOR = {
+  portrait(g, i) { const w = 0.62 + (i % 3) * 0.1, h = 0.85 + (i % 2) * 0.2, y = 1.75, hue = ['green', 'magenta', 'blue', 'red'][i % 4]; bit(g, box(w * 2, h * 1.35, y - h * 0.18), mix('yellow', NIGHT, 0.5), [0, 0, 0]); bit(g, box(w * 1.7, h * 1.1, y - h * 0.05), dim(hue, 0.55), [0, 0, 0.05]); bit(g, blob([[-w * 0.6, y - h * 0.03], [-w * 0.45, y + h * 0.4], [0, y + h * 0.5], [w * 0.45, y + h * 0.4], [w * 0.6, y - h * 0.03]]), dim(hue, 0.8), [0, 0, 0.1]); mask(g, 0.16, { y: y + h * 0.66, mouth: ['flat', 'sad', 'smile', 'teeth'][i % 4], brow: (i % 3) - 1, z: 0.13, eyes: mix('yellow', NIGHT, 0.3) }); },
+  sconce(g) { bit(g, oval(0.12, 0.2, 18), mix('yellow', NIGHT, 0.45), [0, 1.95, 0.02]); for (const s of [-1, 0, 1]) { line(g, [[0, 1.85], [s * 0.2, 1.8], [s * 0.26, 2]], 0.018, mix('yellow', NIGHT, 0.4), 0.06); candle(g, s * 0.26, 2 + (s ? 0 : 0.08), 0.1, 0.2, 1.3); } },
+  clock(g) { bit(g, box(0.7, 2.7), WOOD, [0, 0, 0]); bit(g, poly([[-0.42, 2.65], [0.42, 2.65], [0.2, 2.95], [0, 2.85], [-0.2, 2.95]]), shade(WOOD, 0.2), [0, 0, 0.05]); bit(g, oval(0.26, 0.26, 28), BONE, [0, 2.25, 0.1]); line(g, [[0, 2.25], [0.02, 2.45]], 0.014, INK, 0.2); line(g, [[0, 2.25], [-0.08, 2.38]], 0.014, INK, 0.2); bit(g, box(0.36, 1.2, 0.45), INK, [0, 0, 0.1]); line(g, [[0, 1.6], [0.07, 0.9]], 0.012, PALETTE.yellow, 0.2); bit(g, oval(0.1, 0.1, 16), 'yellow', [0.07, 0.85, 0.2]); },
+  stand(g) { bit(g, box(0.05, 1.8), WOOD, [0, 0, 0]); for (const s of [-1, 1]) line(g, [[0, 1.7], [s * 0.25, 1.75], [s * 0.3, 1.9]], 0.02, WOOD, 0.05); topHat(g, 0.13, 0.22, 1.86, INK, PALETTE.red); bit(g, blob([[0.12, 1.75], [0.4, 1.7], [0.42, 0.7], [0.16, 0.65]]), dim('blue', 0.5), [0, 0, 0.1]); bit(g, blob([[-0.25, 0], [0.25, 0], [0.1, 0.12], [-0.1, 0.12]]), WOOD, [0, 0, 0.05]); },
+  fireplace(g) { bit(g, box(2.2, 1.35), STONE, [0, 0, 0]); bit(g, box(2.5, 0.16, 1.35), pale(STONE, 0.15), [0, 0, 0.06]); bit(g, arch(1.25, 1.05), INK, [0, 0.02, 0.08]); for (const [x, s] of [[-0.3, 2.6], [0, 3.8], [0.3, 2.9], [0.14, 2.2]]) flame(g, x, 0.14, 0.2, s); for (const s of [-1, 1]) { line(g, [[-0.45, 0.1 + s * 0.04], [0.45, 0.1 - s * 0.04]], 0.05, WOOD, 0.3); candle(g, s * 0.95, 1.5, 0.12, 0.26, 1.2); } bit(g, arch(1.1, 1.2), mix('yellow', NIGHT, 0.5), [0, 1.62, 0]); bit(g, arch(0.92, 1.04), dim('blue', 0.6), [0, 1.7, 0.05]); },
+  bookcase(g) { bit(g, box(1.7, 2.6), WOOD, [0, 0, 0]); for (let r = 0; r < 5; r++) { bit(g, box(1.5, 0.42, 0.1 + r * 0.49), INK, [0, 0, 0.06], { ink: 0 }); for (let i = 0, x = -0.7; x < 0.68; i++) { const w = 0.07 + (i * 7 + r * 3) % 4 * 0.02, h = 0.27 + (i * 5 + r) % 4 * 0.035; bit(g, box(w, h, 0.11 + r * 0.49), dim(['red', 'green', 'blue', 'orange', 'magenta'][(i + r) % 5], 0.35), [x + w / 2, 0, 0.12], { ink: 0.008 }); x += w + 0.012; } } },
+  armchair(g) { bit(g, blob([[-0.45, 0.35], [-0.5, 1.05], [-0.25, 1.35], [0.25, 1.35], [0.5, 1.05], [0.45, 0.35]]), dim('red', 0.4), [0, 0, 0]); for (const s of [-1, 1]) { bit(g, blob([[s * 0.35, 0.15], [s * 0.35, 0.72], [s * 0.6, 0.75], [s * 0.58, 0.15]]), dim('red', 0.5), [0, 0, 0.12]); bit(g, box(0.07, 0.18), WOOD, [s * 0.45, 0, 0.05]); } bit(g, blob([[-0.36, 0.3], [-0.36, 0.55], [0.36, 0.55], [0.36, 0.3]]), dim('red', 0.3), [0, 0, 0.2]); for (const [x, y] of [[-0.2, 1.05], [0.2, 1.05], [0, 0.85]]) bit(g, oval(0.025), 'yellow', [x, y, 0.1], { ink: 0 }); },
+  harp(g) { bit(g, ribbon([[-0.4, 0.1], [-0.35, 1.5], [-0.1, 1.95], [0.3, 1.7], [0.6, 1.8]], () => 0.06), mix('yellow', NIGHT, 0.35), [0, 0, 0]); bit(g, ribbon([[-0.4, 0.1], [0.2, 0.8], [0.62, 1.75]], () => 0.09), WOOD, [0, 0, 0.05]); for (let i = 1; i < 8; i++) { const t = i / 8; line(g, [[-0.4 + t * 0.95, 0.12 + t * 1.5], [-0.35 + t * 0.9, 1.5 + Math.sin(t * 2.4) * 0.35]], 0.006, BONE, 0.1); } bit(g, box(0.7, 0.12), WOOD, [-0.25, 0, 0.1]); },
+  bust(g, i) { bit(g, box(0.62, 1), STONE, [0, 0, 0]); bit(g, box(0.74, 0.1, 0.98), pale(STONE, 0.15), [0, 0, 0.05]); bit(g, blob([[-0.3, 1.08], [-0.28, 1.3], [0, 1.4], [0.28, 1.3], [0.3, 1.08]]), STONE, [0, 0, 0.08]); mask(g, 0.17, { y: 1.58, skin: pale(STONE, 0.25), eyes: INK, mouth: i % 2 ? 'sad' : 'flat', brow: 0.4, z: 0.12 }); },
+  window(g) { bit(g, arch(1.35, 2.5), WOOD, [0, 0.75, 0]); bit(g, arch(1.15, 2.3), mix('blue', NIGHT, 0.45), [0, 0.85, 0.04], { ink: 0 }); bit(g, oval(0.2, 0.2, 24), mix(BONE, 'yellow', 0.2), [0.2, 2.45, 0.08], { glow: 0.5, ink: 0 }); for (const x of [-0.2, 0.2]) bit(g, box(0.04, 2.1, 0.85), WOOD, [x, 0, 0.12], { ink: 0 }); for (const y of [1.4, 1.95, 2.5]) bit(g, box(1.15, 0.04, y), WOOD, [0, 0, 0.12], { ink: 0 }); for (const s of [-1, 1]) bit(g, blob([[s * 0.5, 3.35], [s * 0.95, 3.35], [s * 1, 0.3], [s * 0.72, 0.3], [s * 0.78, 1.6]]), dim('red', 0.5), [0, 0, 0.18]); },
+  curtain(g) { for (const s of [-1, 1]) { bit(g, blob([[s * 0.1, 3.4], [s * 0.95, 3.4], [s * 1, 0.05], [s * 0.55, 0.05], [s * 0.62, 1.3]]), dim('magenta', 0.42), [0, 0, 0.1]); line(g, [[s * 0.4, 3.3], [s * 0.72, 1.6], [s * 0.72, 0.1]], 0.015, INK, 0.2); } bit(g, blob([[-1.1, 3.5], [1.1, 3.5], [1, 3.1], [0.5, 2.9], [0, 3.1], [-0.5, 2.9], [-1, 3.1]]), dim('magenta', 0.3), [0, 0, 0.24]); },
+  palm(g) { bit(g, poly([[-0.22, 0], [0.22, 0], [0.3, 0.5], [-0.3, 0.5]]), dim('blue', 0.35), [0, 0, 0.1]); for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.38; bit(g, ribbon([[0, 0.45], [Math.sin(a) * 0.6, 1.3 + Math.cos(a) * 0.3], [Math.sin(a) * 1.15, 1.2 + Math.cos(a) * 0.75]], t => 0.11 * Math.sin(0.25 + t * 2.8)), i % 2 ? LEAF : shade(LEAF, 0.25), [0, 0, i * 0.015]); } },
+  mirror(g) { bit(g, arch(1.5, 2.8), mix('yellow', NIGHT, 0.4), [0, 0.4, 0]); bit(g, arch(1.28, 2.58), mix('cyan', NIGHT, 0.55), [0, 0.5, 0.05]); for (const k of [0, 0.25]) line(g, [[-0.4 + k, 1.2], [0.1 + k, 2.3]], 0.03, mix('cyan', BONE, 0.3), 0.1); },
+  column(g) { bit(g, box(0.5, 3.6), STONE, [0, 0, 0]); bit(g, box(0.74, 0.22), pale(STONE, 0.1), [0, 0, 0.05]); bit(g, box(0.74, 0.25, 3.45), pale(STONE, 0.1), [0, 0, 0.05]); for (const x of [-0.12, 0.02, 0.15]) line(g, [[x, 0.3], [x, 3.4]], 0.012, shade(STONE, 0.5), 0.08); },
+  glass(g, i) { bit(g, arch(1.5, 3), STONE, [0, 0.6, 0]); bit(g, arch(1.28, 2.8), INK, [0, 0.7, 0.04], { ink: 0 }); const hues = ['red', 'blue', 'yellow', 'green', 'magenta']; for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) { if (r === 5 && c !== 1) continue; bit(g, poly([[-0.18, 0], [0, -0.2], [0.18, 0], [0, 0.2]]), mix(hues[(r * 2 + c + i) % 5], NIGHT, 0.3), [(c - 1) * 0.39, 1 + r * 0.42, 0.08], { glow: 0.35, ink: 0 }); } },
+  pew(g) { bit(g, box(2, 0.95), WOOD, [0, 0, 0]); bit(g, box(2.1, 0.1, 0.92), pale(WOOD, 0.1), [0, 0, 0.05]); bit(g, box(2, 0.1, 0.42), shade(WOOD, 0.2), [0, 0, 0.15]); },
+  coffin(g, i) { const c = i % 2 ? WOOD : dim('red', 0.6); bit(g, poly([[-0.3, 0], [0.3, 0], [0.46, 1.6], [0.26, 2.2], [-0.26, 2.2], [-0.46, 1.6]]), c, [0, 0, 0]); bit(g, poly([[-0.2, 0.15], [0.2, 0.15], [0.33, 1.58], [0.18, 2.05], [-0.18, 2.05], [-0.33, 1.58]]), shade(c, 0.35), [0, 0, 0.05]); bit(g, box(0.07, 0.7, 1.1), 'yellow', [0, 0, 0.1]); bit(g, box(0.32, 0.07, 1.52), 'yellow', [0, 0, 0.1]); },
+  tomb(g) { bit(g, box(1.7, 0.9), STONE, [0, 0, 0]); bit(g, box(1.9, 0.14, 0.88), pale(STONE, 0.12), [0, 0, 0.06]); bit(g, arch(0.9, 1.35), STONE, [0, 1.02, -0.05]); bit(g, blob([[-0.14, 0], [-0.17, 0.16], [0, 0.3], [0.17, 0.16], [0.14, 0], [0.08, -0.1], [-0.08, -0.1]]), BONE, [0, 1.5, 0.05]); for (const s of [-1, 1]) { bit(g, oval(0.04), INK, [s * 0.065, 1.6, 0.12], { ink: 0 }); candle(g, s * 0.65, 1.02, 0.1, 0.2, 1.2); } for (const y of [0.35, 0.55]) line(g, [[-0.5, y], [0.5, y]], 0.015, shade(STONE, 0.5), 0.1); },
+  angel(g) { bit(g, box(0.8, 0.6), STONE, [0, 0, 0]); for (const s of [-1, 1]) bit(g, blob([[s * 0.05, 1.6], [s * 0.45, 2.3], [s * 0.75, 2.1], [s * 0.7, 1.3], [s * 0.4, 0.85], [s * 0.1, 1.1]]), shade(STONE, 0.15), [0, 0, 0.04]); bit(g, blob([[-0.34, 0.6], [-0.2, 1.4], [-0.18, 1.8], [0.18, 1.8], [0.2, 1.4], [0.34, 0.6]]), pale(STONE, 0.12), [0, 0, 0.08]); mask(g, 0.13, { y: 1.97, skin: pale(STONE, 0.3), eyes: INK, mouth: 'flat', z: 0.12 }); },
+  rosebush(g, i) { for (let k = 0; k < 4; k++) bit(g, petal(7, 0.5 - k * 0.05, 0.18), k % 2 ? LEAF : shade(LEAF, 0.2), [(k - 1.5) * 0.42, 0.4 + (k % 2) * 0.5, k * 0.04]); for (let k = 0; k < 8; k++) rose(g, Math.sin(k * 2.4 + i) * 0.75, 0.35 + (k * 37 % 10) * 0.09, 0.085, k % 3 ? 'red' : 'magenta', 0.24); },
+  topiary(g, i) { bit(g, poly([[-0.25, 0], [0.25, 0], [0.32, 0.45], [-0.32, 0.45]]), STONE, [0, 0, 0.1]); bit(g, box(0.07, 0.6, 0.4), WOOD, [0, 0, 0]); if (i % 2) { bit(g, petal(12, 0.42, 0.08), LEAF, [0, 1.2, 0.05]); bit(g, petal(10, 0.28, 0.08), shade(LEAF, 0.15), [0, 1.85, 0.08]); } else bit(g, blob([[-0.45, 0.85], [-0.3, 1.5], [0, 2.4], [0.3, 1.5], [0.45, 0.85]]), LEAF, [0, 0, 0.05]); },
+  lantern(g) { bit(g, box(0.08, 2.2), INK, [0, 0, 0]); bit(g, box(0.34, 0.08), INK, [0, 0, 0.04]); bit(g, poly([[-0.12, 2.2], [0.12, 2.2], [0.2, 2.62], [-0.2, 2.62]]), 'yellow', [0, 0, 0.05], { glow: 0.8 }); bit(g, poly([[-0.26, 2.62], [0.26, 2.62], [0, 2.85]]), INK, [0, 0, 0.1]); flame(g, 0, 2.28, 0.14, 1.5); },
+  stoneurn(g) { bit(g, box(0.7, 0.7), STONE, [0, 0, 0]); bit(g, blob([[-0.15, 0.7], [-0.38, 1.1], [-0.3, 1.45], [0.3, 1.45], [0.38, 1.1], [0.15, 0.7]]), pale(STONE, 0.1), [0, 0, 0.05]); for (let i = 0; i < 5; i++) bit(g, ribbon([[0, 1.4], [(i - 2) * 0.16, 1.75], [(i - 2) * 0.34, 1.65]], 0.05), LEAF, [0, 0, 0.02]); rose(g, 0, 1.5, 0.12, 'red', 0.14); },
+  chandelier(g) { line(g, [[0, 3.9], [0, 3.2]], 0.015, INK, 0); bit(g, blob([[-0.08, 3.25], [0.08, 3.25], [0.14, 2.95], [0, 2.8], [-0.14, 2.95]]), mix('yellow', NIGHT, 0.35), [0, 0, 0]); for (const s of [-1, 1]) for (const k of [0.35, 0.72]) { line(g, [[0, 3], [s * k * 0.6, 2.82], [s * k, 3]], 0.022, mix('yellow', NIGHT, 0.35), 0.03); candle(g, s * k, 3, 0.05, 0.15, 1.1); } candle(g, 0, 3.22, 0.06, 0.15, 1.1); },
+  tree(g, i) { const c = mix(NIGHT, 'blue', 0.12); bit(g, ribbon([[0, 0], [0.2, 2], [-0.1, 4], [0.3, 6.5]], t => 0.35 * (1 - t * 0.8)), c, [0, 0, 0], { ink: 0 }); for (let k = 0; k < 7; k++) { const s = k % 2 ? 1 : -1, y = 2 + k * 0.6; bit(g, ribbon([[0, y], [s * (0.9 + (k + i) % 3 * 0.3), y + 0.7], [s * (1.7 - k * 0.1), y + 0.5 + (k + i) % 2], [s * (2.2 - k * 0.12), y + 1.5]], t => 0.12 * (1 - t * 0.85)), c, [0, 0, 0.02], { ink: 0 }); } },
+};
+function canvasOf(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+const hatch = (x, w, h, n, color) => { x.strokeStyle = color; x.lineWidth = 1.5; for (let i = 0; i < n; i++) { const a = scatter(0, w), b = scatter(0, h), l = scatter(8, 26); for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(a + k * 5, b); x.lineTo(a + k * 5 - l * 0.5, b + l); x.stroke(); } } };
+// A wall is drawn whole, 2 m wide and as high as it is.
+function wallTexture(kind, hue) {
+  return canvasOf(256, 512, (x, w, h) => {
+    const base = dim(hue, 0.6), dark = dim(hue, 0.74), lightish = dim(hue, 0.46), wood = mix(WOOD, NIGHT, 0.15), rect = (c, ...a) => { x.fillStyle = c; x.fillRect(...a); }, ink = (a, b, c, d, l = 3) => { x.strokeStyle = INK; x.lineWidth = l; x.strokeRect(a, b, c, d); };
+    if (kind === 'paper' || kind === 'panel') {
+      rect(kind === 'paper' ? base : mix(wood, hue, 0.12), 0, 0, w, h);
+      if (kind === 'paper') for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) { const X = c * 128 + (r % 2) * 64, Y = 50 + r * 56; x.fillStyle = r % 2 ? dark : lightish; x.beginPath(); x.moveTo(X, Y - 24); x.bezierCurveTo(X + 34, Y - 6, X + 12, Y + 8, X, Y + 24); x.bezierCurveTo(X - 12, Y + 8, X - 34, Y - 6, X, Y - 24); x.fill(); x.fillStyle = base; x.beginPath(); x.arc(X, Y - 2, 5, 0, 7); x.fill(); for (const s of [-1, 1]) { x.strokeStyle = r % 2 ? dark : lightish; x.lineWidth = 4; x.beginPath(); x.arc(X + s * 25, Y + 8, 9, 0, 4.2); x.stroke(); } }
+      else for (let c = 0; c < 2; c++) { rect(wood, c * 128 + 14, 44, 100, 300); ink(c * 128 + 14, 44, 100, 300); ink(c * 128 + 24, 54, 80, 280, 1.5); }
+      rect(wood, 0, 366, w, h - 366); rect(shade(wood, 0.25), 0, 360, w, 14); ink(-4, 360, w + 8, 14); for (let c = 0; c < 2; c++) ink(c * 128 + 16, 390, 96, 88); rect(shade(wood, 0.35), 0, 492, w, 20); rect(shade(wood, 0.2), 0, 0, w, 26); ink(-4, 0, w + 8, 26);
+    } else if (kind === 'stone') { rect(STONE, 0, 0, w, h); for (let r = 0; r < 9; r++) for (let c = -1; c < 3; c++) { const X = c * 100 + (r % 2) * 50, Y = r * 57; rect(mix(STONE, NIGHT, scatter(0.12, 0.5)), X + 2, Y + 2, 97, 54); ink(X + 1, Y + 1, 98, 55, 2.5); } }
+    else if (kind === 'hedge') { rect(shade(LEAF, 0.4), 0, 0, w, h); for (let i = 0; i < 900; i++) { const X = scatter(0, w), Y = scatter(0, h); x.fillStyle = mix(LEAF, i % 3 ? NIGHT : PALETTE.green, scatter(0, 0.4)); x.beginPath(); x.ellipse(X, Y, 10, 5, scatter(0, 3), 0, 7); x.fill(); if (i % 2) { x.strokeStyle = INK; x.lineWidth = 1; x.stroke(); } } }
+    else { x.clearRect(0, 0, w, h); rect(STONE, 0, 0, w, 60); ink(-4, 2, w + 8, 56); rect(STONE, 0, h - 50, w, 50); ink(-4, h - 50, w + 8, 48); for (let c = 0; c < 4; c++) { const X = c * 64 + 32; x.fillStyle = STONE; x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.moveTo(X - 10, 58); x.bezierCurveTo(X - 10, 190, X - 34, 260, X - 24, 350); x.bezierCurveTo(X - 14, 410, X - 10, 420, X - 12, h - 50); x.lineTo(X + 12, h - 50); x.bezierCurveTo(X + 10, 420, X + 14, 410, X + 24, 350); x.bezierCurveTo(X + 34, 260, X + 10, 190, X + 10, 58); x.fill(); x.stroke(); } }
+    if (kind !== 'rail') hatch(x, w, h, 26, 'rgba(0,0,0,.16)');
+  });
+}
+function floorTexture(kind, hue) {
+  return canvasOf(512, 512, (x, w, h) => {
+    const fill = (c, ...a) => { x.fillStyle = c; x.fillRect(...a); }, A = dim(hue, 0.55), B = mix(BONE, NIGHT, 0.55); x.strokeStyle = INK;
+    if (kind === 'check') for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { fill((r + c) % 2 ? mix(A, NIGHT, 0.35) : B, c * 128, r * 128, 128, 128); x.lineWidth = 3; x.strokeRect(c * 128, r * 128, 128, 128); }
+    else if (kind === 'boards') for (let r = 0; r < 8; r++) { const off = scatter(0, 400); for (let k = -2; k < 2; k++) { fill(mix(WOOD, k % 2 ? NIGHT : BONE, scatter(0, 0.14)), off + k * 340, r * 64, 340, 64); x.lineWidth = 2.5; x.strokeRect(off + k * 340, r * 64, 340, 64); } x.lineWidth = 1; for (let k = 0; k < 4; k++) { const y = r * 64 + scatter(8, 56), a = scatter(0, 400); x.beginPath(); x.moveTo(a, y); x.bezierCurveTo(a + 40, y - 5, a + 80, y + 5, a + 120, y); x.stroke(); } }
+    else if (kind === 'flags') for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) { fill(mix(STONE, NIGHT, scatter(0.2, 0.5)), c * 150 + (r % 2) * 75, r * 128, 150, 128); x.lineWidth = 4; x.strokeRect(c * 150 + (r % 2) * 75, r * 128, 150, 128); }
+    else if (kind === 'runner') { fill(mix(WOOD, NIGHT, 0.2), 0, 0, w, h); fill(dim('red', 0.45), 96, 0, 320, h); fill(mix('yellow', NIGHT, 0.45), 110, 0, 10, h); fill(mix('yellow', NIGHT, 0.45), 392, 0, 10, h); for (let i = 0; i < 4; i++) { x.fillStyle = dim('red', 0.65); x.beginPath(); x.moveTo(256, i * 128 + 10); x.lineTo(320, i * 128 + 64); x.lineTo(256, i * 128 + 118); x.lineTo(192, i * 128 + 64); x.fill(); } }
+    else { fill(mix(LEAF, NIGHT, 0.25), 0, 0, w, h); for (let i = 0; i < 260; i++) { const X = scatter(0, w), Y = scatter(0, h); x.strokeStyle = mix(LEAF, i % 2 ? PALETTE.green : NIGHT, 0.3); x.lineWidth = 2; for (const k of [-5, 0, 5]) { x.beginPath(); x.moveTo(X, Y); x.lineTo(X + k, Y - scatter(8, 16)); x.stroke(); } } }
+    hatch(x, w, h, 30, 'rgba(0,0,0,.15)');
+  });
+}
+let room3d = null, candles = [], hemi, flashLamp, roomSize = { w: 10, l: 10 };
+const rooms3d = new Map();
+const melted = group => { const parts = fuse(group), out = new THREE.Group(); if (parts[0]) { const m = new THREE.Mesh(parts[0], paperStock); m.castShadow = m.receiveShadow = true; out.add(m); } if (parts[1]) out.add(new THREE.Mesh(parts[1], shineStock)); return out; };
+let paperStock, shineStock;
+function plain(w, h, texture, rx, ry, at = [0, 0, 0], see = false) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texture, alphaTest: see ? 0.5 : 0, side: see ? THREE.DoubleSide : THREE.FrontSide })); m.rotation.set(rx, ry, 0, 'YXZ'); m.position.set(...at); m.receiveShadow = true; return m; }
+// Builds a room once and shows it; the last few are let go.
+function enter3d(id, w, l) {
+  roomSize = { w, l }; const key = id; if (room3d) room3d.visible = false;
+  if (!rooms3d.has(key)) {
+    if (rooms3d.size > 1) { const [old, g] = rooms3d.entries().next().value; rooms3d.delete(old); scene.remove(g); g.traverse(m => { m.geometry?.dispose(); if (m.material && m.material !== paperStock && m.material !== shineStock) { m.material.map?.dispose(); m.material.dispose(); } }); }
+    const L = LOOKS[id], g = new THREE.Group(), set = new THREE.Group(), H = L.open ? (L.wall === 'rail' ? 1.05 : 2.5) : id === 'corridor' ? 3.4 : 4.2, W = w + 0.5, D = l + 0.5; cards = new Map();
+    const floor = floorTexture(L.floor, L.hue), out = L.open ? 14 : 0, tile = L.floor === 'runner' ? W : 3.2; floor.repeat.set((W + out * 2) / tile, (D + out * 2) / tile); floor.offset.set(L.floor === 'runner' ? 0 : 0.1, 0.1); g.add(plain(W + out * 2, D + out * 2, floor, -Math.PI / 2, 0));
+    for (const [len, ry, at] of [[W, 0, [0, H / 2, -D / 2]], [W, Math.PI, [0, H / 2, D / 2]], [D, Math.PI / 2, [-W / 2, H / 2, 0]], [D, -Math.PI / 2, [W / 2, H / 2, 0]]]) { const t = wallTexture(L.wall, L.hue); t.repeat.set(Math.round(len / 2), 1); g.add(plain(len, H, t, 0, ry, at, L.wall === 'rail')); }
+    if (!L.open) { const t = canvasOf(64, 64, x => { x.fillStyle = mix(NIGHT, L.hue, 0.1); x.fillRect(0, 0, 64, 64); x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(0, 0, 64, 64); }); t.repeat.set(W / 1.5, D / 1.5); g.add(plain(W, D, t, Math.PI / 2, 0, [0, H, 0])); }
+    if (L.decor.length) { let i = 0; for (const [len, ry, put] of [[w, 0, k => [k, -D / 2 + 0.1]], [l, Math.PI / 2, k => [-W / 2 + 0.1, -k]], [l, -Math.PI / 2, k => [W / 2 - 0.1, k]], [w, Math.PI, k => [-k, D / 2 - 0.1]]]) { const n = Math.max(2, Math.floor(len / 2.6)); for (let j = 0; j < n; j++) { const s = new THREE.Group(), [x, z] = put((j + 0.5) * len / n - len / 2); s.position.set(x, 0, z); s.rotation.y = ry; s.scale.z = 0.35; DECOR[L.decor[i % L.decor.length]](s, i); set.add(s); i++; } } }
+    if (L.lamp) for (const z of l > 12 ? [-l / 3.4, l / 3.4] : [0]) for (const r of [0, Math.PI / 2]) { const s = new THREE.Group(); s.position.set(0, 0.25, z); s.rotation.y = r; s.scale.z = 0.3; DECOR.chandelier(s); set.add(s); }
+    if (L.sky) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, s = new THREE.Group(); s.position.set(Math.sin(a) * (w / 2 + 6 + i % 3 * 1.5), -0.1, Math.cos(a) * (l / 2 + 6 + i % 2 * 2)); s.rotation.y = a + Math.PI; s.scale.set(0.9 + i % 3 * 0.25, 0.9 + i % 3 * 0.25, 0.3); DECOR.tree(s, i); set.add(s); }
+    if (L.sky) { const s = new THREE.Group(); s.position.set(-5, 10, -l / 2 - 14); bit(s, oval(1.9, 1.9, 40), mix(BONE, 'yellow', 0.2), [0, 0, 0], { glow: 0.5, ink: 0 }); for (const [x, y, r] of [[-0.6, 0.5, 0.35], [0.5, -0.4, 0.45], [0.5, 0.9, 0.2]]) bit(s, oval(r, r * 0.85, 20), mix(BONE, 'yellow', 0.45), [x, y, 0.05], { glow: 0.4, ink: 0 }); set.add(s); }
+    if (id === 'dining') { const s = new THREE.Group(), cloth = mix(BONE, NIGHT, 0.35); for (const [len, ry, x, z] of [[TABLE.w * 2, 0, 0, TABLE.l], [TABLE.w * 2, Math.PI, 0, -TABLE.l], [TABLE.l * 2, Math.PI / 2, TABLE.w, 0], [TABLE.l * 2, -Math.PI / 2, -TABLE.w, 0]]) { const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = ry; bit(c, poly([[-len / 2, 0.82], [len / 2, 0.82], ...Array.from({ length: 9 }, (_, i) => [len / 2 - i * len / 8, i % 2 ? 0.28 : 0.42])]), cloth); s.add(c); } const top = new THREE.Group(); top.position.y = 0.8; top.rotation.x = -Math.PI / 2; bit(top, poly([[-TABLE.w, -TABLE.l], [TABLE.w, -TABLE.l], [TABLE.w, TABLE.l], [-TABLE.w, TABLE.l]]), cloth); for (let i = -2; i <= 2; i++) for (const k of [-1, 1]) { bit(top, oval(0.2, 0.2, 18), BONE, [k * 0.75, i * 1.15, 0.07]); bit(top, oval(0.11, 0.11, 14), i % 2 ? dim('red', 0.3) : mix(BONE, NIGHT, 0.2), [k * 0.75, i * 1.15, 0.13], { ink: 0.01 }); } s.add(top); for (const z of [-1.8, 0, 1.8]) for (const r of [0.8, -0.8]) { const c = new THREE.Group(); c.position.set(0, 0.85, z); c.rotation.y = r; c.scale.z = 0.3; for (const x of [-0.2, 0, 0.2]) candle(c, x, x ? 0.14 : 0.22, 0.05, 0.16, 0.9); line(c, [[-0.2, 0.15], [0, 0.05], [0.2, 0.15]], 0.02, mix('yellow', NIGHT, 0.4), 0); s.add(c); } set.add(s); }
+    g.add(melted(set)); g.userData.open = !!L.open; scene.add(g); rooms3d.set(key, g);
+  }
+  room3d = rooms3d.get(key); room3d.visible = true; const open = room3d.userData.open, hue = LOOKS[id].hue;
+  setSky(mix(NIGHT, '#000000', 0.2), open ? mix(NIGHT, 'blue', 0.16) : mix(NIGHT, hue, 0.08), 7, open ? 30 : 24);
+  sun.color.set(open ? mix('blue', '#ffffff', 0.6) : mix('yellow', '#ffffff', 0.55)); const up = id === 'corridor' ? 1.9 : 2.7; candles[0].position.set(id === 'corridor' ? 0 : -w * 0.24, up, -l * 0.22); candles[1].position.set(id === 'corridor' ? 0 : w * 0.24, up, l * 0.2);
+}
+
+// ---- THE VIEW. Rules settle at once in G; what is below acts them out, step by step, through the queue.
+PEOPLE.print = (g, H) => { for (const s of [-1, 1]) line(g, [[s * 0.1, 1.1], [s * 0.42, 0]], 0.028, WOOD, -0.1); line(g, [[0, 1.1], [0.02, 0.1]], 0.02, shade(WOOD, 0.3), -0.2); bit(g, box(1.15, 0.98, 0.28), BONE, [0, 0, 0]); bit(g, box(1.02, 0.84, 0.35), INK, [0, 0, 0.06], { ink: 0 }); H.position.y = 1.22; bit(H, oval(0.04, 0.07, 14), 'yellow', [0, 0, 0.2]); };
+const PITCH = -0.045, LIGHT = { hemi: DARK ? 0.3 : 0.34, sun: 0.34, candle: 13 }, say = n => Math.round(n).toLocaleString('en');
+const k_ = (key, text) => `<span class="key" data-key="${key}">${text}</span>`;
+const views = new Map(), hall3d = { group: null, stations: [], near: null, turn: [] }, shown = {};
+let frozen = false, dimNow = 1, dimTo = 1, flashNow = 0, pic = null, shownGot = 0, showTotal = null, linked = [], photoImages = [], bestShot = null, menu = null, walking = false, stepped = 0, tune = 0, beat = 0, still = 0, seqAge = 0, time = 0;
+let hintText = '', whoText = '', tallyText = '', hudText = '', deckText = '', notice = null, frameBox = { x: 0, y: 0, w: 100, h: 100 };
+
+window.CONTROLS = () => {
+  const base = { menu: { x: 'n' } }, inRoomPad = { x: 'e', y: 'r', rb: 'f', b: 'x', back: 'v', lb: 'v' };
+  if (menu) return { ...base, walk: false, pad: { b: 'v', back: 'v', y: 'v' }, touch: [['Space', menu.verb ?? 'Choose'], ['v', 'Close']] };
+  if (busy()) return { ...base, walk: true, pad: inRoomPad, touch: [['Space', 'Hurry']] };
+  if (G?.phase === 'hall') return { ...base, walk: true, pad: { y: 'v', back: 'v' }, touch: [['Space', hall3d.near?.verb ?? 'Look'], ['v', 'Book']] };
+  if (!G?.r) return base;
+  const free = G.props.map((id, i) => [['r', 'f'][i], PROPS_[id].name.split(' ').at(-1), id]).filter(([, , id]) => !G.r.used.includes(id)).map(([key, label]) => [key, label]);
+  const touch = G.phase === 'done' ? [['Space', 'Leave']] : [['Space', 'Shoot'], ...(G.print ? [['e', G.r.print ? 'Re-place' : 'Print']] : []), ...(G.r.met ? [['x', 'Leave'], ...free.slice(0, 1)] : free.length ? free : [['v', 'Book']])];
+  return { ...base, walk: true, pad: inRoomPad, touch };
+};
+
+function build() {
+  if (INPUT.lite) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  grain = paperTexture(); grain.repeat.set(1, 1); inkMaterial = new THREE.MeshBasicMaterial({ color: INK });
+  paperStock = new THREE.MeshLambertMaterial({ vertexColors: true, map: grain }); shineStock = new THREE.MeshBasicMaterial({ vertexColors: true });
+  hemi = scene.children.find(o => o.isHemisphereLight); hemi.color.set(mix('#ffffff', 'blue', 0.2)); hemi.groundColor.set(mix(NIGHT, 'orange', 0.3));
+  const size = INPUT.lite ? 1024 : 2048; sun.shadow.mapSize.set(size, size); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 45 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; scene.add(sun.target);
+  for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(mix('orange', '#ffffff', 0.35), 20, 15, 1.6); candles.push(l); scene.add(l); }
+  flashLamp = new THREE.PointLight('#ffffff', 0, 14, 1.2); scene.add(flashLamp);
+  buildSparks(); motes.material.opacity = 0.3; const mc = motes.geometry.attributes.color, col = new THREE.Color(mix('yellow', BONE, 0.4)); for (let i = 0; i < mc.count; i++) mc.setXYZ(i, col.r, col.g, col.b);
+  if (!INPUT.lite) buildGlow();
+  for (const [name, value] of Object.entries({ paper: PAPER, ink: INK, gold: mix('yellow', BONE, 0.25), blood: mix('red', BONE, 0.12), hot: mix('red', '#000000', 0.35) })) document.documentElement.style.setProperty(`--${name}`, value);
+  Object.assign(shown, { gold: mix('yellow', BONE, 0.2), red: mix('red', BONE, 0.1), cool: mix('cyan', BONE, 0.3), planBack: mix(NIGHT, BONE, 0.1), planEdge: mix(BONE, NIGHT, 0.35) });
+  $('menu').addEventListener('pointerdown', e => { const row = e.target.closest('[data-row]'); if (!row || !menu || state !== 'playing') return; const i = Number(row.dataset.row); if (menu.cursor === i) menuAct(); else { menu.cursor = i; paintMenu(); } });
+  $('props').addEventListener('pointerdown', e => { const b = e.target.closest('[data-prop]'); if (b && !e.target.closest('[data-key]') && G.phase === 'room' && state === 'playing' && !busy()) tryProp(b.dataset.prop); });
+}
+function resized() {
+  U = innerHeight <= 500 ? 12 : Math.min(innerWidth / 80, innerHeight / 50, 26); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight);
+  const half = Math.max(Math.tan(THREE.MathUtils.degToRad(25)), 0.66 / camera.aspect); camera.fov = THREE.MathUtils.radToDeg(Math.atan(half)) * 2; camera.updateProjectionMatrix();
+  const c = $('lens'), r = Math.min(devicePixelRatio, 1.5); c.width = innerWidth * r; c.height = innerHeight * r; if (G) setFrame();
+}
+function setFrame() {
+  const half = Math.tan(frameHalf()) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2, w = half * 2, h = Math.min(innerHeight * 0.84, w); frameBox = { x: innerWidth / 2 - half, y: innerHeight > innerWidth ? innerHeight * 0.2 : innerHeight * 0.045, w, h };
+  Object.assign($('frame').style, { left: `${frameBox.x}px`, top: `${frameBox.y}px`, width: `${w}px`, height: `${h}px` }); $('ui').style.setProperty('--side', `${(innerWidth - w) / 2 - U * 1.6}px`);
+}
+
+// ---- Saving: the evening itself, and the pictures as small images beside it.
+const readable = s => s?.v === 1 && Array.isArray(s.roster) && ['room', 'done', 'hall'].includes(s.phase);
+function saveGame() { if (!FIXED_SEED && state === 'playing' && G.phase !== 'over') saved.set('state', G); }
+function savePhotos() { if (FIXED_SEED) return; const url = c => c?.toDataURL('image/jpeg', 0.75) ?? null; saved.set('photos', photoImages.map(url)); saved.set('shot', url(bestShot)); }
+function unpack(url) { const c = document.createElement('canvas'); c.width = 360; c.height = 300; if (!url) return c; const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 360, 300); if (c.tex) c.tex.needsUpdate = true; }; im.src = url; return c; }
+const textureOf = c => c.tex ??= Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
+function clearSaved() { if (FIXED_SEED) return; for (const key of ['state', 'photos', 'shot']) saved.remove(key); }
+
+function titleLine() { const s = FIXED_SEED ? null : saved.get('state', null); $('begin').innerHTML = readable(s) ? `${k_('Space', 'Space')} to go on in ${PLACES[s.room].name.replace(/^The/, 'the')} · ${k_('n', 'N')} for a new party` : `${k_('Space', 'Space')} to arrive`; }
+function screenInput(key) { if (key === 'n' && state === 'title') { clearSaved(); startRound(); return true; } return false; }
+
+function reset() {
+  clearQueue(); frozen = false; dimNow = dimTo = 1; flashNow = 0; menu = null; notice = null; showTotal = null; linked = []; walking = false; shake = 0; $('floats').innerHTML = ''; $('fade').style.opacity = 0; $('flash').style.opacity = 0; $('flash').style.background = ''; $('photo').className = ''; $('menu').classList.remove('show'); $('stamp').textContent = '';
+  const s = FIXED_SEED ? null : saved.get('state', null);
+  if (readable(s)) { G = s; photoImages = (saved.get('photos', []) ?? []).map(unpack); while (photoImages.length < G.photos.length) photoImages.push(unpack(null)); bestShot = G.r?.best ? unpack(saved.get('shot', null)) : null; }
+  else { newGame(Math.floor(random() * 4294967296)); photoImages = []; bestShot = null; }
+  score = G.total; if (G.phase === 'hall') showHall(); else showRoom();
+  titleLine();
+}
+
+// ---- A room.
+function dropViews() { for (const v of views.values()) { scene.remove(v.g); v.g.userData.paper.dispose(); v.g.userData.shine.dispose(); } views.clear(); }
+function viewOf(g) {
+  if (views.has(g.id)) return views.get(g.id);
+  const s = standee(g.k); if (g.k === 'print' && photoImages[G.print.at]) s.userData.photo = addPhoto(s.userData.lean, photoImages[G.print.at], 0.98, 0.8, 0, 0.77, 0.3).material;
+  const v = { g: s, x: g.x, z: g.z, tall: g.s, lit: 1, want: 1, hurt: 0, down: 0, pop: 0, seed: g.id * 1.7 }; scene.add(s); views.set(g.id, v); return v;
+}
+function addPhoto(parent, canvas, w, h, x, y, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: textureOf(canvas), color: new THREE.Color().setScalar(0.72) })); m.position.set(x, y, z); parent.add(m); return m; }
+function showRoom() {
+  dropHall(); dropViews(); const p = placeOf(), r = G.r; enter3d(p.id, p.w, p.l); Object.assign(me, { x: r.me.x, z: r.me.z, yaw: r.me.yaw, pitch: PITCH, eye: EYE }); for (const g of r.guests) viewOf(g); if (r.print) viewOf(r.print);
+  shownGot = r.got; hudText = deckText = ''; setFrame(); paintHud();
+}
+// Every step here lasts longer than the tween it starts, so no late frame can undo what the next step sets.
+function go(fn) { then(0.42, () => { noise(0.4, 0.08, 500); tween(0.35, t => { $('fade').style.opacity = t; }); }); then(0.12, () => { fn(); saveGame(); }); then(0.5, () => tween(0.4, t => { $('fade').style.opacity = 1 - t; })); }
+
+const guestAt = (v, y) => tmp.set(v.x, y, v.z);
+const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31, 34, 36];
+// The flash: everybody freezes, the room goes dark, and the chain lights up one guest at a time.
+function takePhoto() {
+  const was = readPicture(); if (!was.chain.length) { floatText('Nobody in the light', 'var(--blood)'); sound(130, 0.15, 'square', 100, 0.06); return; }
+  const r = G.r, before = r.got, target = r.target, wasMet = r.met, steps = was.steps; frozen = true; pic = null; linked = []; showTotal = { n: 0, sub: '' };
+  const done = shoot(), isBest = done.photo === r.best; let shot = null; saveGame();
+  then(0.42, () => { stampText('NOBODY MOVE', 0.55); sound(900, 0.04, 'square', 900, 0.05); });
+  then(0.55, () => { shot = capture(); if (isBest) { bestShot = shot; savePhotos(); } flashNow = 1; noise(0.35, 0.35, 6000); sound(1800, 0.25, 'sine', 300, 0.08); shake = 0.15; INPUT.rumble(0.7, 120); dimNow = dimTo = 0.09; });
+  const pace = Math.max(0.17, 0.46 - steps.length * 0.012), met = new Map(); let rise = 0;
+  for (const s of steps) {
+    const p = was.chain.find(q => q.id === s.id), nth = met.get(s.id) ?? 0, isNew = p && !nth; met.set(s.id, nth + 1);
+    then(s.kind === 'times' ? pace * 1.75 : s.kind === 'note' ? pace * 0.7 : pace, () => {
+      const v = p ? views.get(p.id) : null, pitch = 196 * 2 ** (SCALE[Math.min(SCALE.length - 1, rise)] / 12); rise++;
+      if (v) { v.want = 2.1; v.pop = 1; if (isNew) { linked.push(p); noise(0.08, 0.2, 5000); if (p.front) sound(pitch * 2, 0.08, 'sine', pitch * 2.2, 0.05); } }
+      showTotal = { n: s.total, pop: time, sub: s.kind === 'times' ? `${s.why} ×${s.times}` : `${s.n ? (s.n > 0 ? '+' : '−') + say(Math.abs(s.n)) + ' ' : ''}${s.why}` };
+      const at = v ? screenAt(guestAt(v, p.h + 0.12)) : { x: innerWidth / 2, y: innerHeight * 0.4 }; at.y = Math.max(innerHeight * 0.13, at.y); at.x = clampX(at.x + [0, 5.5, -5.5][nth % 3] * U);
+      if (s.kind === 'times') { floatHtml(`×${s.times}<small>${s.why}</small>`, at, s.times < 1 ? 'var(--blood)' : 'var(--gold)', 4.4, 1.5); shake = 0.22 + Math.min(0.3, rise * 0.02); for (const [i, d] of [0, 4, 7].entries()) sound(pitch * 2 ** (d / 12), 0.35 + i * 0.05, 'triangle', pitch * 2 ** (d / 12), 0.12); noise(0.18, 0.2, 900); INPUT.rumble(0.5, 110); if (v) burst(v.x, p.h * 0.8, v.z, mix('yellow', BONE, 0.3), 36, 3); flashNow = Math.max(flashNow, 0.22); }
+      else if (s.kind === 'note') { floatHtml(`<small>${s.why}</small>`, at, 'var(--paper)', 2, 1); sound(pitch, 0.12, 'triangle', pitch * 1.3, 0.06); }
+      else { floatHtml(`${s.n > 0 ? '+' : '−'}${say(Math.abs(s.n))}${s.kind === 'fame' ? '' : `<small>${s.why}</small>`}`, at, s.n < 0 ? 'var(--blood)' : s.kind === 'lens' ? 'var(--gold)' : 'var(--paper)', s.kind === 'fame' ? 2.2 : 2.6, 1.15); sound(pitch, 0.14, 'triangle', pitch, 0.13); if (v && s.kind !== 'fame') burst(v.x, p.h * 0.8, v.z, 'orange', 10, 2); }
+    });
+  }
+  for (const p of was.insults) then(0.3, () => { const v = views.get(p.id); if (!v) return; v.want = 1.1; v.hurt = 1; floatAt('HEAD HIDDEN', guestAt(v, p.h), 'var(--blood)', 1.5, 1); sound(110, 0.25, 'sawtooth', 70, 0.08); });
+  then(0.5, () => { showTotal = { n: was.total, pop: time, sub: was.total >= target ? 'A masterpiece, by the client’s own low standards' : `${was.chain.length} in the picture` }; sound(392, 0.5, 'triangle', 392, 0.1); sound(523, 0.6, 'triangle', 523, 0.08); });
+  // The print comes up out of the bath.
+  then(1.25, () => { const el = $('photo'), cap = document.createElement('p'); cap.innerHTML = `<b>${say(was.total)}</b> ${was.chain.map(p => GUESTS[p.k].name.replace(/^The /, '')).join(', ')}`; el.replaceChildren(shot, cap); el.className = 'in'; noise(0.5, 0.04, 1200); });
+  then(0.45, () => { $('photo').className = 'in off'; tween(0.38, t => { shownGot = before + was.total * t; }); score = G.total; sound(330, 0.3, 'triangle', 660, 0.08); });
+  // Dark; and when the candles recover, people are elsewhere.
+  then(0.4, () => { dimTo = 0; noise(0.4, 0.06, 400); });
+  then(0.5, () => {
+    $('photo').className = ''; shownGot = G.r.got; frozen = false; showTotal = null; linked = []; dimTo = 1;
+    const moved = new Set(done.events.filter(e => e.t === 'move').map(e => e.id));
+    for (const [id, v] of [...views]) { const g = G.r.guests.find(o => o.id === id) ?? (id === 999 ? G.r.print : null); v.want = 1; v.hurt = 0; if (!g) { scene.remove(v.g); views.delete(id); } else if (moved.has(id)) { v.x = g.x; v.z = g.z; v.tall = g.s; } }
+    for (const e of done.events) {
+      if (e.t === 'taken') { const p = was.chain.find(q => q.id === e.id); stampText(`${GUESTS[p.k].name.toUpperCase()} STAYS WITH THE HOST`, 1.6); sound(98, 0.9, 'sawtooth', 60, 0.1); }
+      if (e.t === 'lunge') { const v = views.get(e.id); if (v) v.hurt = 1; sound(700, 0.35, 'sawtooth', 160, 0.09); shake = 0.3; INPUT.rumble(0.8, 160); }
+      if (e.t === 'coin') floatText('+1 guinea', 'var(--gold)');
+    }
+    touched(done.events);
+  });
+  if (!wasMet && done.events.some(e => e.t === 'met')) then(0.9, () => { stampText('COMMISSION MET', 1.5); for (const [i, n] of [262, 330, 392, 523].entries()) sound(n, 0.5 + i * 0.1, 'triangle', n, 0.1); INPUT.rumble(0.6, 250); });
+}
+function touched(events) {
+  for (const e of events) if (e.t === 'touch') {
+    const v = views.get(e.id), g = G.r.guests.find(o => o.id === e.id); if (v && g) { v.x = g.x; v.z = g.z; }
+    noise(0.5, 0.4, 7000); sound(180, 0.5, 'sawtooth', 50, 0.16); shake = 0.6; INPUT.rumble(1, 350); stampText(`${GUESTS[g.k].name.toUpperCase()} TOUCHED YOU`, 1.4); floatText('One plate smashed', 'var(--blood)');
+    $('flash').style.background = 'var(--hot)'; tween(0.7, t => { $('flash').style.opacity = 0.75 * (1 - t); if (t >= 1) $('flash').style.background = ''; }); burst(me.x - Math.sin(me.yaw), 1.2, me.z - Math.cos(me.yaw), BONE, 50, 5);
+  }
+}
+// The picture you really took: this frame of this room, put through an old developing bath.
+function capture() {
+  hemi.intensity = 0.6; sun.intensity = 0.7; flashLamp.intensity = 20; flashLamp.position.copy(camera.position); for (const v of views.values()) v.g.userData.paper.color.setScalar(1);
+  renderer.render(scene, camera); flashLamp.intensity = 0;
+  const c = document.createElement('canvas'), r = renderer.domElement.width / innerWidth, b = frameBox, w = Math.min(b.w, b.h * 1.2), h = w / 1.2; c.width = 360; c.height = 300;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(renderer.domElement, (b.x + (b.w - w) / 2) * r, (b.y + Math.max(0, (b.h - h) * 0.35)) * r, w * r, h * r, 0, 0, 360, 300);
+  const im = x.getImageData(0, 0, 360, 300), d = im.data, [A, B, C] = [INK, mix(mix('orange', 'yellow', 0.4), mix(INK, PAPER, 0.45), 0.62), PAPER].map(h => new THREE.Color(h).getRGB({}, THREE.SRGBColorSpace));
+  for (let i = 0; i < d.length; i += 4) { const px = i / 4 % 360, py = Math.floor(i / 1440), far = Math.hypot(px / 180 - 1, py / 150 - 1), raw = (d[i] * 0.35 + d[i + 1] * 0.5 + d[i + 2] * 0.15) / 255, l = Math.min(1, Math.max(0, (raw - 0.05) * 1.55)) * (1 - Math.max(0, far - 0.75) * 0.5), [P, Q, t] = l < 0.5 ? [A, B, l * 2] : [B, C, l * 2 - 1]; d[i] = (P.r + (Q.r - P.r) * t) * 255; d[i + 1] = (P.g + (Q.g - P.g) * t) * 255; d[i + 2] = (P.b + (Q.b - P.b) * t) * 255; }
+  x.putImageData(im, 0, 0); return c;
+}
+
+// ---- Words over the scene.
+const clampX = x => Math.max(innerWidth * 0.12, Math.min(innerWidth * 0.88, x));
+function screenAt(p) { tmp.copy(p).project(camera); return { x: (tmp.x + 1) / 2 * innerWidth, y: (1 - tmp.y) / 2 * innerHeight }; }
+function floatHtml(html, at, color, size, seconds) { float('', at.x, at.y, color, size, seconds); $('floats').lastChild.innerHTML = html; }
+const floatText = (text, color) => float(text, innerWidth / 2, innerHeight * 0.6, color, 1.7, 1.6);
+function stampText(text, seconds) { const el = $('stamp'); el.textContent = text; el.className = ''; void el.offsetWidth; el.style.setProperty('--t', `${seconds}s`); el.className = 'go'; }
+
+function tryProp(id) {
+  const was = useProp(id); if (was.no) { floatText(was.no, 'var(--blood)'); sound(130, 0.12, 'square', 100, 0.05); return; }
+  const P = { stilts: [300, 700], salts: [900, 200], bell: [1300, 1280], sheet: [400, 150] }[id]; sound(P[0], 0.5, 'triangle', P[1], 0.12); noise(0.2, 0.1, 2500);
+  for (const i of was.ids) { const v = views.get(i), g = G.r.guests.find(o => o.id === i); if (!v) continue; burst(v.x, 1.2, v.z, 'yellow', 26, 3); if (id === 'salts') { v.x = g.x; v.z = g.z; } } floatText(PROPS_[id].name, 'var(--gold)'); saveGame();
+}
+function putPrint() {
+  if (!G.print) { floatText('No print yet. Your best picture becomes one', 'var(--paper)'); return; }
+  if (!placePrint()) { floatText('No room for it there', 'var(--blood)'); return; }
+  const r = G.r, v = viewOf(r.print); v.x = r.print.x; v.z = r.print.z; v.pop = 1; noise(0.15, 0.25, 600); sound(160, 0.15, 'triangle', 90, 0.15); saveGame();
+}
+function leaveNow() {
+  const name = placeOf().name, met = G.r.met, shot = bestShot, had = !!G.r.best, out = leaveRoom(); if (had) photoImages.push(shot ?? unpack(null)); bestShot = null; savePhotos(); score = G.total;
+  if (out.over) { clearSaved(); go(() => finish(out, name)); return; }
+  saveGame();
+  go(() => { showHall(); const bits = met ? [`${name} paid ${out.pay} guineas`, out.spare ? `${out.spare} of them for spare plates` : '', out.dare === true ? 'the dare among them' : out.dare === false ? 'less 2 for a broken promise' : ''] : [`${name} was not amused. One more like that and you are finished`]; if (out.print) bits.push(`your best print now has ${say(G.print.fame)} fame`); notice = bits.filter(Boolean).join(', ') + '.'; });
+}
+function finish(out, name) {
+  const best = G.photos.reduce((a, p, i) => !a || p.score > a.p.score ? { p, i } : a, null); $('over-photo').replaceChildren(); if (best && photoImages[best.i]) $('over-photo').append(photoImages[best.i]);
+  const tail = best ? ` Your best picture made ${say(best.p.score)}.` : ''; $('fade').style.opacity = 0;
+  endRound(out.won, out.won ? { title: 'THE LAST GUEST LEAVES', detail: `The Host is delighted, and lets you go. This once.${tail}` } : { title: 'YOU ARE IN THE PICTURE NOW', detail: `${name} went badly, and the party is one guest short. You will do nicely.${tail}` });
+}
+
+// ---- The hallway: your pictures on the wall, people who would like to come along, and things to buy.
+const WARE_HUES = ['red', 'blue', 'yellow', 'green', 'magenta', 'cyan', 'orange'];
+function wareArt(g, w) {
+  if (w.t === 'lens') { const i = Object.keys(LENSES).indexOf(w.id), hue = WARE_HUES[i % 7]; bit(g, oval(0.3, 0.3, 30), mix('yellow', NIGHT, 0.25), [0, 0.32, 0]); bit(g, oval(0.23, 0.23, 28), mix(hue, NIGHT, 0.3), [0, 0.32, 0.1]);
+    const shape = [spiky(8, 0.16, 0.08), petal(6, 0.15, 0.2), spiky(4, 0.17, 0.06), arch(0.2, 0.28), oval(0.15, 0.07), spiky(3, 0.17, 0.08), petal(3, 0.16, 0.5), spiky(12, 0.16, 0.12)][i % 8]; bit(g, shape, pale(PALETTE[hue], 0.5), [0, i % 8 === 3 ? 0.18 : 0.32, 0.2]); bit(g, ribbon([[-0.14, 0.42], [0, 0.49], [0.14, 0.44]], () => 0.018), '#ffffff', [0, 0, 0.3], GLOW); }
+  else if (w.id === 'stilts') for (const s of [-1, 1]) { line(g, [[s * 0.14, 0], [s * 0.14, 0.85]], 0.03, WOOD, 0.1); bit(g, box(0.16, 0.07, 0.3), mix('yellow', WOOD, 0.4), [s * 0.2, 0, 0.14]); }
+  else if (w.id === 'salts') { bit(g, blob([[-0.16, 0], [-0.18, 0.25], [-0.07, 0.36], [-0.07, 0.46], [0.07, 0.46], [0.07, 0.36], [0.18, 0.25], [0.16, 0]]), mix('cyan', NIGHT, 0.25), [0, 0, 0.1]); bit(g, oval(0.08, 0.08, 14), BONE, [0, 0.52, 0.12]); bit(g, box(0.2, 0.12, 0.1), BONE, [0, 0, 0.2]); }
+  else if (w.id === 'bell') { bit(g, blob([[-0.28, 0.06], [-0.2, 0.2], [-0.15, 0.42], [0, 0.5], [0.15, 0.42], [0.2, 0.2], [0.28, 0.06], [0, 0.02]]), 'yellow', [0, 0, 0.1]); bit(g, oval(0.05), 'yellow', [0, 0.54, 0.08]); bit(g, oval(0.05), INK, [0, 0.02, 0.05]); }
+  else { bit(g, blob([[-0.26, 0], [-0.2, 0.4], [0, 0.6], [0.2, 0.4], [0.26, 0], [0.1, 0.06], [0, 0], [-0.1, 0.06]]), BONE, [0, 0, 0.1]); for (const s of [-1, 1]) bit(g, oval(0.03, 0.05, 12), INK, [s * 0.07, 0.38, 0.2], { ink: 0 }); }
+}
+function dropHall() { const g = hall3d.group; if (g) { const shared = new Set(Object.values(MODELS).flatMap(m => [...m.b, ...m.h])); scene.remove(g); g.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); }); } Object.assign(hall3d, { group: null, stations: [], near: null, turn: [] }); }
+function framed(group, canvas, w, x, y, z, ry) { const s = new THREE.Group(), f = new THREE.Group(), h = w / 1.2; s.position.set(x, y, z); s.rotation.y = ry; f.scale.z = 0.4; bit(f, box(w + 0.26, h + 0.26, -h / 2 - 0.13), mix('yellow', NIGHT, 0.35)); bit(f, box(w + 0.1, h + 0.1, -h / 2 - 0.05), INK, [0, 0, 0.08]); s.add(melted(f)); addPhoto(s, canvas, w, h, 0, 0, 0.08); group.add(s); }
+function showHall(keep = false) {
+  dropViews(); dropHall(); if (!keep) { Object.assign(me, { x: 0, z: 9, yaw: 0.12, pitch: PITCH, eye: EYE }); enter3d('corridor', 4.6, 20); }
+  const h = G.hall, g = hall3d.group = new THREE.Group(), at = hall3d.stations, turnTo = hall3d.turn; cards = new Map();
+  const add = (x, z, o) => { at.push({ x, z, r: 1.7, ...o }); }, last = photoImages.length - 1;
+  photoImages.forEach((c, i) => { const age = last - i, left = age % 2 === 0, row = Math.floor(age / 2); framed(g, c, age ? 1.05 : 1.75, left ? -2.5 : 2.5, 1.8, age ? (left ? 6.3 : 6.4) - row * 2.1 : 6.3, left ? Math.PI / 2 : -Math.PI / 2); });
+  h.invites.forEach((k, i) => { if (h.invited) return; const s = standee(k), z = 4.2 - i * 1.9; s.position.set(1.6, 0, z); g.add(s); turnTo.push(s); add(1.6, z, { verb: 'Invite', kind: 'invite', i, thing: s, title: GUESTS[k].name, text: `${GUESTS[k].text}.`, tag: `Fame ${GUESTS[k].fame} · ${GUESTS[k].h} m tall · joins for free, one of three` }); });
+  h.wares.forEach((w, i) => { if (w.sold) return; const z = 3.2 - i * 1.9, s = new THREE.Group(), c = new THREE.Group(), base = new THREE.Group(), d = w.t === 'lens' ? LENSES[w.id] : PROPS_[w.id]; s.position.set(-1.65, 0, z); base.scale.z = c.scale.z = 0.4; bit(base, box(0.62, 0.85), WOOD); bit(base, box(0.78, 0.09, 0.84), pale(WOOD, 0.15), [0, 0, 0.06]); s.add(melted(base)); wareArt(c, w); const m = melted(c); m.position.y = 0.95; s.add(m); s.userData.spin = m; g.add(s); turnTo.push(s); add(-1.65, z, { verb: 'Buy', kind: 'ware', i, title: d.name, text: `${d.text}.`, tag: `${w.t === 'lens' ? 'Lens, works on every picture' : 'Prop, once a room'} · ${w.cost} guineas`, cost: w.cost }); });
+  const card = (x, z, draw, o) => { const s = new THREE.Group(), c = new THREE.Group(); s.position.set(x, 0, z); c.scale.z = 0.4; draw(c); s.add(melted(c)); g.add(s); turnTo.push(s); add(x, z, o); };
+  card(1.7, -2.2, c => { line(c, [[0, 3], [0, 1.15]], 0.02, mix('yellow', NIGHT, 0.3), 0); bit(c, blob([[-0.1, 1.15], [-0.14, 0.85], [0, 0.7], [0.14, 0.85], [0.1, 1.15]]), 'red', [0, 0, 0.05]); }, { verb: 'Ring', kind: 'restock', title: 'The bell pull', text: 'The maid takes these wares away and brings others.', tag: '2 guineas', cost: 2 });
+  card(-1.7, -4.8, c => { bit(c, poly([[-0.24, 0], [0.24, 0], [0.08, 0.2], [0.08, 0.9], [-0.08, 0.9], [-0.08, 0.2]]), WOOD); bit(c, poly([[-0.42, 0.92], [0.42, 0.92], [0.36, 1.32], [-0.36, 1.32]]), BONE, [0, 0, 0.1]); for (let i = 0; i < 4; i++) line(c, [[-0.28, 1.0 + i * 0.08], [0.2, 1.0 + i * 0.08]], 0.01, INK, 0.2); line(c, [[0.1, 1.1], [0.34, 1.5]], 0.014, PALETTE.red, 0.25); }, { verb: 'Read', kind: 'list', title: 'The guest list', text: 'Strike a name off, and that guest never comes again.', tag: `${strikeCost} guineas · ${G.roster.length} names on it` });
+  card(1.7, -5.8, c => { bit(c, box(0.5, 0.8), WOOD); bit(c, box(0.66, 0.08, 0.8), pale(WOOD, 0.15), [0, 0, 0.05]); bit(c, box(0.5, 0.34, 0.95), BONE, [0, 0, 0.1]); line(c, [[-0.25, 1.28], [0, 1.1], [0.25, 1.28]], 0.012, INK, 0.2); bit(c, petal(7, 0.07, 0.15), h.taken ? 'green' : 'red', [0, 1.1, 0.25]); }, { verb: h.taken ? 'Refuse' : 'Accept', kind: 'dare', title: h.taken ? 'A dare, accepted' : 'A sealed dare', text: `${DARES[h.dare].text} in the next room.`, tag: 'Pays 5 guineas more. Break your word and it costs 2' });
+  const next = placeOf(), door = new THREE.Group(); door.position.set(0, 0, -10.1); door.scale.z = 0.4; bit(door, arch(2.1, 3.1), WOOD); bit(door, arch(1.8, 2.9), next.boss ? dim('red', 0.45) : dim(LOOKS[next.id].hue, 0.5), [0, 0, 0.08]); line(door, [[0, 0], [0, 2.85]], 0.015, INK, 0.2);
+  for (const s of [-1, 1]) { bit(door, oval(0.06), 'yellow', [s * 0.14, 1.25, 0.2]); bit(door, box(0.6, 0.8, 0.3), shade(WOOD, 0.1), [s * 0.45, 0, 0.14]); bit(door, box(0.6, 0.9, 1.5), shade(WOOD, 0.1), [s * 0.45, 0, 0.14]); candle(door, s * 1.35, 1.9, 0.2, 0.25, 1.8); } if (next.boss) mask(door, 0.2, { y: 2.45, mouth: 'teeth', eyes: 'red', brow: 0.6, z: 0.2 }); g.add(melted(door));
+  add(0, -9.3, { r: 2.4, verb: 'Enter', kind: 'door', title: next.name, text: next.boss ? `${GUESTS[next.boss].name} receives you. ${GUESTS[next.boss].text}.` : next.note, tag: `Commission ${say(next.target)} · room ${G.room + 1} of ${ROOMS}` });
+  scene.add(g); hudText = deckText = whoText = ''; setFrame(); paintHud();
+}
+function hallAct() {
+  const s = hall3d.near, h = G.hall; if (!s) return; const no = t => { floatText(t, 'var(--blood)'); sound(130, 0.12, 'square', 100, 0.05); }, yes = t => { floatText(t, 'var(--gold)'); sound(523, 0.2, 'triangle', 784, 0.12); INPUT.rumble(0.3, 80); showHall(true); saveGame(); };
+  if (s.kind === 'invite') { if (invite(s.i)) yes(`${s.title} is coming`); }
+  else if (s.kind === 'ware') {
+    const w = h.wares[s.i], list = w.t === 'lens' ? G.lenses : G.props, all = w.t === 'lens' ? LENSES : PROPS_; if (G.coins < w.cost) return no('Not enough guineas'); if (!shelfFull(w)) { buy(s.i); return yes(`${s.title} is yours`); }
+    openMenu({ title: `Your case is full. What makes room for ${s.title}?`, verb: 'Leave it', rows: list.map(id => ({ name: all[id].name, text: all[id].text, act: () => { buy(s.i, id); closeMenu(); yes(`${s.title} is yours`); } })) });
+  }
+  else if (s.kind === 'restock') { if (restock()) yes('Other wares arrive'); else no('Not enough guineas'); }
+  else if (s.kind === 'dare') { h.taken = !h.taken; yes(h.taken ? 'You gave your word' : 'You thought better of it'); }
+  else if (s.kind === 'list') openBook(true);
+  else if (s.kind === 'door') { notice = null; sound(90, 0.6, 'sawtooth', 70, 0.06); go(() => { nextRoom(!!h.taken); showRoom(); }); }
+}
+
+// ---- The book, and any other list to choose from.
+function openMenu(m) { menu = { cursor: 0, ...m }; $('menu').classList.add('show'); sound(500, 0.06, 'triangle', 700, 0.06); paintMenu(); }
+function closeMenu() { menu = null; $('menu').classList.remove('show'); sound(400, 0.06, 'triangle', 300, 0.06); }
+function paintMenu() { $('menu-title').textContent = menu.title; $('menu-note').innerHTML = menu.note ?? ''; $('menu-rows').innerHTML = menu.rows.map((r, i) => `<div class="row${i === menu.cursor ? ' on' : ''}" data-row="${i}"><b>${r.name}</b><span>${r.text}</span><i>${r.tag ?? ''}</i></div>`).join(''); $('menu-rows').children[menu.cursor]?.scrollIntoView({ block: 'nearest' }); $('menu-close').innerHTML = INPUT.device === 'touch' ? 'Tap a line to pick it, tap again to choose it' : `${k_('v', 'V')} to close`; }
+function menuAct() { const r = menu?.rows[menu.cursor]; if (r?.act) r.act(); else if (menu) closeMenu(); }
+function openBook(striking = false) {
+  const people = [...G.roster].sort((a, b) => GUESTS[b.k].h - GUESTS[a.k].h).map(m => ({ name: GUESTS[m.k].name, text: GUESTS[m.k].text, tag: `fame ${GUESTS[m.k].fame + m.plus} · ${GUESTS[m.k].h} m`, act: striking ? () => { if (strike(m.id)) { closeMenu(); floatText(`${GUESTS[m.k].name} is struck off`, 'var(--gold)'); noise(0.2, 0.2, 3000); showHall(true); saveGame(); } else { closeMenu(); floatText(G.coins < strikeCost ? 'Not enough guineas' : G.hall.struck ? 'One name a room' : 'Too few guests left', 'var(--blood)'); } } : null }));
+  const kit = striking ? [] : [...G.lenses.map(id => ({ name: LENSES[id].name, text: LENSES[id].text, tag: 'lens' })), ...G.props.map(id => ({ name: PROPS_[id].name, text: PROPS_[id].text, tag: 'prop' }))];
+  const rules = striking ? [] : [['Same height', `Within ${Math.round(tolerance() * 100)}% on film of the guest right in front: the total doubles`], ['Towering', 'Much taller on film than the guest in front (1.75 times): copies that guest’s quirk'], ['Head hidden', 'Adds nothing, and lunges at you']].map(([name, text]) => ({ name, text, tag: 'link' }));
+  openMenu({ title: striking ? 'Whom do you strike off?' : 'The party so far', verb: striking ? 'Strike' : 'OK', note: striking ? `Costs ${strikeCost} guineas. One name a room.` : 'Each guest in a chain, nearest first, adds fame, then the quirk, then the link.', rows: [...rules, ...kit, ...people] });
+}
+
+// ---- What the panels say. They are only written when something changed.
+function paintHud() {
+  const r = G.r, hallway = G.phase === 'hall', p = placeOf(), got = Math.round(shownGot), text = JSON.stringify([hallway, got, r?.plates, G.coins, G.rep, G.room, G.dare, r?.dareDone, r?.target, r?.insults, r?.touches]);
+  if (text !== hudText) { hudText = text;
+    $('room').textContent = hallway ? 'The Hallway' : p.name; $('job').classList.toggle('hallway', hallway);
+    if (!hallway) { $('got').textContent = say(got); $('target').textContent = say(r.target); $('bar').style.transform = `scaleX(${Math.min(1, got / r.target)})`; $('bar').parentElement.classList.toggle('full', got >= r.target); $('plates').innerHTML = Array.from({ length: maxPlates() }, (_, i) => `<i class="${i < r.plates ? '' : 'gone'}"></i>`).join(''); }
+    const broke = G.dare === 'polite' && r?.insults || G.dare === 'untouched' && r?.touches; $('note').textContent = hallway ? `Next: ${p.name}` : p.boss ? `${GUESTS[p.boss].name}: ${GUESTS[p.boss].text}.` : p.note; $('dare').textContent = !hallway && G.dare ? `${r.dareDone ? 'Kept' : broke ? 'Broken' : 'Dare'}: ${DARES[G.dare].text}` : ''; $('dare').className = r?.dareDone ? 'kept' : broke ? 'broke' : '';
+    $('coins').textContent = G.coins; $('rep').textContent = G.rep > 1 ? 'Good name' : 'Last chance'; $('rep').className = G.rep > 1 ? '' : 'low';
+  }
+  const kit = JSON.stringify([G.lenses, G.props, r?.used, G.print?.fame, hallway]);
+  if (kit !== deckText) { deckText = kit; $('props').innerHTML = `${G.print ? `<div><b>Best print</b><span>${say(G.print.fame)} fame${hallway ? '' : ` · ${k_('e', 'E')} stands it here`}</span></div>` : ''}${G.props.map((id, i) => `<div data-prop="${id}" class="${r?.used.includes(id) && !hallway ? 'used' : ''}"><b>${PROPS_[id].name}</b><span>${hallway ? '' : r.used.includes(id) ? 'used · ' : `${k_(['r', 'f'][i], ['R', 'F'][i])} `}${PROPS_[id].text}</span></div>`).join('')}${G.lenses.map(id => `<div class="lens"><b>${LENSES[id].name}</b>${hallway ? `<span>${LENSES[id].text}</span>` : ''}</div>`).join('')}`; }
+}
+function hintNow() {
+  if (busy() || menu) return ''; const r = G.r, keys = INPUT.device === 'keys', touch = INPUT.device === 'touch';
+  if (G.phase === 'hall') return notice ?? (!hall3d.near && G.room === 1 ? 'Walk down the hallway and stop by whatever catches your eye. The door at the end leads on.' : '');
+  if (G.phase === 'done') return r.met ? `Out of plates, but the client is content.${touch ? '' : ` ${k_('Space', 'Space')} to leave`}` : `Out of plates, and the client is not content.${touch ? '' : ` ${k_('Space', 'Space')} to face the hallway`}`;
+  if (r.met) return `Commission met. Go now${touch ? '' : ` with ${k_('x', 'X')}`} and each spare plate pays a guinea, or stay for a better print.`;
+  if (G.room === 0) {
+    if (r.shots === 0) return pic?.doubles ? `<b>Same height</b> on film: the total doubles. ${k_('Space', 'Space')} takes the picture.` : r.walked < 1.5 ? `Two guests overlap: that is a chain. Step back a little${keys ? ` with ${k_('s', 'S')}` : ''} until they are the same height.` : `Line up overlapping guests, then press ${k_('Space', 'Space')} to take the picture.`;
+    if (r.shots === 1) return `They come closer only while you walk. ${keys ? `${k_('ArrowLeft', '←')} ${k_('ArrowRight', '→')} or dragging turns you` : touch ? 'Dragging turns you' : 'The right stick turns you'}, and that is free.`;
+    if (r.shots === 2) return 'A guest whose head is hidden adds nothing, takes offence, and lunges at you.';
+    return 'Whoever is in the picture moves away afterwards. Whoever is not, keeps coming.';
+  }
+  if (G.room === 1 && !r.print) return `Your best picture counts as a guest, with a fame of its own. ${k_('e', 'E')} stands it in front of you.`;
+  if (r.shots === 0) { const p = placeOf(); return p.boss ? `<b>${GUESTS[p.boss].name}.</b> ${GUESTS[p.boss].text}.` : p.note; }
+  return '';
+}
+function paintWords() {
+  const hint = hintNow(); if (hint !== hintText) { hintText = hint; $('hint').innerHTML = hint; $('hint').classList.toggle('show', !!hint); } hintEnd = hint ? $('hint').offsetTop + $('hint').offsetHeight : 0;
+  let who = '', tally = '';
+  if (G.phase === 'hall') { const s = hall3d.near; if (s && !menu && !busy()) who = `<b>${s.title}</b><span>${s.text}</span><i class="${s.cost > G.coins ? 'dear' : ''}">${s.tag}</i>${INPUT.device === 'touch' ? '' : `<em>${k_('Space', 'Space')} ${s.verb.toLowerCase()}</em>`}`; }
+  else if (showTotal) tally = `<b class="${time - (showTotal.pop ?? 0) < 0.12 ? 'pop' : ''}" style="font-size:${Math.min(5.4, 3 + Math.log10(Math.max(1, showTotal.n)) * 0.5)}em">${showTotal.n ? say(showTotal.n) : ''}</b><span>${showTotal.sub}</span>`;
+  else if (pic) {
+    const mid = [...pic.all].sort((a, b) => Math.abs(a.a) - Math.abs(b.a))[0]; if (mid) who = `<span><b>${GUESTS[mid.k].name}</b> <i>fame ${say(mid.fame)}</i> ${GUESTS[mid.k].text}</span>`;
+    const left = G.r.target - G.r.got, n = pic.chain.length; tally = n ? `<b class="${left > 0 && pic.total >= left ? 'enough' : ''}">${say(pic.total)}</b><span>${n} in the chain${pic.doubles ? ` · ${pic.doubles} double${pic.doubles > 1 ? 's' : ''}` : ''}${left > 0 ? pic.total >= left ? ' · meets the commission' : ` · ${say(left)} needed` : ''}</span>` : `<span>${pic.dark.length ? 'Too far for your flash' : 'Nobody in the frame'}</span>`;
+  }
+  if (who !== whoText) { whoText = who; $('who').innerHTML = who; $('who').classList.toggle('show', !!who); } if (tally !== tallyText) { tallyText = tally; $('tally').innerHTML = tally; }
+}
+// Outlines over the guests: who is in the chain, in what order, and how each links to the one in front.
+function boxOf(p) {
+  const v = views.get(p.id) ?? p.g, dx = v.x - camera.position.x, dz = v.z - camera.position.z, l = Math.hypot(dx, dz) || 1, w = GUESTS[p.k].w * (0.5 + p.g.s * 0.5) / 2, at = (s, y) => { tmp.set(v.x - dz / l * w * s, y, v.z + dx / l * w * s).project(camera); return [(tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight]; };
+  const [a, t1] = at(-1, p.h), [b, t2] = at(1, p.h); return { x0: Math.min(a, b), x1: Math.max(a, b), y0: Math.min(t1, t2), y1: Math.min(frameBox.y + frameBox.h, at(0, 0)[1]) };
+}
+let lens2d = null, plan2d = null, hintEnd = 0;
+function paintLens() {
+  const c = $('lens'), x = lens2d ??= c.getContext('2d'), r = c.width / innerWidth, small = Math.max(11, U * 0.8), F = frameBox, { gold, red, cool } = shown, top = hintText && !showTotal ? Math.max(F.y, hintEnd) : F.y, headY = b => Math.max(top + small * 1.2, Math.min(F.y + F.h - small * 3.4, b.y0 - 2)); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight); if (G.phase === 'hall') return; x.lineJoin = x.lineCap = 'round';
+  const label = (text, X, Y, back, color = INK) => { x.font = `700 ${small}px ui-monospace, monospace`; const w = x.measureText(text).width + small * 0.9; X = Math.max(F.x + w / 2, Math.min(F.x + F.w - w / 2, X)); x.fillStyle = back; x.beginPath(); x.roundRect(X - w / 2, Y - small * 0.75, w, small * 1.5, small * 0.3); x.fill(); x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, X, Y + 1); };
+  const corners = (b, color, w) => { const s = Math.min(14, (b.x1 - b.x0) * 0.25); for (const [lw, st] of [[w + 3, INK], [w, color]]) { x.lineWidth = lw; x.strokeStyle = st; x.beginPath(); for (const [X, Y, sx, sy] of [[b.x0, b.y0, 1, 1], [b.x1, b.y0, -1, 1], [b.x0, b.y1, 1, -1], [b.x1, b.y1, -1, -1]]) { x.moveTo(X + sx * s, Y); x.lineTo(X, Y); x.lineTo(X, Y + sy * s); } x.stroke(); } };
+  const chain = showTotal ? linked : pic?.chain ?? [], boxes = new Map(chain.map(p => [p.id, boxOf(p)])), tint = p => p.link === 'same' ? gold : p.link === 'tower' ? cool : PAPER;
+  for (const p of chain) { const A = boxes.get(p.front?.id), B = boxes.get(p.id); if (!A) continue; const thin = p.link === 'plain', w = thin ? 1.5 : 4; x.setLineDash(thin ? [5, 6] : []); for (const [lw, st] of [[w + 3, INK], [w, tint(p)]]) { x.lineWidth = lw; x.strokeStyle = st; x.beginPath(); x.moveTo((A.x0 + A.x1) / 2, headY(A)); x.lineTo((B.x0 + B.x1) / 2, headY(B)); x.stroke(); } x.setLineDash([]); }
+  if (!showTotal) for (const p of pic?.insults ?? []) { const b = boxOf(p); corners(b, red, 2); label('HEAD HIDDEN', (b.x0 + b.x1) / 2, Math.max(top + small, Math.min(F.y + F.h - small * 3.4, b.y0 - small)), red); }
+  // The pair nearest to a double says which way to step.
+  let nearest = null; if (!showTotal) for (const p of chain) if (p.front && p.link === 'plain' && p.ratio > 0.6 && p.ratio < 1.5 && (!nearest || Math.abs(Math.log(p.ratio)) < Math.abs(Math.log(nearest.ratio)))) nearest = p;
+  chain.forEach((p, i) => { const b = boxes.get(p.id), X = (b.x0 + b.x1) / 2, Y = headY(b), above = Y - small * 1.9 < top + small ? Y + small * 1.9 : Y - small * 1.9; corners(b, tint(p), 2.5); for (const [R2, st] of [[0.95, INK], [0.78, p.link === 'same' ? gold : PAPER]]) { x.fillStyle = st; x.beginPath(); x.arc(X, Y, small * R2, 0, 7); x.fill(); } x.fillStyle = INK; x.font = `800 ${small}px ui-monospace, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i + 1, X, Y + 1);
+    if (showTotal) return; if (p.link === 'same') label(`SAME HEIGHT ×${(p.k === 'aunt' ? 3 : 2) + (holds('exposure') && chain.find(q => q.link === 'same') === p ? 1 : 0)}`, X, above, gold); else if (p.link === 'tower') label('TOWERS: COPIES', X, above, cool); else if (p === nearest) label(`${Math.round(p.ratio * 100)}% · step ${p.ratio < 1 ? 'back' : 'closer'}`, X, above, INK, PAPER); });
+  // Breath on your neck: whoever is close and out of the frame.
+  if (G.phase === 'room' && !busy()) for (const p of project()) if (p.d < 2.6 && p.k !== 'print' && Math.abs(p.a) > frameHalf()) { const k = (2.6 - p.d) / 1.8, side = p.a > 0 ? 1 : -1, back = Math.abs(p.a) > 2.2, X = innerWidth / 2 + side * (back ? F.w * 0.3 : F.w / 2 - small * 2.4), Y = F.y + F.h * (back ? 0.72 : 0.45); x.globalAlpha = Math.min(1, 0.85 + Math.sin(time * 9) * 0.15 * k); for (const s of [-1, 1]) { x.fillStyle = INK; x.beginPath(); x.ellipse(X + s * small * 0.75, Y, small * 0.62, small * 0.5, 0, 0, 7); x.fill(); x.fillStyle = red; x.beginPath(); x.arc(X + s * small * 0.75, Y, small * 0.24, 0, 7); x.fill(); } label(back ? 'behind you' : side > 0 ? 'right' : 'left', X, Y + small * 1.5, red); x.globalAlpha = 1; }
+}
+function paintPlan() {
+  const c = $('plan'); if (G.phase === 'hall') { c.style.visibility = 'hidden'; return; } c.style.visibility = ''; const S = Math.round(c.clientWidth * Math.min(2, devicePixelRatio)); if (c.width !== S) c.width = c.height = S;
+  const x = plan2d ??= c.getContext('2d'), p = placeOf(), r = G.r, k = S / (Math.max(p.w, p.l) + 1.2), X = v => S / 2 + v * k, u = S / 130; x.clearRect(0, 0, S, S);
+  x.fillStyle = shown.planBack; x.strokeStyle = shown.planEdge; x.lineWidth = 2 * u; x.beginPath(); x.rect(X(-p.w / 2), X(-p.l / 2), p.w * k, p.l * k); x.fill(); x.stroke(); if (p.rule === 'table') { x.fillStyle = shown.planEdge; x.fillRect(X(-TABLE.w), X(-TABLE.l), TABLE.w * 2 * k, TABLE.l * 2 * k); }
+  x.save(); x.beginPath(); x.rect(X(-p.w / 2), X(-p.l / 2), p.w * k, p.l * k); x.clip(); x.globalAlpha = 0.28; x.fillStyle = shown.gold; x.beginPath(); x.moveTo(X(me.x), X(me.z)); x.arc(X(me.x), X(me.z), reach() * k, -me.yaw - Math.PI / 2 - frameHalf(), -me.yaw - Math.PI / 2 + frameHalf()); x.fill(); x.restore();
+  const inChain = new Set((pic?.chain ?? []).map(q => q.id)), hid = new Set((pic?.insults ?? []).map(q => q.id)); for (const g of [...r.guests, ...(r.print ? [r.print] : [])]) { const v = views.get(g.id) ?? g; x.fillStyle = hid.has(g.id) ? shown.red : inChain.has(g.id) ? shown.gold : shown.planEdge; x.strokeStyle = INK; x.lineWidth = 1.5 * u; x.beginPath(); if (g.k === 'print') x.rect(X(v.x) - 4 * u, X(v.z) - 3 * u, 8 * u, 6 * u); else x.arc(X(v.x), X(v.z), (1.6 + heightOf(g) * 1.35) * u, 0, 7); x.fill(); x.stroke(); }
+  x.fillStyle = PAPER; x.save(); x.translate(X(me.x), X(me.z)); x.rotate(-me.yaw); x.beginPath(); x.moveTo(0, -6 * u); x.lineTo(4.5 * u, 5 * u); x.lineTo(-4.5 * u, 5 * u); x.fill(); x.restore();
+}
+
+const TUNE = [440, 523, 659, 587, 523, 494, 523, 440, 415, 494, 587, 523, 494, 440, 415, 440];
+function update(dt) {
+  seqAge = busy() ? seqAge + dt : 0; stepQueue(dt * (isHeld('action') && seqAge > 0.5 ? 2.6 : 1)); if (state !== 'playing' || busy()) return;
+  if (menu) { const d = (wasPressed('down') ? 1 : 0) - (wasPressed('up') ? 1 : 0); if (d) { menu.cursor = (menu.cursor + d + menu.rows.length) % menu.rows.length; sound(520, 0.03, 'triangle', 560, 0.04); paintMenu(); } if (wasPressed('book')) closeMenu(); else if (wasPressed('action')) menuAct(); return; }
+  if (wasPressed('book')) { openBook(); return; }
+  if (G.phase === 'hall') {
+    const moved = walk(dt, 3.4, (x, z) => Math.abs(x) < 1.35 && z > -9.1 && z < 9.3); if (moved) { footstep(moved); if (me.z < 5.5) notice = null; }
+    let near = null, best = 9; for (const s of hall3d.stations) { const dx = s.x - me.x, dz = s.z - me.z, d = Math.hypot(dx, dz), ahead = (-Math.sin(me.yaw) * dx - Math.cos(me.yaw) * dz) / d, v = d - ahead * 0.9; if (d < s.r + 0.35 && ahead > -0.1 && v < best) { best = v; near = s; } } if (near !== hall3d.near) { hall3d.near = near; if (near) sound(660, 0.04, 'triangle', 700, 0.04); }
+    if (wasPressed('action')) hallAct(); return;
+  }
+  if (G.phase === 'done') { walk(dt, 0); if (wasPressed('action') || wasPressed('done')) leaveNow(); return; }
+  const r = G.r, events = []; let moved = walk(dt, 2.5); r.me.yaw = me.yaw;
+  if (moved) { moved = moveTo(me.x, me.z, events); me.x = r.me.x; me.z = r.me.z; footstep(moved); walking = true; still = 0; }
+  else if (walking && (still += dt) > 0.06) { walking = false; saveGame(); const s = snap(); if (s) glide(s); }
+  wait(dt, events); if (events.length) { touched(events); saveGame(); } if (G.phase === 'done') return;
+  if (wasPressed('action')) takePhoto(); else if (wasPressed('print')) putPrint(); else if (wasPressed('prop1') && G.props[0]) tryProp(G.props[0]); else if (wasPressed('prop2') && G.props[1]) tryProp(G.props[1]);
+  else if (wasPressed('done')) { if (canLeave()) leaveNow(); else floatText('Not before the commission is met', 'var(--blood)'); }
+}
+// The soft snap: your feet find the spot where the two line up.
+function glide(s) { const r = G.r, fx = r.me.x, fz = r.me.z; then(0.26, () => { sound(740, 0.06, 'triangle', 1100, 0.07); tween(0.2, t => { if (G.phase !== 'room' || G.r !== r) return; const ev = []; moveTo(fx + (s.x - fx) * ease(t), fz + (s.z - fz) * ease(t), ev); me.x = r.me.x; me.z = r.me.z; touched(ev); }); }); then(0, saveGame); }
+function footstep(moved) { stepped += moved; if (stepped > 0.62) { stepped = 0; noise(0.07, 0.09, 420); if (G.phase === 'room') { const f = TUNE[tune++ % TUNE.length]; sound(f * 2, 0.5, 'sine', f * 2, 0.035); sound(f, 0.35, 'triangle', f, 0.025); } } }   // the music box only plays while you walk
+
+function draw(dt) {
+  const onTitle = state === 'title' || (state === 'help' && _helpFrom === 'title'), damp = THREE.MathUtils.damp; $('ui').classList.toggle('off', onTitle); $('ui').classList.toggle('inert', state !== 'playing'); if (state === 'paused') return; time += dt;
+  if (!dragging && !INPUT.look.y) me.pitch = damp(me.pitch, PITCH, 1.2, dt); me.pitch = THREE.MathUtils.clamp(me.pitch, -0.22, 0.2); placeEye(); if (onTitle && innerWidth > innerHeight) { camera.position.x += (G.phase === 'hall' ? 0 : -1.15) + Math.sin(time * 0.3) * 0.2; } camera.updateMatrixWorld();
+  dimNow = damp(dimNow, dimTo, dimTo < dimNow ? 12 : 4, dt); flashNow = damp(flashNow, 0, 5.5, dt); if (!$('flash').style.background) $('flash').style.opacity = flashNow * 0.95;
+  const d = dimNow; scene.backgroundIntensity = 0.25 + 0.75 * d; shineStock.color.setScalar(0.4 + 0.6 * d); const open = room3d?.userData.open; hemi.intensity = LIGHT.hemi * d; sun.intensity = LIGHT.sun * d * (open ? 1.5 : 1); candles.forEach((l, i) => { l.intensity = LIGHT.candle * d * (0.9 + Math.sin(time * 7 + i * 2) * 0.05 + Math.sin(time * 12.7 + i) * 0.05) * (open ? 0.5 : 1); });
+  // The moon follows you down the hallway, so shadows stay sharp.
+  sun.target.position.set(0, 0, G.phase === 'hall' ? me.z - 4 : 0); sun.position.set(-6, 12, sun.target.position.z + 5);
+  pic = G.phase === 'room' && !busy() && !menu && state === 'playing' ? readPicture() : null; const inPic = new Set(pic?.chain.map(p => p.id)), hid = new Set(pic?.insults.map(p => p.id));
+  for (const [id, v] of views) {
+    const g = G.r?.guests.find(o => o.id === id) ?? (id === 999 ? G.r?.print : null), u = v.g.userData, t = time + v.seed, paperMan = u.kind === 'print'; if (g && !frozen) { v.x = damp(v.x, g.x, 14, dt); v.z = damp(v.z, g.z, 14, dt); v.tall = damp(v.tall, g.s, 7, dt); }
+    const close = Math.max(0, 1 - Math.hypot(v.x - me.x, v.z - me.z) / 3); if (!frozen) { v.hurt = damp(v.hurt, 0, 2, dt); v.down = damp(v.down, g?.sheet ? 1 : 0, 6, dt); } v.pop = damp(v.pop, 0, 7, dt);
+    v.g.position.set(v.x, 0, v.z); v.g.rotation.set(-1.45 * v.down, Math.atan2(me.x - v.x, me.z - v.z), frozen || paperMan ? 0 : Math.sin(t * 1.1) * 0.012 + v.hurt * Math.sin(time * 40) * 0.03, 'YXZ');
+    const breathe = frozen || paperMan ? 0 : Math.sin(t * 1.9) * 0.008; u.lean.scale.set(u.size * (0.5 + v.tall * 0.5) * (1 - breathe + v.pop * 0.06), u.size * v.tall * (1 + breathe + v.pop * 0.05), u.size * 0.25); if (!frozen && !paperMan) u.head.rotation.z = Math.sin(t * 0.7) * 0.07 + close * Math.sin(t * 5) * 0.06;
+    const base = showTotal ? (v.want > 1 ? Math.min(20, v.want / Math.max(0.08, d)) : 1) : pic ? (inPic.has(id) ? 1.5 : 0.85) : 1, red = hid.has(id) || v.hurt > 0.3 ? 0.55 : 1; v.lit = damp(v.lit, base, showTotal ? 18 : 10, dt); u.paper.color.setRGB(v.lit, v.lit * red, v.lit * red); u.photo?.color.setScalar(showTotal ? (v.want > 1 ? 1 : 0.12) : 0.2 + 0.6 * d); u.shine.color.setScalar(showTotal && v.want <= 1 ? 0.7 : 1);
+  }
+  if (G.phase === 'hall') for (const s of hall3d.turn) { s.rotation.y = Math.atan2(me.x - s.position.x, me.z - s.position.z); if (s.userData.spin) s.userData.spin.position.y = 0.97 + Math.sin(time * 2 + s.position.z) * 0.025; if (s.userData.head) { s.userData.head.rotation.z = Math.sin(time * 0.8 + s.position.z) * 0.08; s.userData.paper.color.setScalar(hall3d.near?.thing === s ? 1.6 : 1); } }
+  if (G.phase === 'room' && state === 'playing' && !busy()) { const close = Math.min(9, ...G.r.guests.filter(g => !g.sheet).map(g => Math.hypot(g.x - me.x, g.z - me.z))); beat -= dt; $('dread').style.opacity = Math.max(0, (2.4 - close) / 1.6) * (0.75 + Math.sin(time * 6) * 0.2); if (close < 2.2 && beat <= 0) { beat = 0.35 + close * 0.28; sound(58, 0.14, 'sine', 38, 0.3); } } else $('dread').style.opacity = 0;
+  if (!onTitle) { $('frame').classList.toggle('off', G.phase === 'hall'); paintHud(); paintWords(); paintLens(); paintPlan(); }
+  drawSparks(dt, time);
+}
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = false;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause')) {
+    location.href = '../';                                      // back to all games, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../';   // back to all games, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
