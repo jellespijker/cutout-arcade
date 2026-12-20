@@ -1,0 +1,1757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Trench</title>
+<meta name="description" content="Dive a paper sea and fight what lives there with poker hands">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
+  canvas { display: block; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); }
+  .screen.show { display: grid; }
+  .screen > div { padding: 28px 44px; border-radius: 14px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); max-width: 720px; }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 16px; font-size: 60px; line-height: 1.05; letter-spacing: 3px; color: var(--accent); }
+  .screen h1, #foe h2, #say h2, .choice b, #hand-name, .curio b { font-family: 'Playfair Display', Georgia, 'Noto Serif', 'Liberation Serif', serif; }
+  .screen p { margin: 8px 0; font-size: 17px; line-height: 1.45; }
+  #title.show { background: none; place-items: end center; padding-bottom: 7vh; box-sizing: border-box; }
+  .key { color: var(--accent); }
+  .dim { color: color-mix(in srgb, var(--foreground) 62%, var(--background)); }
+  #help table { margin: 12px auto; border-spacing: 20px 5px; font-size: 16px; text-align: left; }
+
+  /* Everything in the round is sized in em of #ui, which follows the window. */
+  #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; line-height: 1.3; --panel: color-mix(in srgb, var(--background) 86%, transparent); --line: color-mix(in srgb, var(--foreground) 18%, transparent); }
+  #ui.off { display: none; }
+  #ui.inert * { pointer-events: none !important; }
+  .panel { background: var(--panel); border: .07em solid var(--line); border-radius: .7em; }
+  #side { position: absolute; left: 1em; top: 1em; width: 14em; padding: .9em; box-sizing: border-box; }
+  #side .row { display: flex; justify-content: space-between; align-items: baseline; }
+  #side .big { font-size: 1.5em; font-weight: 700; }
+  #path { display: flex; gap: .25em; margin: .5em 0 .8em; }
+  #path i { flex: 1; height: .45em; border-radius: .2em; background: var(--line); }
+  #path i.boss { height: .8em; margin-top: -.18em; }
+  #path i.done { background: color-mix(in srgb, var(--accent) 55%, var(--background)); }
+  #path i.now { background: var(--accent); }
+  #hand-name { text-align: center; font-weight: 700; font-size: 1.1em; min-height: 1.4em; margin-top: .7em; white-space: nowrap; }
+  #hand-note { text-align: center; font-size: .85em; min-height: 1.3em; }
+  #calc { display: flex; align-items: center; gap: .35em; margin: .4em 0 .9em; }
+  #calc b { flex: 1; text-align: center; font-size: 1.6em; padding: .25em 0; border-radius: .3em; color: var(--ink-on); }
+  #calc b.tight { font-size: 1.2em; padding: .52em 0; }
+  #chips { background: var(--chips); } #mult { background: var(--mult); }
+  .bar { position: relative; height: 1.35em; border-radius: .4em; overflow: hidden; background: color-mix(in srgb, var(--foreground) 16%, var(--background)); }
+  .bar i { position: absolute; inset: 0; transform-origin: left; background: var(--fill); transition: transform .25s; }
+  .bar i.ghost { background: color-mix(in srgb, var(--foreground) 70%, transparent); transition: transform .6s .25s; }
+  .bar span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: .92em; color: var(--ink-on); text-shadow: 0 0 .3em var(--bar-halo), 0 0 .15em var(--bar-halo); }
+  #stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .4em; margin-top: .7em; text-align: center; }
+  #stats b { display: block; font-size: 1.4em; }
+  #stats small { font-size: .8em; }
+  #foe { position: absolute; left: 50%; top: 1em; width: 27em; transform: translateX(-50%); text-align: center; padding: .6em 1em .7em; box-sizing: border-box; }
+  #foe h2 { margin: 0; font-size: 1.25em; }
+  #foe p { margin: .15em 0 .45em; font-size: .9em; }
+  #foe .tags { display: flex; gap: .5em; justify-content: center; margin-top: .5em; min-height: 1.7em; flex-wrap: wrap; }
+  .tag { display: inline-flex; gap: .4em; align-items: center; padding: .1em .7em; border-radius: .4em; border: .07em solid var(--line); font-size: .95em; }
+  .tag svg { width: 1em; height: 1em; }
+  .tag.threat { background: var(--mult); color: var(--ink-on); border-color: transparent; font-weight: 700; }
+  #shelf { position: absolute; right: 1em; top: 1em; width: 14.5em; display: grid; gap: .45em; }
+  .curio { position: relative; display: grid; grid-template-columns: 2.9em 1fr; gap: .5em; align-items: center; padding: .35em .5em; min-height: 3.9em; box-sizing: border-box; }
+  .curio svg { width: 2.9em; height: 2.9em; }
+  .curio b { display: block; font-size: .95em; }
+  .curio span { font-size: .78em; line-height: 1.25; display: block; }
+  .curio.empty { border-style: dashed; background: color-mix(in srgb, var(--background) 45%, transparent); justify-items: center; grid-template-columns: 1fr; min-height: 2.2em; }
+  .curio.bump { animation: bump .32s; }
+  .curio.on, .choice.on { border-color: var(--accent); box-shadow: 0 0 0 .14em var(--accent); }
+  .curio.swap { pointer-events: auto; cursor: pointer; }
+  @keyframes bump { 35% { transform: scale(1.12) rotate(-3deg); } 70% { transform: scale(.97) rotate(2deg); } }
+  #cards { position: absolute; inset: 0; isolation: isolate; }
+  .card { position: absolute; left: 0; top: 0; width: 6.1em; height: 8.6em; margin: -4.3em 0 0 -3.05em; pointer-events: auto; cursor: pointer; will-change: transform; }
+  .card svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .25em .3em rgb(0 0 0 / .35)); }
+  .card .edge { stroke: var(--card-edge); stroke-width: 1.5; }
+  .card.cur .edge { stroke: var(--accent); stroke-width: 5; }
+  .card.sel .edge { stroke: var(--orange); stroke-width: 5; }
+  .card.cur.sel .edge { stroke: var(--accent); stroke-width: 7; }
+  .card.blight svg { filter: grayscale(.85) brightness(.55); }
+  .card.idle { opacity: .5; }
+  #buttons { position: absolute; left: 50%; bottom: .9em; transform: translateX(-50%); display: flex; gap: .7em; white-space: nowrap; }
+  #buttons button { pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; padding: .45em 1.1em; border-radius: .5em; border: .07em solid var(--line); background: var(--panel); color: var(--foreground); }
+  #buttons button:hover { border-color: var(--accent); }
+  #buttons #play { background: var(--chips); color: var(--ink-on); border-color: transparent; }
+  #buttons #toss { background: var(--mult); color: var(--ink-on); border-color: transparent; }
+  #buttons button[disabled] { opacity: .4; }
+  #say { position: absolute; left: 50%; top: 1.2em; transform: translateX(-50%); text-align: center; padding: .6em 1.6em; white-space: nowrap; }
+  #say h2 { margin: 0; font-size: 1.6em; color: var(--accent); }
+  #say p { margin: .2em 0 0; }
+  #choices { position: absolute; left: 50%; bottom: 1.6em; transform: translateX(-50%); display: flex; gap: 1em; }
+  .choice { width: 13.6em; padding: .9em .8em; box-sizing: border-box; text-align: center; pointer-events: auto; cursor: pointer; transition: transform .15s; }
+  .choice.on { transform: translateY(-.6em); }
+  .choice svg { width: 4.6em; height: 4.6em; }
+  .choice b { display: block; font-size: 1.15em; margin: .2em 0; }
+  .choice span { font-size: .92em; }
+  .float { position: absolute; left: 0; top: 0; font-weight: 800; white-space: nowrap; text-shadow: 0 0 .25em var(--background), 0 0 .12em var(--background), 0 .05em .1em var(--background); animation: rise var(--t, 1s) ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; translate: 0 .4em; scale: .5; } 15% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -1.3em; } }
+  #fade { position: absolute; inset: 0; background: var(--background); opacity: 0; }
+  #book { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 66em; padding: 1.2em 1.6em; z-index: 5; box-sizing: border-box; background: var(--background); display: none; grid-template-columns: 1.15fr 1fr; gap: 0 2.4em; }
+  #book.show { display: grid; }
+  #book h2 { margin: 0 0 .5em; color: var(--accent); font-size: 1.2em; }
+  #book table { width: 100%; border-collapse: collapse; }
+  #book td { padding: .16em .2em; white-space: nowrap; }
+  #book .deck td { text-align: center; }
+  #book .none { opacity: .25; }
+  #book svg { width: 1.2em; height: 1.2em; vertical-align: -.2em; }
+  #buttons i { font-style: normal; opacity: .75; } [data-device=touch] #buttons i { display: none; }
+  .on-touch, .on-xbox, .on-ps { display: none; } [data-device=touch] .on-keys, [data-device=xbox] .on-keys, [data-device=ps] .on-keys { display: none; }
+  [data-device=touch] .on-touch, [data-device=xbox] .on-xbox, [data-device=ps] .on-ps { display: block; }
+  #tip { position: absolute; right: 1em; top: 5.6em; width: 17em; padding: .7em .9em; display: none; z-index: 6; } #tip.show { display: block; } #tip b { display: block; }
+  .curio:not(.empty) { pointer-events: auto; }
+  /* A phone on its side: hand low and left of centre, actions in a column at the right, curios as a row of pictures. */
+  .compact #side { width: 13.4em; left: .6em; top: .6em; padding: .6em .8em; } .compact #side .row:nth-of-type(3), .compact #side .row:nth-of-type(4) { display: none; } .compact #hand-name { margin-top: 0; } .compact #path { margin: .3em 0 .4em; } .compact #calc { margin: .2em 0 .4em; } .compact #calc b { font-size: 1.3em; }
+  .compact #stats { margin-top: .3em; } .compact #stats b { font-size: 1.15em; } .compact #stats small { font-size: .88em; }
+  .compact #foe { width: 22.5em; top: .5em; left: 25.8em; padding: .35em .8em .5em; } .compact #foe p { font-size: .88em; margin: 0 0 .3em; } .compact #foe .tags { margin-top: .3em; }
+  .compact #shelf:not(.swapping) { right: 4.9em; top: .6em; width: auto; grid-auto-flow: column; gap: .3em; } .compact #shelf:not(.swapping) .curio { grid-template-columns: 1fr; width: 3.5em; min-height: 3.5em; padding: .3em; } .compact #shelf:not(.swapping) .curio > div { display: none; } .compact #shelf:not(.swapping) .curio.empty { font-size: 0; width: 45px; min-height: 45px; }
+  .compact #shelf.swapping { right: auto; left: 50%; top: 5.6em; transform: translateX(-50%); width: 26em; } .compact #shelf.swapping .curio b, .compact #shelf.swapping .curio span { font-size: .9em; }
+  .compact #buttons { left: auto; right: .8em; bottom: .8em; transform: none; display: grid; grid-template-columns: 1fr 1fr; width: 12em; gap: .6em; } .compact #buttons button { padding: 0; min-height: 3.6em; } .compact #buttons #play, .compact #buttons #toss { grid-column: 1 / 3; } .compact #buttons #play { min-height: 4.4em; }
+  .compact #stats small { white-space: nowrap; } .compact #say { left: 14.8em; width: 28.6em; box-sizing: border-box; transform: none; white-space: normal; } .compact #buttons #sort, .compact #buttons [data-btn=book] { white-space: normal; line-height: 1.1; }
+  .compact #choices { bottom: 1em; } .compact .choice { width: 12.6em; padding: .6em; } .compact .choice svg { width: 3.8em; height: 3.8em; } .compact #say { top: .6em; padding: .4em 1.2em; } .compact #say h2 { font-size: 1.3em; }
+  .compact #book { font-size: .86em; width: 70em; padding: .6em 1em; line-height: 1.12; } .compact #book h2 { margin: 0 0 .2em; } .compact #book td { padding: .02em .2em; } .compact #book p { margin: .4em 0; }
+  @media (max-height: 500px) { .screen > div { padding: 12px 30px; max-width: 94vw; max-height: 94vh; overflow: auto; pointer-events: auto; touch-action: pan-y; } .screen h1 { font-size: 36px; margin-bottom: 6px; } .screen p { font-size: 15px; margin: 5px 0; } #help table { font-size: 13px; border-spacing: 14px 2px; margin: 4px auto; } #title.show { padding-bottom: 3vh; } }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="Paper Trench"><meta property="og:description" content="Walk to the bottom of a paper sea. Poker hands are your harpoon.">
+<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>
+</head>
+<body>
+<div id="ui" class="off">
+  <div id="cards"></div>
+  <div id="side" class="panel">
+    <div class="row"><span class="dim">FATHOM</span><span><b class="big" id="depth">1</b><span class="dim"> of 12</span></span></div>
+    <div id="path"></div>
+    <div class="row"><span class="dim">DAMAGE</span><b id="score">0</b></div>
+    <div class="row"><span class="dim">BEST</span><span id="best">—</span></div>
+    <div id="hand-name"></div><div id="hand-note" class="dim"></div>
+    <div id="calc"><b id="chips">0</b>×<b id="mult">0</b></div>
+    <div class="row"><span class="dim">HULL</span></div><div class="bar" id="hp"><i class="ghost"></i><i></i><span></span></div>
+    <div id="stats"><div><b id="block">0</b><small class="dim">block</small></div><div><b id="tosses">3</b><small class="dim">tosses</small></div><div><b id="pile">52</b><small class="dim">in pile</small></div></div>
+  </div>
+  <div id="foe" class="panel"><h2></h2><p class="dim"></p><div class="bar" id="foe-hp"><i class="ghost"></i><i></i><span></span></div><div class="tags"></div></div>
+  <div id="say" class="panel"><h2></h2><p></p></div>
+  <div id="shelf"></div>
+  <div id="tip" class="panel"></div>
+  <div id="choices"></div>
+  <div id="buttons"><button id="play" data-btn="play">Play<i> · <span data-key="Space">Space</span></i></button><button id="toss" data-btn="toss">Toss<i> · <span data-key="x">X</span></i></button><button data-btn="sort" id="sort">Sort<i> · <span data-key="c">C</span></i></button><button data-btn="book">Book<i> · <span data-key="v">V</span></i></button></div>
+  <div id="floats"></div>
+  <div id="book" class="panel"></div>
+  <div id="fade"></div>
+</div>
+
+<div id="title" class="screen show"><div>
+  <h1>PAPER TRENCH</h1>
+  <p>Walk twelve fathoms down a paper sea. Poker hands are your weapon:<br>damage is chips × mult, and salvaged curios bend the sums.</p>
+  <p class="on-keys"><span class="key">← →</span> move · <span class="key">↑ ↓</span> pick a card · <span class="key">Space</span> play · <span class="key">X</span> toss · or use the mouse</p>
+  <p class="on-touch">Tap cards to pick them, then <span class="key">Play</span> or <span class="key">Toss</span></p>
+  <p class="on-xbox">Stick moves · <span class="key">A</span> pick a card · <span class="key">X</span> play · <span class="key">Y</span> toss</p>
+  <p class="on-ps">Stick moves · <span class="key">Cross</span> pick a card · <span class="key">Square</span> play · <span class="key">Triangle</span> toss</p>
+  <p id="begin"></p>
+  <p class="dim"><span data-key="?">?</span> for all controls</p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <p>Press <span class="key">Esc</span> to resume</p>
+  <p class="leave">Press <span class="key">Q</span> to go back to all games</p>
+  <p class="dim">Your dive is saved as you go.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p>Press <span class="key">Space</span> to dive again</p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1>CONTROLS</h1>
+  <table>
+    <tr><td class="key">← → / A D</td><td>Move along cards and choices</td></tr>
+    <tr><td class="key">↑ ↓ / W S</td><td>Pick up or put down a card</td></tr>
+    <tr><td class="key">1 – 9</td><td>Pick a card or choice directly</td></tr>
+    <tr><td class="key">Space / Enter</td><td>Play the hand, choose (hold to hurry)</td></tr>
+    <tr><td class="key">X / Backspace</td><td>Toss picked cards for new ones, or skip</td></tr>
+    <tr><td class="key">C</td><td>Sort by rank or suit</td></tr>
+    <tr><td class="key">V</td><td>Book: poker hands, suits and your deck</td></tr>
+    <tr><td class="key">Controller</td><td>Stick or d-pad move, A / Cross picks, X / Square plays, Y / Triangle tosses, LB / L1 sorts, RB / R1 opens the book, B / Circle skips</td></tr>
+    <tr><td class="key">Touch</td><td>Tap cards and buttons; tap a curio to read it</td></tr>
+    <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
+    <tr><td class="key">M</td><td>Sound on or off</td></tr>
+  </table>
+  <p class="dim">After every hand the creature acts. Its next move is always shown under its name.</p>
+  <p class="dim">Press any key to close</p>
+</div></div>
+
+<!-- CONTROLS START -->
+<script>
+// CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
+// into the keys the game already knows. The game says what they mean right now with
+//   window.CONTROLS = () => ({ walk: true, pad: { x: 'r', y: 'Tab' }, touch: [['Space', 'Push'], ['r', 'Wait']] })
+// pad names: a b x y lb rb lt rt back l3 r3 up down left right. a is Space, b is nothing, the d-pad the arrows unless told otherwise.
+// INPUT.move and INPUT.look are the sticks, -1..1 with y down. With walk false the left stick steps like the d-pad.
+// Any element with data-key="Space" shows the name of that button on the device in hand, and can be tapped.
+(() => {
+  const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
+  const LABELS = {
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Menu' },
+    ps: { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options' },
+  };
+  for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
+  const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const shown = id => document.getElementById(id)?.classList.contains('show');
+  const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
+  const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
+  const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
+  const down = new Map();                                    // what is held: by which button, which key
+  const press = (id, key) => { if (!key || down.has(id)) return; down.set(id, key); fire('keydown', key); };
+  const release = id => { const key = down.get(id); if (key === undefined) return; down.delete(id); if (![...down.values()].includes(key)) fire('keyup', key); };
+  const tap = key => { press('tap', key); setTimeout(release, 90, 'tap'); };
+  function device(name) { if (INPUT.device === name) return; INPUT.device = name; document.documentElement.dataset.device = name; relabel(); }
+  function rumble(strength = 0.5, ms = 120) { if (INPUT.device === 'touch') navigator.vibrate?.(Math.min(ms, 60)); else if (pad && INPUT.device !== 'keys') pad.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); }
+
+  // Names on screen follow the device in hand.
+  const original = new WeakMap();
+  function nameOf(key, keys, pressed) {
+    if (INPUT.device === 'keys') return keys;
+    const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    return LABELS[INPUT.device][button] ?? keys;
+  }
+  function relabel() { for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+
+  // Gamepad.
+  let pad = null, stepAt = 0, stepWay = '';
+  const kind = p => /054c|dualsense|dualshock|playstation|sony/i.test(p.id) ? 'ps' : 'xbox';
+  const stick = (p, i) => { const x = p.axes[i] ?? 0, y = p.axes[i + 1] ?? 0, l = Math.hypot(x, y); if (l < 0.18) return { x: 0, y: 0 }; const k = Math.min(1, (l - 0.18) / 0.77) / l; return { x: x * k, y: y * k }; };
+  let touchMove = { x: 0, y: 0 };
+  function poll(now) {
+    requestAnimationFrame(poll);
+    const all = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected && p.buttons.length >= 10);
+    const busy = all.find(p => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)); if (busy) pad = busy;
+    pad = pad && all.find(p => p.index === pad.index) || all[0] || null;
+    let move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+    if (pad && document.hasFocus()) {
+      move = stick(pad, 0); look = stick(pad, 2);
+      if (busy) device(kind(pad));
+      const map = padMap();
+      NAMES.forEach((name, i) => { const b = pad.buttons[i]; if (b && (b.pressed || b.value > 0.5)) press('pad' + name, map[name] ?? null); else release('pad' + name); });
+    } else for (const name of NAMES) release('pad' + name);
+    const walking = screen() === 'playing' && wants().walk;
+    if (!walking) {                                           // the stick steps through choices
+      const big = Math.max(Math.abs(move.x), Math.abs(move.y)) > 0.55, way = !big ? '' : Math.abs(move.x) > Math.abs(move.y) ? (move.x > 0 ? 'right' : 'left') : move.y > 0 ? 'down' : 'up';
+      if (way !== stepWay || (way && now > stepAt)) { release('step'); if (way) { press('step', padMap()[way]); stepAt = now + (way === stepWay ? 170 : 380); } stepWay = way; }
+      move = { x: 0, y: 0 };
+    } else if (stepWay) { release('step'); stepWay = ''; }
+    INPUT.move = walking && (touchMove.x || touchMove.y) ? touchMove : move; INPUT.look = look;
+    paint(walking);
+  }
+
+  // Touch: a stick on the left, the actions of the moment on the right, pause at the top.
+  const style = document.createElement('style');
+  style.textContent = `html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  [data-key]{cursor:pointer;pointer-events:auto}
+  [data-device=touch] #hud{padding-right:70px}
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;font:600 15px/1.1 system-ui,sans-serif;color:var(--foreground,#ddd)} [data-device=touch] #touch{display:block}
+  #touch>*{position:absolute;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 62%,transparent);touch-action:none}
+  #touch-stick{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;pointer-events:auto}
+  #touch-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:color-mix(in srgb,var(--foreground,#ddd) 70%,transparent)}
+  #touch-pause{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;pointer-events:auto;display:grid;place-items:center} #touch-pause i{width:16px;height:18px;border:solid currentColor;border-width:0 5px}
+  #touch-acts{border:0!important;background:none!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap;gap:10px;justify-content:flex-start;align-items:flex-end;max-width:50vw}
+  #touch-acts b{pointer-events:auto;min-width:64px;min-height:56px;padding:0 14px;border-radius:28px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 72%,transparent);touch-action:none} #touch-acts b:first-child{min-height:68px;min-width:84px;border-color:var(--accent,#e90);border-radius:34px} #touch-acts b.on{background:var(--accent,#e90);color:var(--background,#111)}
+  #touch-turn{display:none;inset:0;border:0!important;background:var(--background,#111)!important;place-items:center;text-align:center;font-size:20px;padding:30px;pointer-events:auto} @media (orientation:portrait) and (max-width:700px){#touch-turn{display:grid!important}}`;
+  const layer = document.createElement('div'); layer.id = 'touch';
+  layer.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-acts"></div><div id="touch-pause" aria-label="Pause"><i></i></div><div id="touch-turn">Please turn your phone sideways</div>';
+  const $$ = id => layer.querySelector('#' + id), stickEl = $$('touch-stick'), knob = $$('touch-knob'), acts = $$('touch-acts');
+  let finger = null, drawn = '';
+  const aim = e => { const r = stickEl.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.max(1, Math.hypot(x, y)); touchMove = Math.hypot(x, y) < 0.15 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; knob.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
+  const letGo = () => { finger = null; touchMove = { x: 0, y: 0 }; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerdown', e => { finger = e.pointerId; stickEl.setPointerCapture(finger); aim(e); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === finger) aim(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(type, e => { if (e.pointerId === finger) letGo(); });
+  acts.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { b.classList.add('on'); press('touch' + e.pointerId, b.dataset.act); } });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { release('touch' + e.pointerId); acts.querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, true);
+  $$('touch-pause').addEventListener('pointerdown', () => tap('Escape'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'contextmenu']) layer.addEventListener(type, e => { e.stopPropagation(); if (e.cancelable && type !== 'pointerdown') e.preventDefault(); });   // a finger on a button is not one on the world
+  function paint(walking) {
+    const playing = screen() === 'playing'; stickEl.hidden = !walking; stickEl.style.display = walking ? '' : 'none'; $$('touch-pause').style.display = playing ? '' : 'none';
+    if (!walking && finger !== null) letGo();
+    const list = playing && INPUT.device === 'touch' ? wants().touch ?? [] : [], key = JSON.stringify(list);
+    if (key !== drawn) { drawn = key; acts.replaceChildren(...list.map(([k, label]) => { const b = document.createElement('b'); b.dataset.act = k; b.textContent = label; return b; })); }
+    relabel();
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') device('touch');
+    const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
+  }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
+  const ready = () => {
+    let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
+    document.head.append(style); document.body.append(layer); document.documentElement.dataset.device = INPUT.device;
+    for (const [id, keys] of [['title', { space: 'Space', '?': '?' }], ['paused', { esc: 'Escape', q: 'q' }], ['over', { space: 'Space' }]]) for (const el of document.querySelectorAll(`#${id} .key`)) { const k = keys[el.textContent.trim().toLowerCase()]; if (k && !el.dataset.key) el.dataset.key = k; }
+    requestAnimationFrame(poll);
+  };
+  if (document.body) ready(); else addEventListener('DOMContentLoaded', ready);
+})();
+</script>
+<!-- CONTROLS END -->
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'paper-trench';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = true;                  // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+if (!FIXED_SEED) try { for (const k of ['best', 'state', 'muted']) { const was = `omarchy-game:full-fathom:${k}`, is = `omarchy-game:${NAME}:${k}`, v = localStorage.getItem(was); if (v !== null) { if (localStorage.getItem(is) === null) localStorage.setItem(is, v); localStorage.removeItem(was); } } } catch {}   // saves from before the game was renamed
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, INPUT.lite ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const DIGITS = Array.from({ length: 9 }, (_, i) => `Digit${i + 1}`);
+const ACTIONS = {
+  left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
+  toss: ['x', 'Backspace'], sort: ['c'], book: ['v'], fresh: ['n'], flip: ['f'],
+  ...Object.fromEntries(DIGITS.map((code, i) => [`n${i + 1}`, [code]])),
+};
+const keyBinding = event => {
+  const key = event.key.toLowerCase();
+  return /^[a-z/?]$/.test(key) ? key : event.code;
+};
+const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
+const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
+addEventListener('keydown', event => {
+  const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
+  if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(key); _stepPressed.add(key); }
+  _held.set(event.code, key);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME
+// =============================================================================
+// ---- RULES: no drawing here. G is the whole run, plain data, so it can be saved as it is.
+const DEPTHS = 12, SLOTS = 5, START_HP = 60;
+const SUITS = [
+  { name: 'Coral', color: 'red', does: '+5 chips' },
+  { name: 'Kelp', color: 'green', does: '+2 block' },
+  { name: 'Pearl', color: 'blue', does: 'mends 1 hull' },
+  { name: 'Star', color: 'yellow', does: '+1 venom' },
+];
+const HANDS = {
+  high:     { name: 'High Card',       chips: 5,   mult: 1,  dc: 12, dm: 1, how: 'nothing matching' },
+  pair:     { name: 'Pair',            chips: 10,  mult: 2,  dc: 15, dm: 1, how: 'two of a rank' },
+  two:      { name: 'Two Pair',        chips: 20,  mult: 2,  dc: 20, dm: 1, how: 'two pairs' },
+  three:    { name: 'Three of a Kind', chips: 30,  mult: 3,  dc: 20, dm: 2, how: 'three of a rank' },
+  straight: { name: 'Straight',        chips: 30,  mult: 4,  dc: 30, dm: 2, how: 'five in a row' },
+  flush:    { name: 'Flush',           chips: 35,  mult: 4,  dc: 15, dm: 2, how: 'five of a suit' },
+  house:    { name: 'Full House',      chips: 40,  mult: 4,  dc: 25, dm: 2, how: 'three and a pair' },
+  four:     { name: 'Four of a Kind',  chips: 60,  mult: 7,  dc: 30, dm: 3, how: 'four of a rank' },
+  sflush:   { name: 'Straight Flush',  chips: 100, mult: 8,  dc: 40, dm: 4, how: 'in a row, one suit' },
+  five:     { name: 'Five of a Kind', chips: 120, mult: 12, dc: 35, dm: 3, how: 'five of a rank' },
+};
+const rankName = r => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' })[r] ?? String(r);
+const chipsOf = r => r === 14 ? 11 : Math.min(r, 10);
+const round2 = n => Math.round(n * 100) / 100;
+
+// Curios. card() runs for each scoring card, hand() once, times() last: all the plusses come before all the times.
+const suitCurio = (name, s, shape) => ({ name, shape, color: SUITS[s].color, text: () => `Each scoring ${SUITS[s].name} gives +4 mult`, card: (c, x) => c.s === s && x.add(0, 4) });
+const CURIOS = {
+  button:   { name: 'Brass Button', shape: 'coin', color: 'yellow', text: () => '+6 mult', hand: x => x.add(0, 6) },
+  cannon:   { name: 'Cannonball', shape: 'ball', color: 'muted', text: () => '+50 chips', hand: x => x.add(50, 0) },
+  comb:     suitCurio('Coral Comb', 0, 'shell'),
+  charm:    suitCurio('Kelp Charm', 1, 'leaf'),
+  tear:     suitCurio('Siren\'s Tear', 2, 'pearl'),
+  starfish: suitCurio('Lucky Starfish', 3, 'star'),
+  hooks:    { name: 'Twin Hooks', shape: 'hook', color: 'orange', text: () => '+10 mult if the hand holds a pair', hand: x => x.has.pair && x.add(0, 10) },
+  trident:  { name: 'Trident', shape: 'trident', color: 'magenta', text: () => '×2 mult if the hand holds three of a kind', times: x => x.has.three && 2 },
+  flag:     { name: 'Signal Flag', shape: 'flag', color: 'red', text: () => '×2 mult if the hand holds a flush', times: x => x.has.flush && 2 },
+  anchor:   { name: 'Anchor Chain', shape: 'anchor', color: 'blue', text: () => '×2.5 mult if the hand holds a straight', times: x => x.has.straight && 2.5 },
+  harpoon:  { name: 'Harpoon', shape: 'trident', color: 'cyan', text: () => '+16 mult when you play 3 cards or fewer', hand: x => x.cards.length <= 3 && x.add(0, 16) },
+  ballast:  { name: 'Ballast', shape: 'ball', color: 'orange', text: () => '+30 chips for each toss you have left', hand: x => x.f.tosses && x.add(30 * x.f.tosses, 0) },
+  bell:     { name: 'Echo Bell', shape: 'bell', color: 'yellow', text: () => 'The first scoring card scores three times' },
+  captain:  { name: "Captain's Skull", shape: 'skull', color: 'foreground', text: () => 'Each scoring J, Q or K gives +20 chips and +3 mult', card: (c, x) => c.r > 10 && c.r < 14 && x.add(20, 3) },
+  keel:     { name: 'Even Keel', shape: 'wheel', color: 'orange', text: () => 'Each scoring even card gives +3 mult', card: (c, x) => c.r <= 10 && c.r % 2 === 0 && x.add(0, 3) },
+  gauge:    { name: 'Cracked Gauge', shape: 'compass', color: 'red', text: () => '+1 mult for every 3 hull you are missing', hand: x => x.run.hp < x.run.max - 2 && x.add(0, Math.floor((x.run.max - x.run.hp) / 3)) },
+  compass:  { name: 'Restless Compass', shape: 'compass', color: 'cyan', text: () => '×1.75 mult if this hand differs from your last one', times: x => x.f.last && x.f.last !== x.type && 1.75 },
+  sail:     { name: 'Patchwork Sail', shape: 'flag', color: 'green', text: () => '×2 mult if three suits or more score', times: x => new Set(x.scoring.map(c => c.s)).size >= 3 && 2 },
+  black:    { name: 'Black Pearl', shape: 'pearl', color: 'muted', text: () => '×2 mult, but every hand costs you 2 hull', times: () => 2 },
+  lantern:  { name: 'Ghost Lantern', shape: 'lantern', color: 'cyan', text: n => `×${round2(1 + n * 0.2)} mult. Grows ×0.2 with every fight won`, times: x => x.n && round2(1 + x.n * 0.2) },
+  bottle:   { name: 'Message in a Bottle', shape: 'bottle', color: 'green', text: n => `+${n} mult. Grows +1 with every toss`, hand: x => x.n && x.add(0, x.n) },
+  urchin:   { name: 'Urchin Spines', shape: 'urchin', color: 'magenta', text: () => 'Every hand adds 3 venom' },
+  plate:    { name: 'Iron Plate', shape: 'shield', color: 'blue', text: () => 'Every hand adds 5 block' },
+  tar:      { name: 'Tar Bottle', shape: 'bottle', color: 'orange', text: () => 'Mend 8 hull after every fight' },
+  dead:     { name: "Dead Man's Hand", shape: 'skull', color: 'green', text: () => 'Hold one more card' },
+};
+
+// What lives down there. plan is what it does, turn by turn; n is a share of the depth's attack.
+const FOES = {
+  puffer:   { name: 'Grumblepuff', hp: 1, trait: 'No tricks. It just hits.', plan: [['hit', 1], ['hit', 1.25]] },
+  hermit:   { name: 'Old Hermit', hp: 0.95, trait: 'Pairs and high cards do half damage.', plan: [['hit', 0.9], ['hit', 1.1]] },
+  shoal:    { name: 'Pilfer Shoal', hp: 0.85, trait: 'Carries off two of your cards each turn.', plan: [['hit', 0.8]], steal: 2 },
+  angler:   { name: 'Lantern Jaw', hp: 1.05, trait: 'Winds up, then bites very hard.', plan: [['wait'], ['hit', 2.3]] },
+  jelly:    { name: 'Ink Jelly', hp: 0.95, trait: 'Inks a suit: its cards score nothing.', plan: [['hit', 1]], blight: 2 },
+  watcher:  { name: 'The Watcher', hp: 1, trait: 'The same hand twice in a row does half.', plan: [['hit', 0.9], ['hit', 1.2]] },
+  eel:      { name: 'Hungry Moray', hp: 0.95, trait: 'Heals when it hurts you. Block stops that.', plan: [['hit', 1]], drain: 0.08 },
+  crab:     { name: 'Ironclaw', hp: 0.85, trait: 'Grows a shell that soaks up damage.', plan: [['shell', 0.18], ['hit', 1.4]] },
+  king:     { name: 'The Drowned King', boss: true, hp: 1, trait: 'Inks a different suit every turn.', plan: [['hit', 1], ['hit', 1.1], ['wait'], ['hit', 2]], blight: 1 },
+  kraken:   { name: 'The Kraken', boss: true, hp: 1, trait: 'You hold one card fewer. It mends itself.', plan: [['hit', 1.1], ['mend', 0.07], ['hit', 1.4]], smaller: 1 },
+  deep:     { name: 'The Deep', boss: true, hp: 1, trait: 'Inks suits, and halves a repeated hand.', plan: [['hit', 1], ['shell', 0.1], ['hit', 1.2], ['wait'], ['hit', 2.1]], blight: 2 },
+};
+const FOE_HP = [280, 500, 800, 1350, 1800, 2600, 3500, 5200, 7000, 9500, 12500, 19000];
+const BOSS_AT = { 4: 'king', 8: 'kraken', 12: 'deep' };
+const foeHp = (kind, depth) => Math.round(FOE_HP[depth - 1] * FOES[kind].hp / 5) * 5;
+const attackAt = depth => 5 + depth * 0.75;
+
+const ROOMS = {
+  wreck:  { name: 'Wreck', color: 'magenta', text: 'Salvage one of three curios' },
+  charts: { name: 'Chart room', color: 'orange', text: 'Study: make one poker hand stronger for good' },
+  air:    { name: 'Air bell', color: 'cyan', text: 'Mend the hull, toughen it, or gain a toss' },
+  pool:   { name: 'Tide pool', color: 'green', text: 'Cull, dye or raise the cards in your deck' },
+};
+
+let G = null;
+const shuffle = list => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
+const sample = (list, n) => shuffle([...list]).slice(0, n);
+const cardOf = id => G.run.deck.find(c => c.id === id);
+const holds = id => G.run.curios.some(m => m.id === id);
+const levelOf = type => G.run.levels[type] ?? 1;
+const handBase = type => ({ chips: HANDS[type].chips + HANDS[type].dc * (levelOf(type) - 1), mult: HANDS[type].mult + HANDS[type].dm * (levelOf(type) - 1) });
+
+function newGame() {
+  const deck = [];
+  for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) deck.push({ id: deck.length, r, s, g: 0 });
+  G = { v: 1, phase: 'room', run: { hp: START_HP, max: START_HP, depth: 1, forks: 0, tosses: 3, hand: 8, levels: {}, deck, nextId: 52, curios: [], score: 0, top: 0, met: [] }, room: null, fight: null };
+  enterRoom('wreck');
+}
+
+function rollDoors() {
+  const { run } = G;
+  const kinds = sample(Object.keys(ROOMS), 3);
+  if (run.curios.length < 3 && !kinds.includes('wreck')) kinds[Math.floor(random() * 3)] = 'wreck';
+  G.phase = 'fork';
+  G.doors = kinds;
+  G.room = null;
+}
+
+function enterRoom(kind) {
+  const { run } = G;
+  let offers;
+  if (kind === 'wreck') offers = sample(Object.keys(CURIOS).filter(id => !holds(id)), 3).map(id => ({ a: 'curio', id }));
+  if (kind === 'charts') {
+    // Always something you have been playing, if there is such a thing.
+    const pool = ['pair', 'two', 'three', 'straight', 'flush', 'house', 'four', 'high'];
+    const known = pool.filter(h => run.played?.[h]).sort((a, b) => run.played[b] - run.played[a])[0];
+    const picks = known ? [known, ...sample(pool.filter(h => h !== known), 2)] : sample(pool, 3);
+    offers = shuffle(picks).map(h => ({ a: 'cook', h }));
+  }
+  if (kind === 'air') offers = [{ a: 'heal' }, { a: 'max' }, run.tosses < 5 ? { a: 'toss' } : { a: 'block' }];
+  if (kind === 'pool') offers = sample([{ a: 'weed' }, { a: 'graft', s: Math.floor(random() * 4) }, { a: 'grow' }, { a: 'twin' }, { a: 'glow' }], 3);
+  G.phase = 'room';
+  G.room = { kind, offers };
+}
+
+function describe(o) {
+  if (o.a === 'curio') return { title: CURIOS[o.id].name, text: CURIOS[o.id].text(0) };
+  if (o.a === 'cook') { const l = levelOf(o.h), b = handBase(o.h), h = HANDS[o.h]; return { title: h.name, text: `Level ${l} → ${l + 1}: ${b.chips}×${b.mult} becomes ${b.chips + h.dc}×${b.mult + h.dm}` }; }
+  return {
+    heal:  () => ({ title: 'Patch the hull', text: `Mend ${healSize()} hull` }),
+    max:   () => ({ title: 'Rivet on plates', text: '+10 maximum hull, and mend 10' }),
+    toss:  () => ({ title: 'Deeper pockets', text: 'One more toss in every fight' }),
+    block: () => ({ title: 'Double hull', text: '+16 maximum hull' }),
+    weed:  () => ({ title: 'Cull', text: 'Throw out your five lowest cards' }),
+    graft: () => ({ title: 'Dye', text: `Six cards of other suits become ${SUITS[o.s].name}` }),
+    grow:  () => ({ title: 'High tide', text: 'Your ten lowest cards go up two ranks' }),
+    twin:  () => ({ title: 'Reflections', text: 'Copy your three highest cards' }),
+    glow:  () => ({ title: 'Gild', text: 'Five cards turn gold: +4 mult when they score' }),
+  }[o.a]();
+}
+const healSize = () => Math.round(G.run.max * 0.5);
+
+// Returns false when the shelf is full and a curio has to make room first.
+function takeOffer(o, replace = -1) {
+  const { run } = G;
+  const low = n => [...run.deck].sort((a, b) => a.r - b.r || a.id - b.id).slice(0, n);
+  if (o.a === 'curio') {
+    if (run.curios.length >= SLOTS && replace < 0) { G.phase = 'swap'; G.incoming = o; return false; }
+    if (replace >= 0) run.curios[replace] = { id: o.id, n: 0 }; else run.curios.push({ id: o.id, n: 0 });
+  }
+  if (o.a === 'cook') run.levels[o.h] = levelOf(o.h) + 1;
+  if (o.a === 'heal') run.hp = Math.min(run.max, run.hp + healSize());
+  if (o.a === 'max') { run.max += 10; run.hp += 10; }
+  if (o.a === 'block') run.max += 16;
+  if (o.a === 'toss') run.tosses++;
+  if (o.a === 'weed') { const out = new Set(low(5).map(c => c.id)); run.deck = run.deck.filter(c => !out.has(c.id)); }
+  if (o.a === 'graft') for (const c of sample(run.deck.filter(c => c.s !== o.s), 6)) c.s = o.s;
+  if (o.a === 'grow') for (const c of low(10)) c.r = Math.min(14, c.r + 2);
+  if (o.a === 'twin') for (const c of [...run.deck].sort((a, b) => b.r - a.r).slice(0, 3)) run.deck.push({ ...c, id: run.nextId++ });
+  if (o.a === 'glow') for (const c of sample(run.deck.filter(c => !c.g), 5)) c.g = 1;
+  G.incoming = null;
+  moveOn();
+  return true;
+}
+function leaveRoom() { G.incoming = null; G.run.hp = Math.min(G.run.max, G.run.hp + 5); moveOn(); }
+function moveOn() { if (G.run.forks > 0) { G.run.forks--; rollDoors(); } else startFight(); }
+
+function startFight() {
+  const { run } = G, depth = run.depth;
+  const pool = Object.keys(FOES).filter(k => !FOES[k].boss && !run.met.slice(-5).includes(k) && (depth > 2 || !['hermit', 'watcher', 'jelly'].includes(k)));
+  const kind = BOSS_AT[depth] ?? (depth === 1 ? 'puffer' : sample(pool, 1)[0]);
+  run.met.push(kind);
+  const hp = foeHp(kind, depth);
+  G.phase = 'fight';
+  G.room = null;
+  G.fight = { kind, hp, max: hp, venom: 0, shell: 0, block: 0, turn: 0, tosses: run.tosses, last: null, blight: -1, pile: shuffle(run.deck.map(c => c.id)), out: [], hand: [] };
+  if (FOES[kind].blight) G.fight.blight = Math.floor(random() * 4);
+  fillHand();
+}
+const handSize = () => G.run.hand + (holds('dead') ? 1 : 0) - (FOES[G.fight.kind].smaller ?? 0);
+function fillHand() {
+  const f = G.fight, got = [];
+  while (f.hand.length < handSize()) {
+    if (!f.pile.length) { if (!f.out.length) break; f.pile = shuffle(f.out); f.out = []; }
+    const id = f.pile.pop();
+    f.hand.push(id); got.push(id);
+  }
+  return got;
+}
+
+function evaluate(cards) {
+  const by = {};
+  for (const c of cards) (by[c.r] ??= []).push(c);
+  const groups = Object.values(by).sort((a, b) => b.length - a.length || b[0].r - a[0].r);
+  const size = groups.map(g => g.length);
+  const ranks = Object.keys(by).map(Number).sort((a, b) => a - b);
+  const flush = cards.length === 5 && cards.every(c => c.s === cards[0].s);
+  const straight = ranks.length === 5 && (ranks[4] - ranks[0] === 4 || ranks.join() === '2,3,4,5,14');
+  const type = size[0] === 5 ? 'five' : straight && flush ? 'sflush' : size[0] === 4 ? 'four' : size[0] === 3 && size[1] >= 2 ? 'house'
+    : flush ? 'flush' : straight ? 'straight' : size[0] === 3 ? 'three' : size[0] === 2 && size[1] === 2 ? 'two' : size[0] === 2 ? 'pair' : 'high';
+  let scoring = cards;
+  if (['four', 'three', 'pair'].includes(type)) scoring = groups[0];
+  if (type === 'two') scoring = [...groups[0], ...groups[1]];
+  if (type === 'high') scoring = groups[0] ?? [];
+  return { type, scoring: cards.filter(c => scoring.includes(c)), has: { pair: size[0] >= 2, three: size[0] >= 3, flush, straight } };
+}
+const halved = (type, f) => (f.kind === 'hermit' && (type === 'pair' || type === 'high')) || (['watcher', 'deep'].includes(f.kind) && f.last === type);
+
+// Scores a hand without playing it, as the list of steps the table shows one by one.
+function scoreHand(cards) {
+  const { run, fight: f } = G, ev = evaluate(cards), steps = [];
+  const fx = { block: 0, heal: 0, venom: 0, cost: 0 };
+  let { chips, mult } = handBase(ev.type), dChips = 0, dMult = 0;
+  const x = { ...ev, cards, run, f, n: 0, add(c, m) { dChips += c; dMult += m; } };
+  const flush = step => { if (dChips || dMult || step.force) { chips += dChips; mult += dMult; steps.push({ ...step, dChips, dMult, chips, mult }); } dChips = dMult = 0; };
+  ev.scoring.forEach((c, index) => {
+    if (c.s === f.blight) { flush({ card: c.id, force: true, blight: true }); return; }
+    for (let times = index === 0 && holds('bell') ? 3 : 1; times > 0; times--) {
+      x.add(chipsOf(c.r) + (c.s === 0 ? 5 : 0), c.g ? 4 : 0);
+      if (c.s === 1) fx.block += 2;
+      if (c.s === 2) fx.heal += 1;
+      if (c.s === 3) fx.venom += 1;
+      flush({ card: c.id, again: times < 3 && index === 0 && holds('bell') });
+      run.curios.forEach((m, i) => { CURIOS[m.id].card?.(c, x); flush({ curio: i, on: c.id }); });
+    }
+  });
+  run.curios.forEach((m, i) => { x.n = m.n; CURIOS[m.id].hand?.(x); flush({ curio: i }); });
+  run.curios.forEach((m, i) => {
+    x.n = m.n;
+    const by = CURIOS[m.id].times?.(x);
+    if (by) { mult = round2(mult * by); steps.push({ curio: i, times: by, chips, mult }); }
+  });
+  if (holds('urchin')) fx.venom += 3;
+  if (holds('plate')) fx.block += 5;
+  if (holds('black')) fx.cost = 2;
+  const half = halved(ev.type, f);
+  return { ...ev, steps, fx, half, damage: Math.floor(chips * mult * (half ? 0.5 : 1)) };
+}
+
+const planNow = f => FOES[f.kind].plan[f.turn % FOES[f.kind].plan.length];
+function intent(f = G.fight) {
+  const [what, n] = planNow(f);
+  if (what === 'hit') return { what, n: Math.round(attackAt(G.run.depth) * n) };
+  if (what === 'shell' || what === 'mend') return { what, n: Math.round(f.max * n) };
+  const next = FOES[f.kind].plan[(f.turn + 1) % FOES[f.kind].plan.length];
+  return { what, n: Math.round(attackAt(G.run.depth) * next[1]) };
+}
+
+// Plays a hand and everything that follows from it at once. The events are what the screen then acts out.
+function playHand(ids) {
+  const { run, fight: f } = G, foe = FOES[f.kind], cards = ids.map(cardOf), events = [];
+  const s = scoreHand(cards);
+  events.push({ e: 'hand', ids, type: s.type, ...handBase(s.type), steps: s.steps });
+  run.played ??= {};
+  run.played[s.type] = (run.played[s.type] ?? 0) + 1;
+  const soaked = Math.min(f.shell, s.damage);
+  f.shell -= soaked;
+  f.hp -= s.damage - soaked;
+  f.block = s.fx.block;
+  f.venom += s.fx.venom;
+  f.last = s.type;
+  run.hp = Math.min(run.max, run.hp + s.fx.heal);
+  if (s.fx.cost) run.hp = Math.max(1, run.hp - s.fx.cost);
+  run.score += s.damage;
+  run.top = Math.max(run.top, s.damage);
+  f.hand = f.hand.filter(id => !ids.includes(id));
+  f.out.push(...ids);
+  events.push({ e: 'strike', damage: s.damage, half: s.half, soaked, fx: s.fx, foeHp: Math.max(0, f.hp), shell: f.shell, venom: f.venom, hp: run.hp, block: f.block, score: run.score });
+  if (f.hp > 0 && f.venom > 0) {
+    const n = Math.ceil(f.max * 0.01 * f.venom);
+    f.hp -= n; f.venom--;
+    events.push({ e: 'venom', n, foeHp: Math.max(0, f.hp), venom: f.venom });
+  }
+  if (f.hp <= 0) { events.push({ e: 'dead' }); winFight(events); return events; }
+
+  const act = intent();
+  if (act.what === 'hit') {
+    const blocked = Math.min(f.block, act.n), hurt = act.n - blocked;
+    run.hp = Math.max(0, run.hp - hurt);
+    let mended = 0;
+    if (foe.drain && hurt) { mended = Math.min(f.max - f.hp, Math.round(f.max * foe.drain)); f.hp += mended; }
+    events.push({ e: 'hit', n: act.n, blocked, hurt, hp: run.hp, mended, foeHp: f.hp });
+    if (run.hp <= 0) { G.phase = 'lost'; events.push({ e: 'lost' }); return events; }
+  }
+  if (act.what === 'shell') { f.shell += act.n; events.push({ e: 'shell', shell: f.shell }); }
+  if (act.what === 'mend') { const n = Math.min(f.max - f.hp, act.n); f.hp += n; events.push({ e: 'mend', n, foeHp: f.hp }); }
+  if (act.what === 'wait') events.push({ e: 'wait' });
+  if (foe.steal && f.hand.length) { const gone = sample(f.hand, foe.steal); f.hand = f.hand.filter(id => !gone.includes(id)); f.out.push(...gone); events.push({ e: 'steal', ids: gone }); }
+  f.block = 0;
+  f.turn++;
+  if (foe.blight && f.turn % foe.blight === 0) f.blight = (f.blight + 1 + Math.floor(random() * 3)) % 4;
+  events.push({ e: 'draw', ids: fillHand() });
+  return events;
+}
+
+function tossCards(ids) {
+  const f = G.fight;
+  f.tosses--;
+  f.hand = f.hand.filter(id => !ids.includes(id));
+  f.out.push(...ids);
+  for (const m of G.run.curios) if (m.id === 'bottle') m.n++;
+  return [{ e: 'toss', ids }, { e: 'draw', ids: fillHand() }];
+}
+
+function winFight(events) {
+  const { run } = G;
+  for (const m of run.curios) if (m.id === 'lantern') m.n++;
+  if (holds('tar')) run.hp = Math.min(run.max, run.hp + 8);
+  if (run.depth === DEPTHS) { G.phase = 'won'; events.push({ e: 'won' }); return; }
+  if (BOSS_AT[run.depth]) run.hp = Math.min(run.max, run.hp + 15);
+  run.depth++;
+  run.forks = 2;
+  G.fight = null;
+  moveOn();
+  events.push({ e: 'onward' });
+}
+// ---- END OF RULES
+
+// ---- COLOURS: all from the theme, mixed toward each other or toward black and white.
+const DARK = PALETTE.mode === 'dark';
+const BLOOM = DARK && !INPUT.lite;
+const mix = (a, b, t) => '#' + new THREE.Color(PALETTE[a] ?? a).lerp(new THREE.Color(PALETTE[b] ?? b), t).getHexString();
+const PAPER = DARK ? mix('foreground', '#ffffff', 0.72) : mix('background', '#ffffff', 0.6);
+const INK = mix(DARK ? 'background' : 'foreground', '#000000', 0.55);
+const BONE = DARK ? mix('foreground', '#ffffff', 0.5) : mix('background', '#ffffff', 0.5);
+const suitInk = s => mix(SUITS[s].color, '#000000', DARK ? 0.42 : 0.3);
+for (const [name, value] of Object.entries({
+  chips: mix('blue', '#000000', DARK ? 0.5 : 0.25), mult: mix('red', '#000000', DARK ? 0.5 : 0.25), 'ink-on': '#ffffff',
+  'card-edge': mix('muted', DARK ? '#000000' : 'foreground', 0.3), 'bar-halo': mix('background', '#000000', DARK ? 0.6 : 0.85),
+})) document.documentElement.style.setProperty(`--${name}`, value);
+$('hp').style.setProperty('--fill', mix('green', '#000000', 0.3));
+$('foe-hp').style.setProperty('--fill', mix('red', '#000000', 0.3));
+
+// ---- PICTURES in SVG: suits, card faces, curios, signs.
+const SUIT_ART = [
+  '<path d="M12 21.5L8.500 19H5.500l1.300-2.600C3 14 1.300 10.500 2 7.500l2.600.6L5.300 4.600l2.900 1.300L9.800 2.500 12 4.600l2.200-2.100 1.600 3.400 2.900-1.300.7 3.500 2.600-.6c.7 3-1 6.500-4.800 8.900l1.300 2.600h-3z"/>',
+  '<path d="M11 23c.4-3 .3-5-.2-7.200C7.600 17 4.400 15.800 2.500 12.800c3-.9 5.800-.4 7.700 1-.3-2-.7-3.600-.9-5C6.800 8.700 5 6.800 4.600 4.200c2.200 0 4 .9 5 2.300C9.700 4.400 10.600 2.400 12.500 1c1.600 2 1.900 4.600.8 7 1.200-1.800 3.200-2.800 5.600-2.700-.3 3-2.400 5.200-5.400 5.600.2 1.500.4 2.600.4 3.700 1.700-1.900 4.600-2.700 7.600-1.900-1.800 3.300-4.800 4.700-7.700 3.900 0 2.200-.3 4.200-.8 6.400z"/>',
+  '<path d="M12 1.500c4.500 6.200 7.300 9.500 7.300 13.300a7.300 7.300 0 0 1-14.600 0C4.700 11 7.500 7.700 12 1.500z"/>',
+  '<path d="M12 1.500l3 7 7.500.6-5.700 5 1.700 7.400L12 17.600 5.500 21.500l1.700-7.400-5.700-5L9 8.500z"/>',
+];
+const suitAt = (s, x, y, size, flip = false) => `<g transform="translate(${x} ${y}) scale(${size / 24 * (flip ? -1 : 1)}) translate(-12 -12)">${SUIT_ART[s]}</g>`;
+const suitIcon = s => `<svg viewBox="0 0 24 24" fill="${mix(SUITS[s].color, DARK ? '#ffffff' : '#000000', 0.15)}">${SUIT_ART[s]}</svg>`;
+const PIPS = (() => {
+  const L = 38, M = 61, R = 84, a = 40, z = 132, m = 86;
+  const four = [[L, a], [R, a], [L, z], [R, z]], mid = [[L, m], [R, m]], eight = [[L, a], [R, a], [L, 70.700], [R, 70.700], [L, 101.300], [R, 101.300], [L, z], [R, z]];
+  return { 2: [[M, a], [M, z]], 3: [[M, a], [M, m], [M, z]], 4: four, 5: [...four, [M, m]], 6: [...four, ...mid], 7: [...four, ...mid, [M, 63]], 8: [...four, ...mid, [M, 63], [M, 109]], 9: [...eight, [M, m]], 10: [...eight, [M, 55], [M, 117]] };
+})();
+function cardArt(c) {
+  const ink = suitInk(c.s), soft = mix(ink, PAPER, 0.72), name = rankName(c.r);
+  const corner = `<text x="17" y="27" text-anchor="middle" font-size="${name === '10' ? 21 : 25}" font-weight="800" font-family="inherit" letter-spacing="${name === '10' ? -2 : 0}">${name}</text>${suitAt(c.s, 17, 40, 16)}`;
+  let middle;
+  if (c.r <= 10) middle = PIPS[c.r].map(([x, y]) => suitAt(c.s, x, y, 25, y > 90)).join('');
+  else if (c.r === 14) middle = `<circle cx="61" cy="86" r="36" fill="${soft}"/>${suitAt(c.s, 61, 86, 54)}`;
+  else {
+    // The court: a diver, a mermaid and a sea king, cut like the rest of the box.
+    const eyes = `<circle cx="54" cy="76" r="3.200"/><circle cx="68" cy="76" r="3.200"/>`, skin = `fill="${PAPER}" stroke="${ink}" stroke-width="2.600"`;
+    middle = `<rect x="29" y="20" width="64" height="132" rx="7" fill="${soft}"/>` + {
+      11: `<path d="M33 150c0-28 10-40 28-40s28 12 28 40z"/><rect x="42" y="99" width="38" height="14" rx="4" ${skin}/><circle cx="61" cy="73" r="30"/><circle cx="61" cy="73" r="20" ${skin}/><path d="M52 41h18v-9H52z"/><g fill="${PAPER}"><circle cx="61" cy="47" r="2.500"/><circle cx="35.500" cy="73" r="2.500"/><circle cx="86.500" cy="73" r="2.500"/></g>${eyes}<path d="M55 84q6 5 12 0" fill="none" stroke="${ink}" stroke-width="2.600" stroke-linecap="round"/>`,
+      12: `<path d="M61 36c-26 0-31 24-27 44 3 17-5 24-2 36 14 2 19-6 20-16h18c1 10 6 18 20 16 3-12-5-19-2-36 4-20-1-44-27-44z"/><path d="M50 102h22l8 24c-4 14-10 20-19 26-9-6-15-12-19-26z" ${skin}/><ellipse cx="61" cy="77" rx="18" ry="22" ${skin}/><path d="M43 70q4-19 24-17 10 2 12 16-14-2-20-10-5 9-16 11z"/>${eyes}<path d="M55 88q6 6 12 0" fill="none" stroke="${ink}" stroke-width="2.600" stroke-linecap="round"/><path d="M61 26l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="${PAPER}" stroke="${ink}" stroke-width="2"/>`,
+      13: `<path d="M33 150c0-26 10-38 28-38s28 12 28 38z"/><ellipse cx="61" cy="76" rx="20" ry="23" ${skin}/><path d="M39 80c5 5 9 6 14 5q8-5 16 0c5 1 9 0 14-5 1 20-6 24-8 34-5-3-5-8-7-9-1 6-3 13-7 18-4-5-6-12-7-18-2 1-2 6-7 9-2-10-9-14-8-34z"/><path d="M38 58l-5-28 13 12 15-19 15 19 13-12-5 28q-23-8-46 0z"/>${eyes}<path d="M47 69l10 3M75 69l-10 3" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
+    }[c.r] + `<g fill="${c.r === 12 ? ink : PAPER}">${suitAt(c.s, 61, 133, 15)}</g>`;
+  }
+  const glow = c.g ? `<rect x="5" y="5" width="112" height="162" rx="9" fill="none" stroke="${mix('yellow', '#ffffff', 0.1)}" stroke-width="5" stroke-dasharray="3 5"/>` : '';
+  return `<svg viewBox="0 0 122 172"><rect class="edge" x="1" y="1" width="120" height="170" rx="12" fill="${c.g ? mix(PAPER, 'yellow', 0.35) : PAPER}"/>${glow}<g fill="${ink}">${middle}${corner}<g transform="rotate(180 61 86)">${corner}</g></g></svg>`;
+}
+
+// Curios, drawn as little paper cut-outs with a shadow under them.
+function curioArt(id) {
+  const { shape, color } = CURIOS[id], c = color === 'foreground' ? BONE : color === 'muted' ? mix('muted', DARK ? '#ffffff' : '#000000', 0.12) : mix(color, '#ffffff', 0.05), d = mix(c, '#000000', 0.42), l = mix(c, '#ffffff', 0.6);
+  const art = {
+    coin: `<circle cx="24" cy="24" r="17" fill="${c}"/><circle cx="24" cy="24" r="12.500" fill="${d}"/><circle cx="24" cy="24" r="11" fill="${c}"/><g fill="${d}"><circle cx="20" cy="20" r="2"/><circle cx="28" cy="20" r="2"/><circle cx="20" cy="28" r="2"/><circle cx="28" cy="28" r="2"/></g>`,
+    ball: `<circle cx="24" cy="25" r="16" fill="${c}"/><path d="M12 33a16 16 0 0 0 27-3 20 20 0 0 1-27 3z" fill="${d}"/><circle cx="18" cy="18" r="4" fill="${l}"/>`,
+    shell: `<g transform="translate(3 4) scale(1.75)" fill="${c}">${SUIT_ART[0]}</g><path d="M24 37V15M18 35l-5-17M30 35l5-17" stroke="${d}" stroke-width="2.200" stroke-linecap="round"/>`,
+    leaf: `<g transform="translate(3 3) scale(1.75)" fill="${c}">${SUIT_ART[1]}</g>`,
+    star: `<path d="M24 5l5.500 12.500L43 19 33 28l3 14-12-7.500L12 42l3-14L5 19l13.500-1.500z" fill="${c}"/><g fill="${d}"><circle cx="24" cy="24" r="2.500"/><circle cx="24" cy="15" r="1.800"/><circle cx="33" cy="22" r="1.800"/><circle cx="15" cy="22" r="1.800"/><circle cx="29.500" cy="33" r="1.800"/><circle cx="18.500" cy="33" r="1.800"/></g>`,
+    pearl: `<path d="M5 25c3 13 12 17 19 17s16-4 19-17q-19 9-38 0z" fill="${d}"/><circle cx="24" cy="22" r="13" fill="${c}"/><circle cx="19" cy="17" r="3.500" fill="${l}"/>`,
+    hook: `<path d="M17 6v22a6.500 6.500 0 0 1-13 0v-3M39 6v22a6.500 6.500 0 0 1-13 0v-3" fill="none" stroke="${c}" stroke-width="4.500" stroke-linecap="round"/><g fill="none" stroke="${d}" stroke-width="2.500"><circle cx="17" cy="7" r="3"/><circle cx="39" cy="7" r="3"/></g>`,
+    trident: `<g transform="rotate(35 24 24)"><path d="M22.500 14h3v32h-3z" fill="${d}"/><path d="M24 1l4 8-2.500 1v8h6V10L29 9l5-8 3 9-2 1v11H13V11l-2-1 3-9 5 8-2.500 1v8h6v-8L20 9z" fill="${c}"/></g>`,
+    flag: `<path d="M9 4h3.500v41H9z" fill="${d}"/><path d="M12.500 6q8-4 15 0t15 0v22q-8 4-15 0t-15 0z" fill="${c}"/><path d="M20 4.300q4-.3 7.500 1.700v22q-4-2-7.500-1.900z" fill="${l}"/>`,
+    anchor: `<circle cx="24" cy="9" r="4" fill="none" stroke="${c}" stroke-width="3.500"/><path d="M22 13h4v26h-4z" fill="${c}"/><path d="M14 17h20v4H14z" fill="${d}"/><path d="M6 27l8 1-3 3c3 5 7 7 13 7s10-2 13-7l-3-3 8-1-1 9-2-2c-4 6-9 9-15 9S13 40 9 34l-2 2z" fill="${c}"/>`,
+    bell: `<path d="M24 5c10 0 12 9 12.500 18 .3 6 3 8 5 12H6.500c2-4 4.700-6 5-12C12 14 14 5 24 5z" fill="${c}"/><path d="M6 33h36v4H6z" fill="${d}"/><circle cx="24" cy="41" r="4" fill="${d}"/><path d="M17 13q-2 6-2 12" stroke="${l}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    skull: `<path d="M24 5C12 5 7 13 7 22c0 6 3 9 7 11v8h20v-8c4-2 7-5 7-11C41 13 36 5 24 5z" fill="${c}"/><g fill="${INK}"><circle cx="17" cy="22" r="4.500"/><circle cx="31" cy="22" r="4.500"/><path d="M24 27l3 5h-6z"/></g><path d="M20 35v6M24 35v6M28 35v6" stroke="${d}" stroke-width="2"/>`,
+    wheel: `<g stroke="${d}" stroke-width="3.500" stroke-linecap="round"><path d="M24 4v40M4 24h40M10 10l28 28M38 10L10 38"/></g><circle cx="24" cy="24" r="12" fill="none" stroke="${c}" stroke-width="5"/><circle cx="24" cy="24" r="4" fill="${c}"/>`,
+    compass: `<circle cx="24" cy="24" r="18" fill="${d}"/><circle cx="24" cy="24" r="14.500" fill="${PAPER}"/><path d="M33 12l-6 15-6-6z" fill="${c}"/><path d="M15 36l6-15 6 6z" fill="${INK}"/>`,
+    lantern: `<path d="M17 9a7 7 0 0 1 14 0" fill="none" stroke="${d}" stroke-width="3"/><path d="M14 9h20l3 5H11zM11 37h26l-2 6H13z" fill="${d}"/><path d="M13 15h22l2 21H11z" fill="${c}"/><path d="M24 18c5 6 6 9 4 13-2 3-7 3-8 0-2-4 0-7 4-13z" fill="${l}"/>`,
+    bottle: `<g transform="rotate(25 24 24)"><path d="M20 3h8v5h-8z" fill="${mix('orange', '#000000', 0.4)}"/><path d="M20 8h8v8c6 3 7 6 7 10v14q0 4-4 4H17q-4 0-4-4V26c0-4 1-7 7-10z" fill="${c}"/><path d="M17 27h14v11H17z" fill="${PAPER}"/><path d="M19 31h10M19 34.500h7" stroke="${d}" stroke-width="1.600"/></g>`,
+    urchin: `<path d="M24 2l3 10 8-7-2 10 11-2-7 8 9 4-9 4 7 8-11-2 2 10-8-7-3 10-3-10-8 7 2-10-11 2 7-8-9-4 9-4-7-8 11 2-2-10 8 7z" fill="${c}"/><circle cx="24" cy="25" r="8" fill="${d}"/><circle cx="21" cy="22" r="2.200" fill="${l}"/>`,
+    shield: `<path d="M7 7h34v22c0 8-9 12-17 15C16 41 7 37 7 29z" fill="${d}"/><path d="M11 11h26v17c0 6-7 9-13 11.500C18 37 11 34 11 28z" fill="${c}"/><g fill="${l}"><circle cx="15.500" cy="15.500" r="2"/><circle cx="32.500" cy="15.500" r="2"/><circle cx="24" cy="34" r="2"/></g>`,
+  }[shape];
+  return `<svg viewBox="0 0 48 48" style="filter:drop-shadow(.06em .1em .05em rgb(0 0 0/.45))">${art}</svg>`;
+}
+const sign = (color, art) => { const c = mix(color, DARK ? '#ffffff' : '#000000', 0.1); return `<svg viewBox="0 0 48 48" fill="${c}" stroke="${c}" stroke-linejoin="round" stroke-linecap="round">${art}</svg>`; };
+const SIGNS = {
+  wreck: sign('magenta', '<path d="M4 22c0-10 5-15 11-15h18c6 0 11 5 11 15z"/><path d="M4 25h15v5h10v-5h15v16H4z"/><circle cx="24" cy="27" r="2"/>'),
+  charts: sign('orange', '<path d="M24 3l5 16 16 5-16 5-5 16-5-16-16-5 16-5z"/><circle cx="24" cy="24" r="20" fill="none" stroke-width="2.500"/>'),
+  air: sign('cyan', '<circle cx="21" cy="28" r="14" fill="none" stroke-width="4"/><circle cx="38" cy="11" r="6" fill="none" stroke-width="3.500"/><path d="M13 26q1-6 6-7" fill="none" stroke-width="3"/>'),
+  pool: sign('green', '<path d="M24 4l5.500 12.500L43 18 33 27l3 14-12-7.500L12 41l3-14L5 18l13.500-1.500z"/>'),
+};
+const offerArt = o => o.a === 'curio' ? curioArt(o.id) : o.a === 'cook' ? SIGNS.charts : ['heal', 'max', 'toss', 'block'].includes(o.a) ? SIGNS.air : o.a === 'graft' ? suitIcon(o.s) : SIGNS.pool;
+
+// ---- THE SEABED: a real place to walk through, with ground, cliffs and water overhead. Everything that
+// lives in it is a flat drawing: cut out, inked round the edge and stood up in the sand.
+const BIOMES = ['cyan', 'magenta', 'red'], LOOP = 26, REACH = 78;
+const V2 = pts => pts.map(([x, y]) => new THREE.Vector2(x, y));
+const poly = pts => new THREE.Shape(V2(pts));
+const flip = pts => pts.map(([x, y]) => [-x, y]);
+const curve = (pts, closed) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), closed, 'centripetal');
+const blob = pts => new THREE.Shape(curve(pts, true).getPoints(pts.length * 7).slice(0, -1).map(p => new THREE.Vector2(p.x, p.y)));
+const oval = (rx, ry = rx, n = 36) => poly(Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * rx, Math.sin(i / n * 6.2832) * ry]));
+const spiky = (n, r1, r2, turn = Math.PI / 2, ry = 1) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = turn + i / n * Math.PI, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r * ry]; }));
+const petal = (n, r, dent) => poly(Array.from({ length: n * 12 }, (_, i) => { const a = i / (n * 12) * 6.2832, q = r * (1 - dent + dent * Math.abs(Math.cos(a * n / 2))); return [Math.cos(a) * q, Math.sin(a) * q]; }));
+// A strip following a line, as wide as width(t): tentacles, kelp, ropes, ribs.
+function ribbon(pts, width, n = 26) {
+  const c = curve(pts, false), w = typeof width === 'function' ? width : t => width * (1 - t * 0.85), left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), k = Math.max(0.008, w(t)); left.push([p.x - d.y * k, p.y + d.x * k]); right.push([p.x + d.y * k, p.y - d.x * k]); }
+  return poly([...left, ...right.reverse()]);
+}
+// A fixed scatter for looks only, so it never moves the round's own luck.
+const scatter = (() => { let s = 12345; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
+
+let stage, foeModel = null, world, sky, lampFoe, motes, sparks, composer = null, grain, biomeNow = 'cyan', groundMaterial, cliffMaterial, inkMaterial;
+const tmp = new THREE.Vector3(), models = {}, sparkBits = [], lands = [], swell = { value: 0 };
+let cards = new Map(), swaying = false;   // the card stock of the model being cut: one set of materials for each colour
+
+// Paper with a drawn grain: flecks, and short strokes of hatching.
+function paperTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { const v = scatter() > 0.5 ? 255 : 160; g.fillStyle = `rgba(${v},${v},${v},.12)`; g.fillRect(scatter(0, 512), scatter(0, 512), scatter(1, 4), 1); }
+  for (let i = 0; i < 60; i++) { const x = scatter(0, 512), y = scatter(0, 512), n = Math.floor(scatter(3, 8)), l = scatter(14, 34); g.strokeStyle = 'rgba(20,20,20,.2)'; g.lineWidth = 1.6; for (let k = 0; k < n; k++) { g.beginPath(); g.moveTo(x + k * 6, y + scatter(-3, 3)); g.lineTo(x + k * 6 - l * 0.6, y + l + scatter(-5, 5)); g.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 0.3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+// Plants lean with the swell: the further from its root, the more a point moves.
+function sways(m) {
+  m.onBeforeCompile = s => { s.uniforms.swell = swell; s.vertexShader = `attribute float sway;\nuniform float swell;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += (sin(swell * 1.1 + position.z * 1.7 + position.y * 0.7) + 0.4) * sway;'); };
+  m.customProgramCacheKey = () => 'sways';
+  return m;
+}
+const face = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, map: grain, roughness: 1, emissive: glow ? color : '#000000', emissiveIntensity: glow });
+function stock(color, glow = 0) {
+  const key = color + glow;
+  if (!cards.has(key)) { const mats = [face(color, glow), new THREE.MeshStandardMaterial({ color: mix(color, '#ffffff', 0.4), roughness: 1 }), inkMaterial]; if (swaying) mats.forEach((m, i) => { mats[i] = sways(i === 2 ? m.clone() : m); }); cards.set(key, mats); }
+  return cards.get(key);
+}
+// One flat piece: its face, its cut edge, and a line of ink drawn just inside the outline.
+function sheet(shape, thick, ink) {
+  const body = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 });
+  // A sliver with no area has no direction, and one such point would black out the glow.
+  const N = body.attributes.normal; for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 0.5)) N.setXYZ(i, 0, 0, 1);
+  if (!ink) return body;
+  const p = shape.getPoints(10), n = p.length, pts = p[0].distanceTo(p[n - 1]) < 1e-6 ? p.slice(0, -1) : p, m = pts.length, way = THREE.ShapeUtils.area(pts) > 0 ? 1 : -1;
+  const inner = pts.map((q, i) => { const a = pts[(i + m - 1) % m], b = pts[(i + 1) % m], e = new THREE.Vector2(q.x - a.x, q.y - a.y).normalize(), f = new THREE.Vector2(b.x - q.x, b.y - q.y).normalize(), x = -(e.y + f.y), y = e.x + f.x, l = Math.hypot(x, y) || 1, w = ink * (0.75 + 0.5 * Math.abs(Math.sin(i * 0.37))); return [q.x + x / l * w * way, q.y + y / l * w * way]; });
+  const position = [...body.attributes.position.array], normal = [...body.attributes.normal.array], uv = [...body.attributes.uv.array], start = position.length / 3, z = thick + 0.012;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, A = [pts[i].x, pts[i].y], B = [pts[j].x, pts[j].y], C = inner[j], D = inner[i]; for (const q of way > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) { position.push(q[0], q[1], z); normal.push(0, 0, 1); uv.push(q[0], q[1]); } }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  for (const g of body.groups) out.addGroup(g.start, g.count, g.materialIndex);
+  out.addGroup(start, position.length / 3 - start, 2);
+  return out;
+}
+function cut(parent, shape, color, at = [0, 0, 0], { glow = 0, turn = 0, size = 1, thick = 0.06, mats = null, ink = 0.035, sway = 0 } = {}) {
+  const mesh = new THREE.Mesh(sheet(shape, thick, ink), mats ?? stock(PALETTE[color] ?? color, glow));
+  mesh.position.set(...at); mesh.rotation.z = turn; mesh.scale.set(size, size, 1); mesh.userData.sway = sway;
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function joint(parent, at, sway = 0) { const j = new THREE.Group(); j.position.set(...at); j.userData.sway = sway; parent.add(j); return j; }
+function eye(g, x, y, z, r, { iris = 'yellow', lid = null, angry = 0.3, slit = true } = {}) {
+  cut(g, oval(r), BONE, [x, y, z]); cut(g, oval(r * 0.66), iris, [x, y, z + 0.08], { glow: DARK ? 0.35 : 0, ink: 0.02 }); cut(g, slit ? oval(r * 0.2, r * 0.52) : oval(r * 0.34), INK, [x, y, z + 0.16], { ink: 0 }); cut(g, oval(r * 0.13), '#ffffff', [x + r * 0.22, y + r * 0.28, z + 0.22], { glow: 0.5, ink: 0 });
+  if (lid) cut(g, poly([[-r * 1.25, r * 0.12], [-r * 1.1, r * 1.1], [r * 1.1, r * 1.1], [r * 1.25, r * 0.12]]), lid, [x, y + r * 0.12, z + 0.24], { turn: angry * Math.sign(-x || 1) * -1 });
+}
+const frond = (h, lean, w) => { const pts = []; for (let i = 0; i <= 5; i++) pts.push([lean * (i / 5) ** 2 + (i % 2 ? 0.16 : -0.16) * h * 0.25, h * i / 5]); return ribbon(pts, t => w * (0.55 + 0.6 * Math.abs(Math.sin(t * 11))) * (1 - t ** 3 * 0.9), 44); };
+// Coral is many strips, so the ink goes on once behind them all: the same branches, a little fatter.
+function coral(g, h, color) {
+  const line = 0.03 + h * 0.006;
+  const grow = (x, y, a, l, w, d) => {
+    const nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l, path = [[x, y], [(x + nx) / 2 + scatter(-0.06, 0.06), (y + ny) / 2], [nx, ny]], end = w * 0.8;
+    cut(g, ribbon(path, t => w * (1 - t * 0.2) + line, 6), INK, [0, 0, -0.07], { ink: 0, thick: 0.02 }); cut(g, oval(end + line, undefined, 14), INK, [nx, ny, -0.07], { ink: 0, thick: 0.02 });
+    cut(g, ribbon(path, t => w * (1 - t * 0.2), 6), color, [0, 0, 0], { ink: 0 }); cut(g, oval(end, undefined, 14), color, [nx, ny, 0], { ink: 0 });
+    if (d) for (const k of [-0.5, 0.45]) grow(nx, ny, a + k + scatter(-0.15, 0.15), l * 0.72, w * 0.75, d - 1);
+  };
+  grow(0, 0, Math.PI / 2, h * 0.36, h * 0.07, 3);
+}
+
+// The standees. Each draws itself with its foot at 0,0.
+const PROPS = {
+  kelp: (g, h = scatter(2.4, 4.6)) => { for (let i = 0; i < 3; i++) cut(g, frond(h * (1 - i * 0.2), scatter(-0.6, 0.6), h * 0.055), [GREEN[0], GREEN[1], GREEN[2]][i], [(i - 1) * 0.35, -0.1, i * 0.05], { sway: 0.012 * h }); },
+  fan: (g, c = 'red', h = scatter(1.3, 2.4)) => coral(g, h, c),
+  tubes: (g, c = 'magenta') => { for (let i = 0; i < 4; i++) { const h = scatter(0.7, 1.7), x = (i - 1.5) * 0.38, w = 0.2; cut(g, poly([[-w, 0], [w, 0], [w * 1.25, h], [-w * 1.25, h]]), i % 2 ? c : shade(PALETTE[c], 0.18), [x, -0.1, i % 2 * 0.06]); cut(g, oval(w * 1.25, 0.11), shade(PALETTE[c], 0.55), [x, h - 0.1, 0.07 + i % 2 * 0.06]); } },
+  rock: (g, s = scatter(0.8, 1.7)) => { const r = mix('muted', DARK ? 'foreground' : 'background', 0.25); cut(g, blob([[-1 * s, -0.2], [-0.85 * s, 0.6 * s], [-0.2 * s, 0.95 * s], [0.5 * s, 0.7 * s], [1 * s, -0.2]]), r); cut(g, ribbon([[-0.5 * s, 0.55 * s], [-0.2 * s, 0.35 * s], [-0.25 * s, 0.05 * s]], 0.03), INK, [0, 0, 0.07], { ink: 0 }); cut(g, ribbon([[0.3 * s, 0.6 * s], [0.5 * s, 0.3 * s]], 0.03), INK, [0, 0, 0.07], { ink: 0 }); for (let i = 0; i < 3; i++) cut(g, spiky(5, 0.13, 0.06), 'orange', [(i - 1) * 0.4 * s, 0.25 * s + i % 2 * 0.3, 0.08], { turn: i, ink: 0.015 }); },
+  column: (g, h = scatter(2.6, 4.6)) => { const c = mix(BONE, 'muted', 0.35); cut(g, poly([[-0.75, -0.1], [0.75, -0.1], [0.75, 0.2], [0.58, 0.45], [-0.58, 0.45], [-0.75, 0.2]]), shade(c, 0.12), [0, 0, 0.04]); cut(g, poly([[-0.45, 0.3], [0.45, 0.3], [0.42, h - 0.3], [0.2, h], [0.05, h - 0.35], [-0.2, h + 0.1], [-0.42, h - 0.1]]), c); for (const x of [-0.22, 0, 0.22]) cut(g, poly([[x - 0.02, 0.5], [x + 0.02, 0.5], [x + 0.02, h - 0.6], [x - 0.02, h - 0.6]]), shade(c, 0.5), [0, 0, 0.065], { ink: 0 }); cut(g, frond(h * 0.55, 0.5, 0.1), GREEN[1], [0.45, -0.1, 0.1], { sway: 0.03 }); },
+  jar: g => { cut(g, blob([[-0.35, 0], [-0.6, 0.6], [-0.3, 1.05], [0.3, 1.05], [0.6, 0.6], [0.35, 0]]), 'orange', [0, -0.1, 0], { turn: 0.25 }); cut(g, ribbon([[-0.5, 0.45], [0, 0.35], [0.5, 0.5]], () => 0.07), shade(PALETTE.orange, 0.45), [0.02, 0, 0.07], { turn: 0.25, ink: 0 }); },
+  ribs: (g, h = 4.8) => { const c = shade(PALETTE.orange, 0.5); for (const s of [-1, 1]) cut(g, ribbon([[s * 2.9, -0.3], [s * 4.1, h * 0.42], [s * 3.2, h * 0.86], [s * 0.4, h * 1.08]], t => 0.34 - t * 0.14, 40), c, [0, 0, s * 0.05]); cut(g, ribbon([[-3.8, h * 0.55], [0, h * 0.98], [3.6, h * 0.6]], () => 0.035, 40), mix('yellow', BONE, 0.3), [0, 0, 0.1], { ink: 0 }); for (let i = 0; i < 4; i++) cut(g, ribbon([[0, 0], [0.12, -0.5], [0, -0.9 - i % 2 * 0.5]], () => 0.05), GREEN[1], [-2 + i * 1.3, h * 0.96 - Math.abs(i - 1.5) * 0.16, 0.12]); },
+  mast: g => { const w = shade(PALETTE.orange, 0.5), c = mix('yellow', BONE, 0.65); cut(g, poly([[-0.16, -0.2], [0.16, -0.2], [0.1, 5.6], [-0.1, 5.5]]), w, [0, 0, 0], { turn: 0.12 }); cut(g, poly([[-1.5, 0], [1.5, 0.1], [1.5, 0.24], [-1.5, 0.15]]), w, [-0.5, 4.4, 0.06], { turn: 0.1 }); cut(g, blob([[-1.3, 0], [1.3, 0.1], [1.15, -0.9], [1.4, -1.9], [0.7, -1.5], [0.3, -2.3], [-0.3, -1.6], [-0.9, -2.1], [-1.15, -1]]), c, [-0.45, 4.4, 0.1], { sway: 0.01 }); cut(g, oval(0.28), 'red', [-0.5, 3.6, 0.17], { ink: 0.02 }); },
+  barrel: g => { const w = shade(PALETTE.orange, 0.35); cut(g, blob([[-0.42, 0], [-0.58, 0.6], [-0.42, 1.2], [0.42, 1.2], [0.58, 0.6], [0.42, 0]]), w, [0, -0.12, 0], { turn: 0.12 }); for (const y of [0.25, 0.75]) cut(g, poly([[-0.56, y], [0.56, y], [0.56, y + 0.12], [-0.56, y + 0.12]]), 'muted', [0, 0, 0.07], { turn: 0.12, ink: 0.015 }); },
+  anchor: g => { const c = mix('muted', DARK ? '#ffffff' : '#000000', 0.2); cut(g, poly([[-0.1, 0], [0.1, 0], [0.1, 2.2], [-0.1, 2.2]]), c, [0, 0.1, 0], { turn: 0.3 }); cut(g, poly([[-0.6, 1.75], [0.6, 1.75], [0.6, 1.95], [-0.6, 1.95]]), c, [0, 0.1, 0.06], { turn: 0.3 }); cut(g, ribbon([[-1.1, 0.75], [-0.6, 0.1], [0, -0.05], [0.6, 0.1], [1.1, 0.75]], () => 0.14), c, [0, 0.1, 0.08], { turn: 0.3 }); cut(g, spiky(10, 0.28, 0.22), 'yellow', [-0.68, 2.3, 0.1]); },
+  cannon: g => { cut(g, poly([[-1, 0.3], [0.9, 0.55], [0.9, 0.95], [-1, 0.95]]), mix('muted', '#000000', DARK ? 0.1 : 0.3), [0, 0, 0], { turn: 0.12 }); cut(g, oval(0.42), shade(PALETTE.orange, 0.45), [-0.4, 0.3, 0.08]); cut(g, spiky(8, 0.3, 0.1), shade(PALETTE.orange, 0.2), [-0.4, 0.3, 0.15], { ink: 0.02 }); },
+  spike: (g, h = scatter(2, 4.8)) => { const c = mix('red', 'background', DARK ? 0.55 : 0.3); cut(g, poly([[-0.9, -0.2], [0.8, -0.2], [0.4, h * 0.45], [0.25, h * 0.6], [0.05, h], [-0.2, h * 0.55], [-0.5, h * 0.4]]), c); cut(g, poly([[0.1, 0], [0.7, -0.2], [0.35, h * 0.45], [0.05, h * 0.95]]), shade(c, 0.3), [0, 0, 0.065], { ink: 0 }); },
+  vent: g => { const c = mix('muted', 'red', 0.2); cut(g, blob([[-0.8, -0.2], [-0.45, 0.8], [-0.4, 1.5], [0.35, 1.6], [0.4, 0.7], [0.85, -0.2]]), c); cut(g, oval(0.4, 0.13), 'orange', [0, 1.52, 0.07], { glow: DARK ? 0.9 : 0.2 }); for (let i = 0; i < 4; i++) cut(g, petal(6, 0.28 + i * 0.12, 0.12), mix('muted', BONE, 0.15 + i * 0.12), [Math.sin(i * 1.7) * 0.25, 2 + i * 0.6, -0.05 - i * 0.02], { sway: 0.05 + i * 0.04 }); cut(g, ribbon([[0.1, 1.3], [-0.05, 0.8], [0.15, 0.3]], 0.07), 'orange', [0, 0, 0.08], { glow: DARK ? 0.8 : 0.2, ink: 0.015 }); },
+  bones: (g, h = 4.6) => { for (const s of [-1, 1]) for (let i = 0; i < 2; i++) cut(g, ribbon([[s * (3 + i * 0.9), -0.3], [s * (4.1 + i * 0.7), h * 0.45], [s * (2.7 + i * 0.7), h * 0.95 + i * 0.3], [s * (0.6 + i * 0.9), h * 1.12 + i * 0.35]], t => 0.26 * (1 - t * 0.6), 36), mix(BONE, 'muted', i * 0.35), [0, 0, -i * 0.1]); },
+  skull: g => { cut(g, blob([[-1.1, 0], [-1, 0.9], [-0.2, 1.4], [0.8, 1.2], [1.6, 0.5], [1.7, 0.1], [0.6, 0]]), BONE, [0, -0.1, 0]); cut(g, oval(0.26, 0.3), INK, [0.1, 0.7, 0.07], { ink: 0 }); cut(g, oval(0.08), 'red', [0.1, 0.68, 0.1], { glow: DARK ? 1 : 0.1, ink: 0 }); for (let i = 0; i < 6; i++) cut(g, poly([[-0.08, 0.3], [0.08, 0.3], [0, 0]]), '#ffffff', [0.5 + i * 0.18, -0.1, 0.08], { ink: 0.015 }); },
+  lamp: g => { for (let i = 0; i < 3; i++) { const h = 1.1 + i * 0.55, x = (i - 1) * 0.5; cut(g, ribbon([[0, 0], [x * 0.3, h * 0.5], [x, h]], () => 0.05), GREEN[0], [0, -0.1, 0], { sway: 0.03 }); cut(g, petal(1, 0.2, 0), 'yellow', [x, h, 0.05], { glow: DARK ? 1 : 0.15, sway: 0.03 }); } },
+  fish: (g, c = 'yellow') => { for (let i = 0; i < 3; i++) { const x = i * 1.1 - 1.1, y = (i % 2) * 0.5; cut(g, blob([[-0.5, 0], [-0.1, 0.26], [0.35, 0.05], [0.35, -0.05], [-0.1, -0.24]]), c, [x, y, 0]); cut(g, poly([[0.28, 0], [0.62, 0.24], [0.54, 0], [0.62, -0.24]]), shade(PALETTE[c], 0.25), [x, y, -0.04], { ink: 0.02 }); cut(g, oval(0.05), INK, [x - 0.26, y + 0.06, 0.07], { ink: 0 }); } },
+};
+const GREEN = [mix('green', '#000000', 0.12), mix('green', 'cyan', 0.45), mix('green', '#000000', 0.42)];
+
+// Bakes many standees into a few meshes, one for each colour of card.
+function bake(group) {
+  group.updateMatrixWorld(true);
+  const by = new Map();
+  group.traverse(m => { if (m.isMesh) { if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(m); } });
+  return [...by].map(([material, meshes]) => {
+    const data = { position: [], normal: [], uv: [] }, sway = [], geometry = new THREE.BufferGeometry(), v = new THREE.Vector3(), turn = new THREE.Matrix3(); let start = 0;
+    for (const side of [0, 1, 2]) {
+      for (const m of meshes) { const { position: P, normal: N, uv: T } = m.geometry.attributes; turn.getNormalMatrix(m.matrixWorld);
+        for (const gr of m.geometry.groups) if (gr.materialIndex === side) for (let i = gr.start; i < gr.start + gr.count; i++) { const root = P.getY(i); v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); data.position.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(turn).normalize(); if (!(v.lengthSq() > 0.5)) v.set(0, 0, 1); data.normal.push(v.x, v.y, v.z); data.uv.push(T.getX(i) + m.matrixWorld.elements[12], T.getY(i) + m.matrixWorld.elements[14]); sway.push(Math.abs(root) * m.userData.sway * 2); } }
+      geometry.addGroup(start, data.position.length / 3 - start, side); start = data.position.length / 3;
+    }
+    for (const [name, list] of Object.entries(data)) geometry.setAttribute(name, new THREE.Float32BufferAttribute(list, name === 'uv' ? 2 : 3));
+    geometry.setAttribute('sway', new THREE.Float32BufferAttribute(sway, 1));
+    return { geometry, material };
+  });
+}
+const floorAt = x => Math.max(0, Math.abs(x) - 4) * 0.2 - 0.06;
+function buildLand(b) {
+  // One stretch of sea as it repeats: what stands along the path, and what you pass under.
+  const land = new THREE.Group(), plot = new THREE.Group(); cards = new Map(); swaying = true;
+  const set = (name, x, z, size = 1, ...more) => { const g = new THREE.Group(); PROPS[name](g, ...more); g.position.set(x, floorAt(x), -z); g.scale.set((x > 0 ? -1 : 1) * size, size, 0.5); g.rotation.y = -x * 0.05 + scatter(-0.12, 0.12); plot.add(g); return g; };
+  const kinds = [['kelp', 'fan', 'rock', 'kelp', 'tubes', 'column', 'fan', 'jar'], ['mast', 'barrel', 'kelp', 'rock', 'cannon', 'kelp', 'anchor', 'barrel'], ['spike', 'lamp', 'spike', 'vent', 'bones1', 'spike', 'skull', 'lamp']][b];
+  // Three rows on each side: low things by the path, tall things behind.
+  for (const side of [-1, 1]) for (let i = 0; i < 13; i++) {
+    const row = i % 3, kind = kinds[(i * 3 + (side > 0 ? 1 : 0)) % kinds.length], x = side * ([3.7, 5.1, 6.7][row] + scatter(-0.3, 0.4)), z = (i + (side > 0 ? 0.5 : 0)) * 2 + scatter(-0.3, 0.3);
+    if (kind === 'bones1') set('spike', x, z, 1.2); else if (kind === 'fan' || kind === 'tubes') set(kind, x, z, 1, ['red', 'orange', 'magenta', 'yellow'][(i + row) % 4]); else set(kind, x, z, row === 2 ? 1.15 : row ? 0.95 : 0.62);
+  }
+  for (const [x, z, y, c] of [[-4.2, 5, 4, 'yellow'], [3.8, 13, 4.6, 'orange'], [-3.4, 21, 5, 'cyan']]) set('fish', x, z, 0.8, c).position.y = y;
+  if (b === 1) { set('ribs', 0.001, 4.8); set('ribs', 0.001, 17.8, 1.08); }
+  if (b === 2) { set('bones', 0.001, 4.8); set('bones', 0.001, 17.8, 1.1); }
+  if (b === 0) for (const z of [4.8, 17.8]) for (const s of [-1, 1]) { const g = new THREE.Group(); coral(g, 5.2, s > 0 ? 'magenta' : 'orange'); g.position.set(s * 5.4, 0, -z); g.rotation.z = s * 0.45; g.scale.z = 0.5; plot.add(g); }
+  swaying = false;
+  for (const { geometry, material } of bake(plot)) for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(geometry, material); m.position.z = 12 - k * LOOP; m.castShadow = k < 2; m.receiveShadow = true; land.add(m); }
+  // Far away, where the path never gets to: great flat shapes in the murk.
+  const far = new THREE.Group(); far.name = 'far';
+  const shapes = [
+    [blob([[-30, -3], [-22, 6], [-15, 3], [-9, 9], [-4.5, 2], [0, 1], [5, 3], [10, 10], [16, 4], [23, 7], [30, -3]]), poly([[-9, -2], [-9, 8], [-9.8, 8.4], [-9.8, 9.2], [-3, 9.2], [-3, 8.4], [-3.8, 8], [-3.8, -2], [-5, -2], [-5, 7.6], [-7.8, 7.6], [-7.8, -2]])],
+    [blob([[-30, -3], [-20, 3], [-10, 1], [0, 2], [12, 1], [22, 4], [30, -3]]), poly([[-13, 1], [-11, 5], [-4, 4], [5, 4.2], [12, 7], [13, 5.4], [10.6, 0], [7, -2], [-10, -2]]), poly([[-5, 4], [-4.8, 13], [-4.4, 13], [-4.2, 10.5], [-1, 10], [-1, 9.6], [-4.2, 9.8], [-4, 4]]), poly([[3, 4], [4.6, 15], [5, 15], [5, 11.5], [8.6, 10.4], [8.4, 10], [4.8, 10.8], [4, 4]])],
+    [poly([[-30, -3], [-26, 9], [-22, 2], [-18, 12], [-13, 3], [-9, 15], [-5, 2], [0, 1], [4, 3], [8, 13], [12, 4], [17, 16], [21, 3], [26, 10], [30, -3]]), poly([[-16, 22], [-13, 9], [-11, 21], [-7, 11], [-4, 22], [0, 14], [4, 22], [7, 10], [11, 21], [14, 8], [17, 22]])],
+  ][b];
+  shapes.forEach((s, i) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(s, 10), new THREE.MeshBasicMaterial({ fog: false })); m.position.set(0, -0.6, -44 + i * 2.5); m.userData.depth = i / shapes.length; far.add(m); });
+  land.add(far); land.visible = false; world.add(land);
+  return land;
+}
+function buildWorld() {
+  grain = paperTexture(); inkMaterial = new THREE.MeshBasicMaterial({ color: INK });
+  world = new THREE.Group(); scene.add(world);
+  const TAU = Math.PI * 2, bump = (a, z) => { const k = TAU * z / LOOP; return Math.sin(a * 3 + k) * 0.5 + Math.sin(a * 5 - k * 2) * 0.35 + Math.sin(a * 9 + k * 4) * 0.2 + Math.sin(a * 2 + k * 3) * 0.4; };
+  // Ground and cliffs are solid, and repeat every LOOP so the walk never ends.
+  groundMaterial = new THREE.MeshStandardMaterial({ map: grain, roughness: 1 }); cliffMaterial = new THREE.MeshStandardMaterial({ map: grain, roughness: 1, flatShading: true, side: THREE.DoubleSide });
+  const ground = new THREE.PlaneGeometry(22, REACH, 34, REACH); ground.rotateX(-Math.PI / 2); ground.translate(0, 0, 14 - REACH / 2);
+  const p = ground.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, floorAt(x) + (Math.abs(x) < 3 ? 0.05 : 0.16) * bump(x * 0.6, z) - 0.06); } ground.attributes.uv.array.forEach((v, i, all) => { all[i] = v * (i % 2 ? REACH : 22); }); ground.computeVertexNormals();
+  const floor = new THREE.Mesh(ground, groundMaterial); floor.receiveShadow = true; floor.name = 'slides'; world.add(floor);
+  for (const side of [-1, 1]) {
+    const pos = [], uv = [], index = [], up = 9;
+    for (let j = 0; j <= REACH; j++) for (let i = 0; i <= up; i++) { const z = 14 - j, t = i / up, h = t * (5.2 + 1.6 * Math.sin(TAU * z / LOOP * 2 + side) + 0.9 * Math.sin(TAU * z / LOOP * 5)); pos.push(side * (8.1 + t * 1.6 + bump(t * 2 + side, z) * 0.55), h - 0.3, z); uv.push(j, h); }
+    for (let j = 0; j < REACH; j++) for (let i = 0; i < up; i++) { const q = j * (up + 1) + i; index.push(q, q + 1, q + up + 1, q + 1, q + up + 2, q + up + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
+    const cliff = new THREE.Mesh(g, cliffMaterial); cliff.name = 'slides'; world.add(cliff);
+  }
+  // Light falling from the surface, as long pale cut-outs.
+  const beam = new THREE.MeshBasicMaterial({ transparent: true, opacity: DARK ? 0.07 : 0.22, depthWrite: false, fog: false, side: THREE.DoubleSide }); sky = { beam, beams: [] };
+  for (let i = 0; i < 5; i++) { const w = 0.6 + i % 3 * 0.5, m = new THREE.Mesh(new THREE.ShapeGeometry(poly([[-w * 0.5, 13], [w * 0.5, 13], [w * 1.6, -0.5], [-w * 1.6, -0.5]])), beam); m.position.set(-6 + i * 3.2, 0, -13 - (i * 7) % 11); m.rotation.z = -0.22; world.add(m); sky.beams.push(m); }
+  const c = document.createElement('canvas'); c.width = 8; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+  for (let b = 0; b < 3; b++) lands.push(buildLand(b));
+}
+// The colour of the water: light above, murk ahead, and everything far off fading into it.
+function setWater(biome) {
+  const murk = DARK ? mix(mix('background', biome, 0.34), '#000000', 0.12) : mix('background', biome, 0.3), top = DARK ? mix(mix('background', biome, 0.75), '#ffffff', 0.06) : mix('background', '#ffffff', 0.6);
+  const g = scene.background.image.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 256); fall.addColorStop(0, top); fall.addColorStop(0.42, murk); fall.addColorStop(1, murk); g.fillStyle = fall; g.fillRect(0, 0, 8, 256); scene.background.needsUpdate = true;
+  scene.fog.color.set(murk); scene.fog.near = 11; scene.fog.far = 40;
+  groundMaterial.color.set(DARK ? mix(mix('yellow', biome, 0.45), 'background', 0.45) : mix(mix('yellow', 'background', 0.6), biome, 0.18)); cliffMaterial.color.set(DARK ? mix(mix('muted', biome, 0.4), '#000000', 0.15) : mix(mix('muted', biome, 0.45), 'background', 0.25));
+  sky.beam.color.set(mix(biome, '#ffffff', 0.6));
+  lands.forEach((l, i) => { l.visible = BIOMES[i] === biome; l.getObjectByName('far').children.forEach(m => m.material.color.set(mix(murk, DARK ? biome : mix('muted', biome, 0.5), DARK ? 0.12 + m.userData.depth * 0.16 : 0.14 + m.userData.depth * 0.2))); });
+}
+
+// The creatures: flat drawings too, with a joint wherever one moves.
+const shade = (c, k = 0.3) => mix(c, '#000000', k), pale = (c, k = 0.4) => mix(c, '#ffffff', k);
+const teeth = (g, n, w, y, z, h, color = BONE, bend = 0, down = true) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w; cut(g, poly(down ? [[-w * 0.46, 0], [w * 0.46, 0], [0, -h]] : [[-w * 0.46, 0], [0, h], [w * 0.46, 0]]), color, [x, y + bend * x * x, z + (i % 2) * 0.03]); } };
+const MAKE = {
+  puffer(g) {
+    const c = mix('orange', 'yellow', 0.3);
+    cut(g, spiky(19, 1.78, 1.32), shade(c, 0.4), [0, 0, -0.3]); cut(g, spiky(17, 1.6, 1.28, 1.7), shade(c, 0.15), [0, 0, -0.12]);
+    cut(g, oval(1.34, 1.26), c, [0, 0, 0.05]); cut(g, blob([[-1.15, -0.25], [0, -0.42], [1.15, -0.25], [0.85, -0.95], [0, -1.2], [-0.85, -0.95]]), BONE, [0, 0, 0.18]);
+    for (const [x, y, r] of [[-0.75, 0.85, 0.17], [-0.2, 1.02, 0.12], [0.4, 0.95, 0.19], [0.9, 0.62, 0.11]]) cut(g, oval(r), shade(c, 0.35), [x, y, 0.16]);
+    for (const s of [-1, 1]) { const f = joint(g, [s * 1.25, -0.1, -0.02], s * 0.3); f.name = s > 0 ? 'ar' : 'al'; cut(f, blob([[0, 0.22], [s * 0.55, 0.5], [s * 0.85, 0.2], [s * 0.7, -0.05], [s * 0.82, -0.3], [s * 0.45, -0.42], [0, -0.2]]), 'red'); }
+    cut(g, blob([[-0.35, 1.15], [-0.15, 1.75], [0.1, 1.55], [0.3, 1.8], [0.45, 1.1]]), 'red', [0, 0, -0.2]);
+    for (const s of [-1, 1]) eye(g, s * 0.55, 0.3, 0.26, 0.31, { lid: shade(c, 0.25), angry: 0.35 });
+    cut(g, oval(0.34, 0.2), INK, [0, -0.36, 0.28]); cut(g, poly([[-0.2, 0.02], [0.2, 0.02], [0.17, -0.12], [-0.17, -0.12]]), '#ffffff', [0, -0.2, 0.34]);
+  },
+  hermit(g) {
+    const c = mix('red', 'orange', 0.4), shell = mix('magenta', BONE, 0.35);
+    for (let i = 0; i < 5; i++) { const r = 1.5 - i * 0.28; cut(g, petal(14 - i, r, 0.07), i % 2 ? pale(shell, 0.35) : shade(shell, 0.12 + i * 0.05), [0.5 + i * 0.12, 0.35 + i * 0.1, -0.5 + i * 0.13]); }
+    cut(g, ribbon([[1.2, 0.5], [0.8, 0.95], [0.5, 0.5], [0.95, 0.2], [1.45, 0.55], [1.2, 1.15]], () => 0.045, 40), shade(shell, 0.5), [0.05, 0.05, 0.22]);
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) cut(g, ribbon([[s * 0.4, -0.7], [s * (1 + i * 0.35), -0.55 - i * 0.05], [s * (1.15 + i * 0.4), -1.5]], 0.13), shade(c, 0.15 + i * 0.1), [-0.2, 0, 0.2 - i * 0.1]);
+    cut(g, blob([[-0.95, -0.2], [-0.6, 0.3], [0.1, 0.35], [0.6, 0], [0.5, -0.75], [-0.2, -1], [-0.85, -0.8]]), c, [-0.25, 0, 0.3]);
+    for (const [s, k] of [[-1, 1.15], [1, 0.8]]) { const a = joint(g, [s * 0.75 - 0.3, -0.5, 0.42], s * 0.15); a.name = s > 0 ? 'ar' : 'al'; cut(a, ribbon([[0, 0], [s * 0.45, -0.3], [s * 0.85, 0]], () => 0.15), shade(c, 0.1)); cut(a, blob([[0, 0], [0.42, 0.18], [0.5, 0.7], [0.22, 1.1], [0.2, 0.6], [0.02, 0.5], [-0.12, 0.72], [-0.1, 1.05], [-0.42, 0.65], [-0.36, 0.15]]), c, [s * 0.9, -0.1, 0.12], { size: k }); }
+    for (const s of [-1, 1]) { cut(g, ribbon([[0, 0], [s * 0.08, 0.35], [s * 0.1, 0.65]], () => 0.06), shade(c, 0.2), [s * 0.3 - 0.3, 0.2, 0.36]); eye(g, s * 0.4 - 0.3, 0.95, 0.4, 0.2, { iris: 'cyan', lid: c, angry: 0.15 }); }
+    cut(g, blob([[-0.35, 0], [0, 0.1], [0.35, 0], [0, -0.14]]), INK, [-0.3, -0.42, 0.42]);
+  },
+  shoal(g) {
+    g.userData.flies = [];
+    for (let i = 0; i < 12; i++) {
+      const f = joint(g, [0, 0, 0]), s = i ? scatter(0.42, 0.72) : 1.15, c = i % 3 ? mix('cyan', 'blue', scatter()) : PALETTE.yellow; f.scale.set(s, s, 1);
+      cut(f, blob([[-0.95, 0], [-0.45, 0.42], [0.25, 0.4], [0.75, 0.05], [0.25, -0.36], [-0.45, -0.4]]), c); cut(f, poly([[0.6, 0], [1.2, 0.45], [1.05, 0], [1.2, -0.45]]), shade(c, 0.25), [0, 0, -0.08]); cut(f, poly([[-0.3, 0.35], [0.15, 0.75], [0.3, 0.3]]), shade(c, 0.25), [0, 0, -0.06]);
+      cut(f, blob([[0, 0.1], [0.4, 0.2], [0.35, -0.15], [0, -0.1]]), shade(c, 0.2), [-0.1, -0.05, 0.08]); cut(f, poly([[-0.95, -0.02], [-0.5, -0.06], [-0.6, -0.2]]), INK, [0, 0, 0.08]); eye(f, -0.52, 0.12, 0.08, 0.14, { slit: false, iris: 'red' });
+      g.userData.flies.push({ f, r: i ? scatter(0.8, 1.9) : 0, a: i * 0.57, y: i ? scatter(-1.2, 1.2) : 0, v: scatter(0.5, 0.95), z: i ? scatter(-0.6, 0.6) : 0.7 });
+    }
+  },
+  angler(g) {
+    const c = DARK ? mix('magenta', '#000000', 0.45) : mix('magenta', '#000000', 0.2);
+    const tail = joint(g, [1.35, 0, -0.35], 0.12); cut(tail, poly([[0, 0.3], [0.95, 0.95], [0.75, 0], [0.95, -0.85], [0, -0.3]]), shade(c, 0.25));
+    cut(g, spiky(9, 1.9, 1.5, 1.2, 0.8), shade(c, 0.35), [0.1, 0.05, -0.25]);
+    cut(g, blob([[-1.5, 0.35], [-0.8, 1.15], [0.4, 1.25], [1.4, 0.45], [1.5, -0.25], [0.6, -1.1], [-0.6, -1.25], [-1.45, -0.75]]), c, [0, 0, -0.1]);
+    cut(g, blob([[-1.4, 0.05], [0, 0.32], [1.1, 0.05], [0.95, -0.7], [0, -0.98], [-1.15, -0.8]]), mix('red', '#000000', 0.7), [-0.1, 0, 0.02]);
+    teeth(g, 8, 0.29, 0.22, 0.12, 0.62, BONE, -0.1);
+    const jaw = joint(g, [-0.1, -0.65, 0.2]); jaw.name = 'jaw'; cut(jaw, blob([[-1.4, 0.3], [-0.7, 0.02], [0, -0.06], [0.7, 0.02], [1.2, 0.3], [0.95, -0.4], [0, -0.68], [-1.05, -0.45]]), shade(c, 0.12)); teeth(jaw, 8, 0.27, 0.02, -0.07, 0.6, BONE, 0.13, false);
+    const fin = joint(g, [0.95, -0.1, 0.2], 0.25); cut(fin, blob([[0, 0.2], [0.6, 0.35], [0.5, 0.05], [0.65, -0.2], [0, -0.2]]), pale(c, 0.15));
+    eye(g, -0.62, 0.66, 0.15, 0.27, { iris: 'yellow', lid: shade(c, 0.1), angry: -0.35 }); eye(g, 0.45, 0.72, 0.15, 0.22, { iris: 'yellow', lid: shade(c, 0.1), angry: 0.35 });
+    const rod = joint(g, [-0.1, 1.15, 0.1], 0.08); cut(rod, ribbon([[0, 0], [-0.25, 0.6], [-0.95, 0.75], [-1.4, 0.2]], t => 0.07 - t * 0.03), shade(c, 0.1));
+    const lure = joint(rod, [-1.42, 0.08, 0.12]); lure.name = 'lure'; cut(lure, spiky(8, 0.4, 0.24), 'yellow', [0, 0, 0], { glow: DARK ? 0.8 : 0.2 }); cut(lure, oval(0.19), '#ffffff', [0, 0, 0.08], { glow: DARK ? 0.9 : 0.3 });
+  },
+  jelly(g) {
+    const c = mix('green', 'cyan', 0.35); g.userData.hang = [];
+    for (let i = 0; i < 9; i++) { const x = -1.1 + i * 0.275, h = joint(g, [x, 0.1, -0.3 + (i % 3) * 0.14], 1); const l = 1.3 + (i * 7 % 5) * 0.17; cut(h, ribbon([[0, 0], [0.16, -l * 0.3], [-0.14, -l * 0.6], [0.1, -l]], t => (i % 2 ? 0.1 : 0.06) * (1 - t * 0.7)), i % 2 ? c : shade(c, 0.35)); g.userData.hang.push(h); }
+    cut(g, blob([[-1.5, 0], [-1.35, 0.9], [-0.6, 1.5], [0.6, 1.5], [1.35, 0.9], [1.5, 0], [0.75, -0.12], [0, 0.05], [-0.75, -0.12]]), shade(c, 0.2), [0, 0, 0.1]); cut(g, blob([[-1.2, 0.18], [-1.05, 0.88], [-0.45, 1.32], [0.45, 1.32], [1.05, 0.88], [1.2, 0.18], [0, 0.22]]), c, [0, 0, 0.22]);
+    for (let i = 0; i < 6; i++) cut(g, petal(1, 0.24, 0.05), pale(c, 0.35), [-1.2 + i * 0.48, -0.02 + (i % 2) * 0.04, 0.3]);
+    for (const [x, y, r] of [[-0.7, 1.02, 0.13], [0, 1.2, 0.1], [0.65, 1.02, 0.15]]) cut(g, oval(r), pale(c, 0.45), [x, y, 0.32]);
+    for (const s of [-1, 1]) eye(g, s * 0.45, 0.58, 0.34, 0.26, { iris: 'magenta', lid: shade(c, 0.1), angry: 0.4 });
+    cut(g, ribbon([[-0.28, 0.16], [0, 0.27], [0.28, 0.16]], () => 0.045), INK, [0, 0, 0.36]);
+  },
+  watcher(g) {
+    const c = mix('blue', 'magenta', 0.45); g.userData.hang = [];
+    for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2), h = joint(g, [s * (0.35 + k * 0.2), -0.35 + k * 0.1, -0.1 - k * 0.14], 1); cut(h, ribbon([[0, 0], [s * (0.35 + k * 0.28), -0.75 + k * 0.28], [s * (0.95 + k * 0.28), -0.95 + k * 0.45], [s * (1.15 + k * 0.28), -0.35 + k * 0.42]], 0.26), k % 2 ? shade(c, 0.2) : c); for (let j = 0; j < 4; j++) cut(h, oval(0.07 - j * 0.01, undefined, 12), pale(c, 0.5), [s * (0.22 + k * 0.17 + j * 0.2), -0.42 + k * 0.13 - Math.sin(j * 0.9) * (0.36 - k * 0.1), 0.07]); g.userData.hang.push(h); }
+    cut(g, blob([[-1.15, 0], [-1.25, 0.9], [-0.7, 1.6], [0, 1.78], [0.7, 1.6], [1.25, 0.9], [1.15, 0], [0.5, -0.5], [-0.5, -0.5]]), c, [0, 0, 0.1]); cut(g, spiky(20, 0.98, 0.86), shade(c, 0.4), [0, 0.55, 0.22]);
+    const ball = joint(g, [0, 0.55, 0.3]); cut(ball, oval(0.82), BONE); const pupil = joint(ball, [0, 0, 0.08]); pupil.name = 'pupil'; cut(pupil, oval(0.5), 'yellow', [0, 0, 0], { glow: DARK ? 0.35 : 0 }); cut(pupil, spiky(16, 0.47, 0.34), 'orange', [0, 0, 0.07]); cut(pupil, oval(0.33, 0.13), INK, [0, 0, 0.15]); cut(pupil, oval(0.08), '#ffffff', [0.17, 0.2, 0.2], { glow: 0.6 });
+    cut(g, blob([[-0.95, 0], [-0.75, 0.6], [0, 0.82], [0.75, 0.6], [0.95, 0], [0.5, 0.32], [0, 0.4], [-0.5, 0.32]]), shade(c, 0.1), [0, 0.68, 0.62]);
+  },
+  eel(g) {
+    const c = mix('green', 'yellow', 0.35), path = [[1.9, -1.2], [1.1, -1.35], [0.2, -0.95], [0.9, -0.3], [1.3, 0.5], [0.6, 1.15], [-0.35, 0.95]]; g.userData.hang = [];
+    cut(g, ribbon(path.map(([x, y]) => [x + 0.07, y + 0.07]), t => 0.28 + 0.5 * Math.sin(t * 2.5) * 0.65, 60), mix('red', '#000000', 0.15), [0, 0, -0.25]); cut(g, ribbon(path, t => 0.08 + 0.42 * Math.sin(t * 1.9 + 0.1) * 0.95, 60), c, [0, 0, -0.1]);
+    for (let i = 1; i < 11; i++) { const p = curve(path).getPointAt(i / 12); cut(g, oval(0.12, 0.17), shade(c, 0.35), [p.x, p.y, 0], { turn: i }); }
+    const head = joint(g, [-0.35, 0.85, 0.1], 0.06); cut(head, blob([[0.75, 0.35], [0.1, 0.62], [-0.8, 0.5], [-1.5, 0.2], [-1.4, -0.02], [-0.5, 0.02], [0.1, -0.1], [0.7, -0.4]]), c, [0, 0, 0.12]);
+    cut(head, blob([[-1.3, 0.1], [0, 0.2], [0.35, -0.1], [0, -0.5], [-1.1, -0.65]]), mix('red', '#000000', 0.55), [0, 0, -0.02]);
+    const up = joint(head, [-0.65, 0.04, 0.08]); teeth(up, 7, 0.22, 0, 0, 0.3); const jaw = joint(head, [0.2, -0.15, 0.14]); jaw.name = 'jaw'; cut(jaw, blob([[0.35, 0.1], [-0.3, -0.12], [-1.3, -0.28], [-1.35, -0.5], [-0.5, -0.62], [0.3, -0.4]]), shade(c, 0.1)); const low = joint(jaw, [-0.7, -0.22, -0.05]); teeth(low, 6, 0.2, 0, 0, 0.28, BONE, 0, false);
+    eye(head, -0.25, 0.4, 0.26, 0.2, { iris: 'red', lid: shade(c, 0.2), angry: 0.4 }); cut(head, oval(0.05), INK, [-1.2, 0.2, 0.26]);
+  },
+  crab(g) {
+    const c = mix('blue', 'muted', 0.35);
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) cut(g, ribbon([[s * 0.9, -0.35], [s * (1.6 + i * 0.14), 0.1 - i * 0.35], [s * (1.85 + i * 0.08), -0.95 - i * 0.2]], 0.15), shade(c, 0.2 + i * 0.1), [0, 0, -0.25 - i * 0.09]);
+    cut(g, petal(11, 1.5, 0.09), shade(c, 0.35), [0, 0, -0.12], { turn: 0.2 }).scale.y = 0.76; cut(g, blob([[-1.3, -0.15], [-1, 0.7], [0, 1.02], [1, 0.7], [1.3, -0.15], [0.7, -0.8], [-0.7, -0.8]]), c, [0, 0, 0.05]);
+    for (const [x, y, r] of [[0, 0.62, 0.3], [-0.6, 0.42, 0.22], [0.6, 0.42, 0.22], [-0.3, 0.9, 0.12], [0.32, 0.9, 0.12]]) { cut(g, spiky(6, r, r * 0.82), pale(c, 0.25), [x, y, 0.17]); cut(g, oval(r * 0.4, undefined, 14), shade(c, 0.4), [x, y, 0.25]); }
+    for (const s of [-1, 1]) { const a = joint(g, [s * 1.15, 0, 0.22], s * 0.12); a.name = s > 0 ? 'ar' : 'al'; cut(a, ribbon([[0, 0], [s * 0.5, 0.1], [s * 0.6, 0.6]], () => 0.17), shade(c, 0.15)); cut(a, blob([[0, -0.1], [0.46, 0.2], [0.5, 0.75], [0.2, 1.15], [0.16, 0.62], [0, 0.52], [-0.14, 0.7], [-0.16, 1.08], [-0.46, 0.65], [-0.4, 0.15]]), 'orange', [s * 0.6, 0.5, 0.1], { turn: s * 0.2 }); eye(g, s * 0.34, -0.02, 0.3, 0.21, { iris: 'orange', lid: shade(c, 0.2), angry: 0.35 }); }
+    cut(g, poly([[-0.4, 0], [0.4, 0], [0.28, -0.2], [-0.28, -0.2]]), INK, [0, -0.38, 0.2]); teeth(g, 5, 0.14, -0.38, 0.26, 0.14);
+  },
+  king(g) {
+    const bone = BONE, robe = mix('magenta', '#000000', 0.3), gold = PALETTE.yellow; g.userData.hang = [];
+    for (let i = 0; i < 9; i++) { const x = -1.4 + i * 0.35, h = joint(g, [x, -0.35, -0.35 + (i % 2) * 0.1], 1); cut(h, ribbon([[0, 0], [0.12, -0.6], [-0.1, -1.15 - (i % 3) * 0.2]], 0.24), i % 2 ? robe : shade(robe, 0.3)); g.userData.hang.push(h); }
+    cut(g, blob([[-1.7, -0.6], [-1.35, 0.05], [0, 0.25], [1.35, 0.05], [1.7, -0.6], [0, -1]]), robe, [0, 0, -0.1]); for (let i = 0; i < 7; i++) cut(g, petal(6, 0.16, 0.2), gold, [-1.2 + i * 0.4, -0.45 - Math.cos((i - 3) * 0.5) * 0.16, 0.02]);
+    for (const s of [-1, 1]) { const a = joint(g, [s * 1.35, -0.2, 0.1], s * 0.1); a.name = s > 0 ? 'ar' : 'al'; cut(a, ribbon([[0, 0], [s * 0.5, -0.15], [s * 0.65, 0.55]], () => 0.14), shade(robe, 0.1)); for (let k = 0; k < 4; k++) cut(a, ribbon([[0, 0], [(k - 1.5) * 0.12, 0.25], [(k - 1.5) * 0.2, 0.46]], 0.07), bone, [s * 0.65, 0.5, 0.08]); cut(a, oval(0.16), bone, [s * 0.65, 0.52, 0.12]); }
+    cut(g, blob([[-0.8, 0.9], [-0.72, 1.5], [0, 1.8], [0.72, 1.5], [0.8, 0.9], [0.52, 0.42], [0.42, 0], [-0.42, 0], [-0.52, 0.42]]), bone, [0, 0, 0.15]);
+    for (const s of [-1, 1]) { cut(g, blob([[-0.2, 0.1], [0.05, 0.22], [0.24, 0.02], [0.1, -0.2], [-0.18, -0.15]]), INK, [s * 0.36, 0.95, 0.26]); cut(g, oval(0.085), 'red', [s * 0.36, 0.94, 0.34], { glow: DARK ? 1.2 : 0.2 }); } cut(g, poly([[0, 0.14], [0.1, -0.1], [-0.1, -0.1]]), INK, [0, 0.64, 0.26]);
+    const jaw = joint(g, [0, 0.3, 0.18]); jaw.name = 'jaw'; cut(jaw, blob([[-0.46, 0.12], [0.46, 0.12], [0.34, -0.3], [0, -0.42], [-0.34, -0.3]]), shade(bone, 0.1)); for (let i = 0; i < 5; i++) { cut(g, poly([[-0.065, 0], [0.065, 0], [0.055, -0.15], [-0.055, -0.15]]), '#ffffff', [-0.28 + i * 0.14, 0.43, 0.32]); cut(jaw, poly([[-0.065, 0], [0.065, 0], [0.055, 0.12], [-0.055, 0.12]]), '#ffffff', [-0.28 + i * 0.14, -0.05, 0.1]); }
+    cut(g, poly([[-0.82, 0], [-1, 0.75], [-0.52, 0.38], [-0.28, 0.92], [0, 0.42], [0.28, 0.92], [0.52, 0.38], [1, 0.75], [0.82, 0]]), gold, [0, 1.4, 0.32]); for (const [x, c] of [[-0.45, 'red'], [0, 'cyan'], [0.45, 'red']]) cut(g, spiky(4, 0.13, 0.09), c, [x, 1.55, 0.42], { glow: DARK ? 0.4 : 0 });
+    const sprig = joint(g, [-0.75, 1.35, 0.08]); sprig.rotation.z = 0.5; coral(sprig, 1.1, 'red');
+  },
+  kraken(g) {
+    const c = mix('red', 'magenta', 0.3); g.userData.hang = [];
+    for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2), h = joint(g, [s * (0.3 + k * 0.17), -0.5, 0.35 - k * 0.2], 1); const tip = [s * (0.9 + k * 0.38), -1.3 + k * 0.62]; cut(h, ribbon([[0, 0], [s * (0.35 + k * 0.28), -0.8 + k * 0.1], [s * (1 + k * 0.32), -1 + k * 0.25], [s * (1.5 + k * 0.22), -0.35 + k * 0.5], tip.map((v, n) => n ? v + 0.75 : v + s * 0.2)], 0.28, 40), k % 2 ? shade(c, 0.25) : c); for (let j = 0; j < 6; j++) { const p = curve([[0, 0], [s * (0.35 + k * 0.28), -0.8 + k * 0.1], [s * (1 + k * 0.32), -1 + k * 0.25], [s * (1.5 + k * 0.22), -0.35 + k * 0.5]]).getPointAt(0.15 + j * 0.14); cut(h, oval(0.09 - j * 0.01, undefined, 12), pale(c, 0.55), [p.x, p.y, 0.07]); } g.userData.hang.push(h); }
+    cut(g, poly([[-0.55, 0.9], [-1.45, 1.35], [-0.9, 1.75], [0, 2.1], [0.9, 1.75], [1.45, 1.35], [0.55, 0.9]]), shade(c, 0.3), [0, 0, 0]);
+    cut(g, blob([[-0.95, -0.4], [-1.05, 0.5], [-0.65, 1.3], [0, 2.05], [0.65, 1.3], [1.05, 0.5], [0.95, -0.4], [0, -0.75]]), c, [0, 0, 0.45]);
+    for (const [x, y, r] of [[0, 1.45, 0.14], [-0.25, 1.1, 0.1], [0.28, 1.12, 0.12], [0, 0.85, 0.08]]) cut(g, oval(r), shade(c, 0.3), [x, y, 0.56]);
+    for (const s of [-1, 1]) eye(g, s * 0.48, 0.28, 0.58, 0.34, { iris: 'yellow', lid: shade(c, 0.15), angry: 0.38 }); cut(g, poly([[-0.26, 0.12], [0.26, 0.12], [0.1, -0.15], [0, -0.35], [-0.1, -0.15]]), INK, [0, -0.28, 0.62]);
+  },
+  deep(g) {
+    const c = DARK ? mix('background', '#000000', 0.55) : mix('foreground', '#000000', 0.35), rim = mix('red', '#000000', 0.25); g.userData.hang = [];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + 0.2, h = joint(g, [Math.cos(a) * 1.3, Math.sin(a) * 0.95, -0.45 + (i % 2) * 0.12], 0.5); cut(h, ribbon([[0, 0], [Math.cos(a) * 0.6 - Math.sin(a) * 0.3, Math.sin(a) * 0.5], [Math.cos(a) * 1.15 + Math.sin(a) * 0.2, Math.sin(a) * 0.95]], 0.3), i % 2 ? c : rim); g.userData.hang.push(h); }
+    cut(g, spiky(22, 1.95, 1.65, 0, 0.78), rim, [0, 0, -0.2]); cut(g, petal(13, 1.8, 0.06), c, [0, 0, -0.05]).scale.y = 0.8;
+    // The maw: rings of teeth, each a card further in.
+    cut(g, oval(1.3, 0.72), mix('red', '#000000', 0.45), [0, -0.42, 0.1]); cut(g, oval(1.08, 0.56), mix('red', '#000000', 0.7), [0, -0.42, 0.18]); cut(g, oval(0.7, 0.32), INK, [0, -0.42, 0.26]);
+    const ringTeeth = (n, rx, ry, h, z) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832; cut(g, poly([[-0.1, 0], [0.1, 0], [0, h]]), BONE, [Math.cos(a) * rx, -0.42 + Math.sin(a) * ry, z], { turn: a + Math.PI / 2 }); } }; ringTeeth(14, 0.9, 0.44, 0.24, 0.3); ringTeeth(20, 1.24, 0.7, 0.4, 0.38);
+    for (const [x, y, r] of [[0, 0.78, 0.36], [-0.68, 0.72, 0.24], [0.68, 0.72, 0.24], [-1.15, 0.42, 0.17], [1.15, 0.42, 0.17], [-0.36, 1.16, 0.15], [0.36, 1.16, 0.15]]) eye(g, x, y, 0.15, r, { iris: 'red' });
+  },
+};
+// The stops between fights, as small stage sets.
+const gem = [[0, 0.42], [0.36, 0.14], [0.22, -0.4], [-0.22, -0.4], [-0.36, 0.14]];
+MAKE.wreck = g => {
+  const wood = mix('orange', '#000000', 0.45); g.userData.prizes = [];
+  cut(g, blob([[-2.8, -1.7], [-2.2, -1.1], [0, -0.95], [2.3, -1.1], [2.9, -1.7]]), mix('yellow', 'background', 0.45), [0, 0, -0.5]);
+  cut(g, blob([[-1.35, 0], [-1.3, 0.75], [0, 1.1], [1.3, 0.75], [1.35, 0]]), shade(wood, 0.35), [0, -0.55, -0.4]); cut(g, blob([[-1.1, 0], [-1.05, 0.55], [0, 0.82], [1.05, 0.55], [1.1, 0]]), INK, [0, -0.52, -0.3]);
+  for (let i = 0; i < 15; i++) cut(g, oval(0.17), i % 3 ? 'yellow' : mix('yellow', '#ffffff', 0.4), [-1.05 + i * 0.15, -0.55 + Math.sin(i * 2.2) * 0.1 + 0.14 * Math.sin(i / 14 * 3.1), -0.2 + (i % 3) * 0.06], { glow: DARK ? 0.12 : 0 });
+  cut(g, poly([[-1.35, 0], [1.35, 0], [1.22, -0.95], [-1.22, -0.95]]), wood, [0, -0.6, 0.05]); for (const x of [-0.95, 0.95]) cut(g, poly([[-0.1, 0.02], [0.1, 0.02], [0.1, -0.97], [-0.1, -0.97]]), 'yellow', [x, -0.6, 0.13]); cut(g, petal(1, 0.2, 0), 'yellow', [0, -0.72, 0.14]); cut(g, oval(0.06), INK, [0, -0.74, 0.22]);
+  for (let i = 0; i < 3; i++) { const p = joint(g, [(i - 1) * 1.6, 0.85 + (i === 1 ? 0.3 : 0), 0.25]); cut(p, spiky(12, 0.66, 0.5), BONE, [0, 0, -0.1], { glow: DARK ? 0.15 : 0 }); g.userData.prizes.push({ p, mats: cut(p, poly(gem), '#ffffff', [0, 0, 0], { mats: [face('#ffffff', 0.2), face('#ffffff'), inkMaterial] }).material }); cut(p, poly([[-0.36, 0.14], [0.36, 0.14], [0.14, 0.02], [-0.14, 0.02]]), mix(BONE, 'muted', 0.15), [0, 0, 0.07], { thick: 0.02 }); }
+};
+MAKE.charts = g => {
+  for (const s of [-1, 1]) cut(g, ribbon([[s * 1.1, -0.6], [s * 1.5, -1.2], [s * 1.75, -1.85]], () => 0.12), shade(PALETTE.orange, 0.5), [0, 0, -0.5]); cut(g, poly([[-2.7, -0.95], [2.7, -0.95], [2.6, -1.3], [-2.6, -1.3]]), shade(PALETTE.orange, 0.35), [0, 0, -0.45]);
+  const paper = mix('yellow', PAPER, 0.7), ink = mix('orange', '#000000', 0.6);
+  cut(g, blob([[-2.4, -1.1], [-2.5, 1], [-1.2, 1.15], [0, 0.95], [1.2, 1.15], [2.5, 0.95], [2.35, -1.15], [1, -0.98], [-1, -1.2]]), shade(paper, 0.3), [0.08, -0.06, -0.35]); cut(g, blob([[-2.3, -1], [-2.4, 0.95], [-1.2, 1.08], [0, 0.9], [1.2, 1.08], [2.4, 0.9], [2.25, -1.05], [1, -0.9], [-1, -1.1]]), paper, [0, 0, -0.2]);
+  for (const b of [[[-1.9, 0.2], [-1.4, 0.75], [-0.8, 0.6], [-0.9, 0.1], [-1.5, -0.1]], [[0.3, -0.2], [0.9, 0.1], [1.2, -0.4], [0.7, -0.75], [0.2, -0.6]], [[1.4, 0.6], [1.9, 0.75], [1.8, 0.3]]]) cut(g, blob(b), mix('green', paper, 0.35), [0, 0, -0.1]);
+  for (let i = 0; i < 11; i++) { const p = curve([[-1.6, -0.6], [-0.6, -0.4], [-0.3, 0.4], [0.8, 0.55], [1.6, -0.1]]).getPointAt(i / 10); if (i < 10) cut(g, oval(0.055, 0.055, 10), 'red', [p.x, p.y, -0.08]); else for (const t of [0.78, -0.78]) cut(g, poly([[-0.24, -0.05], [0.24, -0.05], [0.24, 0.05], [-0.24, 0.05]]), 'red', [p.x, p.y, -0.05], { turn: t }); }
+  const rose = joint(g, [-1.35, -0.35, 0.2]); cut(rose, oval(0.62), mix('yellow', '#000000', 0.3)); cut(rose, oval(0.52), PAPER, [0, 0, 0.08]); cut(rose, spiky(4, 0.46, 0.12), ink, [0, 0, 0.14]); const needle = joint(rose, [0, 0, 0.22]); needle.name = 'needle'; cut(needle, poly([[0, 0.44], [0.09, 0], [-0.09, 0]]), 'red'); cut(needle, poly([[0, -0.44], [0.09, 0], [-0.09, 0]]), 'blue');
+  cut(g, poly([[-0.17, 0], [0.17, 0], [0.15, 0.85], [-0.15, 0.8]]), BONE, [1.95, -1.35, 0.35]); cut(g, blob([[-0.4, 0], [0.4, 0], [0.3, -0.18], [-0.3, -0.18]]), 'yellow', [1.95, -1.33, 0.42]);
+  const flame = joint(g, [1.95, -0.45, 0.4]); g.userData.flames = [flame]; cut(flame, blob([[-0.17, 0.1], [0, 0.72], [0.17, 0.12], [0, -0.04]]), 'orange', [0, 0, 0], { glow: DARK ? 1 : 0.2 }); cut(flame, blob([[-0.08, 0.1], [0, 0.4], [0.08, 0.1], [0, 0.02]]), 'yellow', [0, 0, 0.08], { glow: DARK ? 1.2 : 0.3 });
+};
+MAKE.air = g => {
+  g.userData.bubbles = []; const c = mix('cyan', '#ffffff', 0.2);
+  cut(g, blob([[-1.7, -0.9], [-1.55, 0.6], [-0.8, 1.45], [0, 1.65], [0.8, 1.45], [1.55, 0.6], [1.7, -0.9], [0, -0.75]]), mix('yellow', '#000000', 0.35), [0, 0, -0.35]); cut(g, blob([[-1.35, -0.75], [-1.2, 0.5], [-0.6, 1.2], [0, 1.35], [0.6, 1.2], [1.2, 0.5], [1.35, -0.75], [0, -0.62]]), c, [0, 0, -0.22], { glow: DARK ? 0.25 : 0 });
+  cut(g, blob([[-1.28, -0.3], [-0.65, -0.16], [0, -0.32], [0.65, -0.16], [1.28, -0.3], [1.3, -0.75], [0, -0.62], [-1.3, -0.75]]), mix('blue', '#000000', 0.15), [0, 0, -0.12]); cut(g, poly([[-1.85, -0.75], [1.85, -0.75], [1.75, -1.1], [-1.75, -1.1]]), mix('yellow', '#000000', 0.2), [0, 0, 0.02]); for (let i = 0; i < 9; i++) cut(g, oval(0.075), mix('yellow', '#ffffff', 0.35), [-1.5 + i * 0.375, -0.92, 0.1]);
+  cut(g, ribbon([[0, 1.6], [0.1, 2.3], [-0.1, 3.4]], () => 0.07), shade(BONE, 0.3), [0, 0, -0.3]);
+  for (let i = 0; i < 9; i++) { const b = joint(g, [scatter(-2.3, 2.3), 0, 0.15 + (i % 3) * 0.15]), r = scatter(0.12, 0.34); const ring = oval(r); ring.holes.push(new THREE.Path(V2(Array.from({ length: 30 }, (_, k) => [Math.cos(-k / 30 * 6.2832) * r * 0.82, Math.sin(-k / 30 * 6.2832) * r * 0.82])))); cut(b, ring, pale(c, 0.4), [0, 0, 0], { glow: 0.3 }); cut(b, oval(r * 0.16), '#ffffff', [-r * 0.4, r * 0.4, 0.02], { glow: 0.4 }); g.userData.bubbles.push({ b, p: i / 9 }); }
+};
+MAKE.pool = g => {
+  g.userData.hang = []; const rock = mix('muted', 'background', 0.2);
+  cut(g, blob([[-2.9, -1.7], [-2.5, -0.5], [-1.4, -0.7], [0, -0.3], [1.3, -0.65], [2.4, -0.4], [2.9, -1.7]]), rock, [0, 0, -0.45]); cut(g, blob([[-2.6, -1.7], [-1.9, -0.95], [0, -0.75], [1.9, -1], [2.6, -1.7]]), shade(rock, 0.3), [0, 0, 0.1]);
+  for (const [x, y, c, n, l] of [[-1.5, -0.65, 'green', 9, 1.2], [0.15, -0.45, 'magenta', 11, 1.55], [1.6, -0.6, 'orange', 9, 1.15]]) { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) / n * 2.1, h = joint(g, [x + a * 0.18, y, -0.25 + (i % 3) * 0.1], 0.7); cut(h, ribbon([[0, 0], [Math.sin(a) * l * 0.4, l * 0.5], [Math.sin(a) * l, Math.cos(a) * l]], t => 0.09 - t * 0.02), i % 2 ? c : pale(c, 0.3)); cut(h, oval(0.1), pale(c, 0.55), [Math.sin(a) * l, Math.cos(a) * l, 0.04], { glow: DARK ? 0.3 : 0 }); g.userData.hang.push(h); } cut(g, blob([[-0.42, 0], [0.42, 0], [0.5, -0.55], [-0.5, -0.55]]), shade(PALETTE[c], 0.25), [x, y + 0.05, 0.08]); }
+  for (const [x, y, s, c] of [[-0.7, -1.15, 0.42, 'yellow'], [1, -1.2, 0.32, 'red'], [2.1, -1.35, 0.25, 'yellow']]) { cut(g, spiky(5, s, s * 0.45), c, [x, y, 0.24], { turn: x }); cut(g, spiky(5, s * 0.5, s * 0.2), pale(PALETTE[c], 0.4), [x, y, 0.32], { turn: x }); }
+};
+const ROOM_SIGN = {
+  wreck: n => { cut(n, spiky(12, 0.6, 0.47), shade(BONE, 0.15), [0, 0, -0.08]); cut(n, poly(gem), 'magenta', [0, 0, 0]); cut(n, poly([[-0.36, 0.14], [0.36, 0.14], [0.14, 0.02], [-0.14, 0.02]]), pale(PALETTE.magenta, 0.4), [0, 0, 0.07], { thick: 0.02 }); },
+  charts: n => { cut(n, oval(0.52), BONE, [0, 0, -0.08]); cut(n, spiky(4, 0.48, 0.14), 'orange', [0, 0, 0], { glow: DARK ? 0.3 : 0 }); cut(n, oval(0.09), INK, [0, 0, 0.08]); },
+  air: n => { cut(n, oval(0.42), 'cyan', [0, -0.05, 0], { glow: DARK ? 0.4 : 0 }); cut(n, oval(0.12, 0.17), '#ffffff', [-0.16, 0.12, 0.08], { glow: 0.5, turn: -0.6 }); cut(n, oval(0.16), 'cyan', [0.42, 0.42, 0], { glow: DARK ? 0.4 : 0 }); },
+  pool: n => { cut(n, spiky(5, 0.56, 0.25), 'green', [0, 0, 0], { glow: DARK ? 0.3 : 0 }); cut(n, spiky(5, 0.28, 0.12), BONE, [0, 0, 0.08]); },
+};
+MAKE.fork = g => {
+  const arch = (w, h) => { const p = []; for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; p.push([Math.cos(a) * w, h + Math.sin(a) * w]); } return [...p, [-w, -1.75], [w, -1.75]]; };
+  g.userData.doors = [];
+  for (let i = 0; i < 3; i++) {
+    const d = joint(g, [(i - 1) * 3.2, 0, i === 1 ? -0.5 : 0.3]), u = d.userData, plain = { ink: 0.03 }; d.rotation.y = (1 - i) * 0.22; u.signs = {}; u.deep = [];
+    const stone = mix('muted', BONE, 0.3);
+    cut(d, blob([[-1.75, -1.8], [-1.6, 0.4], [-1.25, 1.5], [0, 2.05], [1.25, 1.5], [1.6, 0.4], [1.75, -1.8]]), shade(stone, 0.35), [0, 0, -0.1]);
+    for (let k = 0; k < 3; k++) u.deep.push(cut(d, poly(arch(1.02 - k * 0.2, 0.35 - k * 0.14)), '#ffffff', [0, 0, 0.02 + k * 0.08], { ...plain, mats: [face('#ffffff', k === 2 ? 0.3 : 0), face('#ffffff'), inkMaterial] }).material);
+    for (let k = 0; k <= 10; k++) { const a = Math.PI * k / 10; cut(d, poly([[-0.18, -0.15], [0.18, -0.15], [0.21, 0.16], [-0.21, 0.16]]), k % 2 ? BONE : mix('yellow', '#000000', 0.25), [Math.cos(a) * 1.14, 0.35 + Math.sin(a) * 1.14, 0.3 + (k % 2) * 0.03], { turn: a - Math.PI / 2 }); }
+    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) cut(d, poly([[-0.2, 0], [0.2, 0], [0.18, 0.4], [-0.18, 0.4]]), k % 2 ? stone : shade(stone, 0.15), [s * 1.16, -1.78 + k * 0.41, 0.28], { turn: s * (k % 2 ? 0.05 : -0.04) });
+    for (const [kind, draw] of Object.entries(ROOM_SIGN)) { const n = joint(d, [0, 0.1, 0.5]); draw(n); u.signs[kind] = n; }
+    g.userData.doors.push(d);
+  }
+};
+
+function buildSparks() {
+  const make = (n, size, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  motes = make(90, 0.13, 0.55); sparks = make(320, 0.2, 1);
+  const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, scatter(-6, 6), scatter(0.2, 6), scatter(-20, -3));
+  for (let i = 0; i < 320; i++) { sparkBits.push({ life: 0, v: new THREE.Vector3() }); sparks.geometry.attributes.position.setY(i, -50); }
+}
+let sparkNext = 0;
+function burst(x, y, z, color, n, power = 4) {
+  const p = sparks.geometry.attributes.position, c = sparks.geometry.attributes.color, col = new THREE.Color(PALETTE[color] ?? color);
+  for (let k = 0; k < n; k++) { const i = sparkNext = (sparkNext + 1) % sparkBits.length, a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = power * (0.3 + Math.random()); p.setXYZ(i, x, y, z); c.setXYZ(i, col.r, col.g, col.b); sparkBits[i].life = 0.6 + Math.random() * 0.7; sparkBits[i].v.set(Math.cos(a) * s * v, u * v + 1.5, Math.sin(a) * s * v); }
+  c.needsUpdate = true;
+}
+
+function build() {
+  buildWorld(); buildSparks();
+  stage = new THREE.Group(); scene.add(stage);
+  // High on the left, so every standee throws its outline across the sand.
+  sun.position.set(-7, 11, 2); sun.target.position.set(0.5, 0, -10); scene.add(sun.target); sun.intensity = DARK ? 1.9 : 1.7; sun.shadow.mapSize.set(...(INPUT.lite ? [1024, 1024] : [2048, 2048])); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 45 });
+  lampFoe = new THREE.PointLight('#ffffff', DARK ? 11 : 4, 9); lampFoe.position.set(0.4, 2.8, -5.8); scene.add(lampFoe);
+  if (BLOOM) {
+    composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.5, 0.85)); composer.addPass(new THREE.OutputPass());
+  }
+  $('path').innerHTML = Array.from({ length: DEPTHS }, (_, i) => `<i class="${BOSS_AT[i + 1] ? 'boss' : ''}"></i>`).join('');
+  const press = event => { const el = event.target.closest('[data-card],[data-btn],[data-choice],[data-slot]'); if (!el || state !== 'playing') return; _unlockSound(); if (event.button === 0) uiQueue.push({ ...el.dataset }); };
+  $('ui').addEventListener('pointerdown', press);
+  $('ui').addEventListener('pointerover', event => { const el = event.target.closest('[data-card],[data-choice],[data-slot]'); if (!el || state !== 'playing' || busy()) return; const list = el.dataset.card !== undefined ? G.fight?.hand : null; cursor = list ? Math.max(0, list.indexOf(Number(el.dataset.card))) : Number(el.dataset.choice ?? el.dataset.slot); mark(); });
+  titleLine();
+}
+function titleLine() {
+  const s = FIXED_SEED ? null : saved.get('state', null);
+  $('begin').innerHTML = s?.v === 1 ? `<span class="key" data-key="Space">Space</span> to go on from fathom ${s.run.depth} · <span class="key" data-key="n">N</span> for a new dive` : '<span class="key" data-key="Space">Space</span> to dive';
+}
+function screenInput(key) {
+  if (key === 'n' && state === 'title') { if (!FIXED_SEED) saved.remove('state'); startRound(); return true; }
+  return false;
+}
+
+// What a controller's buttons and a finger's buttons mean at this moment.
+window.CONTROLS = () => bookOpen ? { pad: { a: 'Space', b: 'v', rb: 'v' } }
+  : G?.phase === 'fight' ? { pad: { a: 'f', x: 'Space', y: 'x', lb: 'c', rb: 'v' } }
+  : { pad: { b: 'x', rb: 'v' }, touch: G?.phase === 'room' ? [['x', 'Skip']] : G?.phase === 'swap' ? [['x', 'Back']] : [], menu: { x: 'n' } };
+let tipTimer = 0;
+function showTip(i) { const m = G.run.curios[i]; clearTimeout(tipTimer); if (!m) return $('tip').classList.remove('show'); $('tip').innerHTML = `<b>${CURIOS[m.id].name}</b><span></span>`; $('tip').lastChild.textContent = document.querySelector(`#shelf [data-slot="${i}"] span`)?.textContent ?? ''; $('tip').classList.add('show'); tipTimer = setTimeout(() => $('tip').classList.remove('show'), 4000); }
+
+let U = 16, compact = false;
+function resized() {
+  compact = innerHeight < 500;                                   // a phone on its side: bigger type, its own layout
+  U = compact ? Math.min(innerWidth / 64, innerHeight / 29.5) : Math.min(innerWidth / 80, innerHeight / 50);
+  $('ui').classList.toggle('compact', compact);
+  $('ui').style.fontSize = `${U}px`;
+  const half = Math.max(Math.tan(THREE.MathUtils.degToRad(25)), 0.74 / camera.aspect);
+  camera.fov = Math.min(95, THREE.MathUtils.radToDeg(Math.atan(half)) * 2);
+  camera.updateProjectionMatrix();
+  composer?.setSize(innerWidth, innerHeight);
+  layout();
+}
+
+// ---- THE TABLE: what is on screen follows G, acted out step by step through a queue.
+let seq = [], seqTime = 0, tweens = [], uiQueue = [], cursor = 0, picked = [], sortBy = 'rank', bookOpen = false, played = [], clock = 0, travel = 0;
+let show3d = { off: 0, kind: null }, look = { x: 0, z: 0 }, foeAct = { lunge: 0, hurt: 0, charge: 0, dead: 0 }, seen = {};
+const cardViews = new Map();
+const busy = () => seq.length > 0 || seqTime > 0;
+const then = (wait, fn) => seq.push([wait, fn]);
+const tween = (seconds, fn) => tweens.push({ t: 0, seconds, fn });
+const ease = t => t * t * (3 - 2 * t);
+
+function reset() {
+  const keep = FIXED_SEED ? null : saved.get('state', null);
+  if (keep?.v === 1 && keep.run && keep.phase) G = keep; else newGame();
+  seq = []; seqTime = 0; tweens = []; uiQueue = []; picked = []; played = []; bookOpen = false; look = { x: 0, z: 0 };
+  foeAct = { lunge: 0, hurt: 0, charge: 0, dead: 0 };
+  $('book').classList.remove('show'); $('floats').innerHTML = ''; $('fade').style.opacity = 0;
+  for (const v of cardViews.values()) v.el.remove();
+  cardViews.clear();
+  score = G.run.score;
+  refresh(); arrive(12);
+}
+function save() { if (!FIXED_SEED && state === 'playing') saved.set('state', G); }
+
+// Numbers on screen, kept apart from G so they change when the hit lands and not before.
+function refresh() {
+  const { run, fight: f } = G;
+  seen = { depth: run.depth, hp: run.hp, max: run.max, tosses: f ? f.tosses : run.tosses, block: f ? f.block : 0, pile: f ? f.pile.length : run.deck.length, chips: 0, mult: 0, name: '', note: '',
+    foe: f ? { kind: f.kind, hp: f.hp, max: f.max, venom: f.venom, shell: f.shell, blight: f.blight, act: intent() } : null };
+  if (f) sortHand();
+  paint();
+}
+const big = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : Math.round(n * 100) / 100 + '';
+function bar(id, value, most, label) { const el = $(id); for (const i of el.querySelectorAll('i')) i.style.transform = `scaleX(${Math.max(0, Math.min(1, value / most))})`; el.querySelector('span').textContent = label; }
+function paint() {
+  const s = seen, fight = G.phase === 'fight' || s.foe;
+  $('depth').textContent = s.depth;
+  [...$('path').children].forEach((el, i) => { el.classList.toggle('done', i + 1 < s.depth); el.classList.toggle('now', i + 1 === s.depth); });
+  bar('hp', s.hp, s.max, `${s.hp} / ${s.max}`);
+  $('block').textContent = s.block; $('tosses').textContent = s.tosses; $('pile').textContent = s.pile;
+  for (const [id, v] of [['chips', s.chips], ['mult', s.mult]]) { $(id).textContent = big(v); $(id).classList.toggle('tight', big(v).length > 5); }
+  $('hand-name').textContent = s.name; $('hand-note').textContent = s.note;
+  $('foe').style.display = s.foe ? '' : 'none';
+  if (s.foe) {
+    const foe = FOES[s.foe.kind];
+    $('foe').querySelector('h2').textContent = foe.name; $('foe').querySelector('p').textContent = foe.trait;
+    bar('foe-hp', s.foe.hp, s.foe.max, `${s.foe.hp.toLocaleString()} / ${s.foe.max.toLocaleString()}`);
+    const a = s.foe.act, does = { hit: `Next: hits for ${a.n}`, wait: `Winding up to hit for ${a.n}`, shell: `Next: grows ${a.n} shell`, mend: `Next: mends ${a.n}` }[a.what];
+    $('foe').querySelector('.tags').innerHTML = `<span class="tag ${a.what === 'hit' ? 'threat' : ''}">${does}</span>${s.foe.blight >= 0 ? `<span class="tag">${suitIcon(s.foe.blight)} ${SUITS[s.foe.blight].name} inked</span>` : ''}${s.foe.venom ? `<span class="tag">${suitIcon(3)} Venom ${s.foe.venom}</span>` : ''}${s.foe.shell ? `<span class="tag">Shell ${s.foe.shell}</span>` : ''}`;
+  }
+  $('buttons').style.display = G.phase === 'fight' && fight ? '' : 'none';
+  $('cards').style.display = s.foe ? '' : 'none';
+  const swapping = G.phase === 'swap';
+  $('shelf').classList.toggle('swapping', swapping);
+  $('shelf').innerHTML = Array.from({ length: SLOTS }, (_, i) => { const m = G.run.curios[i]; return m ? `<div class="panel curio ${swapping ? 'swap' : ''}" data-slot="${i}">${curioArt(m.id)}<div><b>${CURIOS[m.id].name}</b><span>${CURIOS[m.id].text(m.n)}</span></div></div>` : '<div class="panel curio empty"><span class="dim">empty</span></div>'; }).join('');
+  mark();
+}
+function mark() {
+  const f = G.fight;
+  for (const [id, v] of cardViews) { v.el.classList.toggle('cur', !!f && !played.length && f.hand[cursor] === id); v.el.classList.toggle('sel', picked.includes(id)); v.el.classList.toggle('blight', !!seen.foe && cardOf(id)?.s === seen.foe.blight); }
+  document.querySelectorAll('.choice').forEach((el, i) => el.classList.toggle('on', i === cursor));
+  if (G.phase === 'swap') document.querySelectorAll('.curio').forEach((el, i) => el.classList.toggle('on', i === cursor));
+  $('play').disabled = !picked.length; $('toss').disabled = !picked.length || !f?.tosses;
+  { const label = `Sort by ${sortBy === 'rank' ? 'suit' : 'rank'}`; if ($('sort').dataset.label !== label) { $('sort').dataset.label = label; $('sort').innerHTML = `${label}<i> · <span data-key="c">C</span></i>`; } }
+}
+function preview() {
+  if (!G.fight) return;
+  if (!picked.length) Object.assign(seen, { name: '', note: 'Pick up to five cards', chips: 0, mult: 0 });
+  else { const ev = evaluate(G.fight.hand.filter(id => picked.includes(id)).map(cardOf)), b = handBase(ev.type); Object.assign(seen, { name: HANDS[ev.type].name, note: halved(ev.type, G.fight) ? 'This foe halves it!' : `level ${levelOf(ev.type)}`, chips: b.chips, mult: b.mult }); }
+  paint();
+}
+function sortHand() { const by = sortBy === 'rank' ? (a, b) => b.r - a.r || a.s - b.s : (a, b) => a.s - b.s || b.r - a.r; G.fight.hand = G.fight.hand.map(cardOf).sort(by).map(c => c.id); }
+
+// Cards glide to where layout() says they belong.
+function viewOf(id) {
+  let v = cardViews.get(id);
+  if (!v) {
+    const el = document.createElement('div'); el.className = 'card'; el.dataset.card = id; el.innerHTML = cardArt(cardOf(id)); $('cards').append(el);
+    v = { el, x: innerWidth / U - 4, y: innerHeight / U + 8, r: 0.6, s: 0.8, tx: 0, ty: 0, tr: 0, ts: 1, pop: 0, vx: 0 };
+    cardViews.set(id, v);
+  }
+  return v;
+}
+function layout() {
+  if (!G?.fight) return;
+  const W = innerWidth / U, H = innerHeight / U, hand = G.fight.hand.filter(id => cardViews.has(id) && !played.includes(id)), gap = Math.min(5.9, (compact ? 37 : 40) / Math.max(1, hand.length - 1)), mid = compact ? (W - 12) / 2 : W / 2, low = compact ? H - 5 : H - 8.7;
+  hand.forEach((id, i) => { const v = viewOf(id), k = i - (hand.length - 1) / 2; v.tx = mid + k * gap; v.ty = low + k * k * 0.07 - (picked.includes(id) ? 2 : 0); v.tr = k * 0.022; v.ts = 1; v.el.style.zIndex = i; });
+  played.forEach((id, i) => { const v = viewOf(id); v.tx = mid + (i - (played.length - 1) / 2) * 6.6; v.ty = H - (compact ? 15.2 : 18.6); v.tr = 0; v.ts = 1.05; v.el.style.zIndex = 20 + i; });
+}
+function discard(ids) { for (const id of ids) { const v = cardViews.get(id); if (!v) continue; cardViews.delete(id); v.gone = 0.5; v.tx = -8; v.ty = innerHeight / U - 4; v.tr = -1; leaving.push(v); } }
+const leaving = [];
+function dealIn(ids) {
+  sortHand();
+  ids.forEach((id, i) => then(0.055, () => { viewOf(id); sound(300 + i * 25, 0.05, 'triangle', 500, 0.05); noise(0.04, 0.05, 3000); layout(); mark(); }));
+}
+
+function float(text, x, y, color, size = 1.6, seconds = 1) {
+  const el = document.createElement('div'); el.className = 'float'; el.textContent = text;
+  el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}em;--t:${seconds}s;transform:translate(-50%,-50%)`;
+  el.addEventListener('animationend', () => el.remove()); $('floats').append(el);
+}
+const bright = name => mix(name, DARK ? '#ffffff' : '#000000', 0.25);
+function onFoe(text, color, size = 2.4, dy = 0) { tmp.set((Math.random() - 0.5) * 1.2, 2.3 + dy * 0.8, -8).project(camera); float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, color, size, 1.3); }
+function onMe(text, color, size = 1.8) { float(text, innerWidth / 2 + (Math.random() - 0.5) * 80, innerHeight * 0.66, color, size, 1.3); }
+
+// Bring on whatever G says is ahead: a creature, a room or a fork.
+function arrive(distance = 16) {
+  const kind = G.phase === 'fight' ? G.fight.kind : G.phase === 'fork' ? 'fork' : G.room.kind;
+  biomeNow = BIOMES[Math.min(2, Math.floor((G.run.depth - 1) / 4))]; setWater(biomeNow);
+  const mc = motes.geometry.attributes.color, c = new THREE.Color(mix(biomeNow, DARK ? '#ffffff' : '#000000', 0.45)); for (let i = 0; i < mc.count; i++) mc.setXYZ(i, c.r, c.g, c.b); mc.needsUpdate = true;
+  stage.clear();
+  if (!models[kind]) { const outer = new THREE.Group(), g = new THREE.Group(); outer.add(g); cards = new Map(); MAKE[kind](g); g.scale.z = kind === 'fork' ? 0.5 : 0.22; g.position.y = FOES[kind] ? 1.95 : 1.72; models[kind] = outer; outer.userData.mats = [...cards.values()].map(([m]) => ({ m, color: m.emissive.clone(), i: m.emissiveIntensity })); }
+  foeModel = models[kind]; stage.add(foeModel);
+  foeModel.position.set(0, 0, 0); foeModel.scale.setScalar(1); foeModel.rotation.set(0, 0, 0);
+  foeAct = { lunge: 0, hurt: 0, charge: 0, dead: 0 };
+  show3d = { off: distance, kind, up: 0 };
+  const inner = foeModel.children[0].userData;
+  if (kind === 'fork') {
+    inner.doors.forEach((d, i) => { const color = ROOMS[G.doors[i]].color; d.userData.deep.forEach(([f, e], k) => { f.color.set(mix(color, DARK ? 'background' : '#ffffff', DARK ? 0.72 - k * 0.22 : 0.05 + k * 0.25)); f.emissive.copy(f.color); e.color.set(mix(color, '#ffffff', 0.5)); }); for (const [k, s] of Object.entries(d.userData.signs)) s.visible = k === G.doors[i]; });
+  }
+  if (kind === 'wreck') G.room.offers.forEach((o, i) => { const col = CURIOS[o.id].color === 'foreground' ? shade(BONE, 0.2) : PALETTE[CURIOS[o.id].color]; for (const m of inner.prizes[i].mats.slice(0, 2)) { m.color.set(col); m.emissive.set(col); } });
+  const from = travel; let steps = 0;
+  $('say').style.display = 'none'; $('choices').innerHTML = '';
+  then(1.25, () => tween(1.25, t => { const k = ease(t); show3d.off = distance * (1 - k); travel = from + distance * k; show3d.up = Math.max(0, (t - 0.5) / 0.5); if (Math.floor(t * 4) > steps && t < 1) { steps++; noise(0.09, 0.07, 350); } }));
+  then(0.05, () => {
+    if (G.phase !== 'fight') return options();
+    const boss = FOES[kind].boss; shake = boss ? 0.5 : 0.15; sound(boss ? 90 : 150, 0.5, 'sawtooth', boss ? 45 : 90, 0.12); noise(0.4, 0.1, 400);
+    cursor = 0; dealIn(G.fight.hand); then(0.1, preview);
+  });
+}
+
+function options() {
+  const say = (h, p) => { $('say').style.display = ''; $('say').querySelector('h2').textContent = h; $('say').querySelector('p').innerHTML = p; };
+  let list = [];
+  if (G.phase === 'fork') { say('Three ways down', 'Choose one. Something waits beyond.'); list = G.doors.map(k => ({ art: SIGNS[k], title: ROOMS[k].name, text: ROOMS[k].text })); }
+  if (G.phase === 'room') { const k = G.room.kind; say({ wreck: 'A wreck', charts: 'A chart room', air: 'An air bell', pool: 'A tide pool' }[k], `${{ wreck: 'Take one curio. You can carry five.', charts: 'Study one hand.', air: 'Room to breathe. Choose one.', pool: 'Change your deck. Choose one.' }[k]} <span class="dim"><span class="key" data-key="x">X</span> to swim past and mend 5</span>`); list = G.room.offers.map(o => ({ art: offerArt(o), ...describe(o) })); }
+  if (G.phase === 'swap') { say('Your shelf is full', `Choose the curio on the right that <b>${CURIOS[G.incoming.id].name}</b> replaces. <span class="dim"><span class="key" data-key="x">X</span> to go back</span>`); }
+  $('choices').innerHTML = list.map((o, i) => `<div class="panel choice" data-choice="${i}">${o.art}<b>${o.title}</b><span>${o.text}</span></div>`).join('');
+  cursor = list.length ? 1 : 0;
+  paint();
+}
+
+function choose(i) {
+  if (G.phase === 'fork') {
+    sound(330, 0.15, 'triangle', 660, 0.1);
+    enterRoom(G.doors[i]); save();
+    $('choices').innerHTML = ''; $('say').style.display = 'none';
+    then(0.8, () => tween(0.8, t => { look.x = (i - 1) * 2.8 * ease(Math.min(1, t * 1.5)); look.z = -8.4 * ease(t); $('fade').style.opacity = Math.max(0, t * 2.2 - 1.2); }));
+    then(0.05, () => { look = { x: 0, z: 0 }; refresh(); tween(0.4, t => { $('fade').style.opacity = 1 - t; }); arrive(8); });
+    return;
+  }
+  const offer = G.phase === 'swap' ? G.incoming : G.room.offers[i], done = G.phase === 'swap' ? takeOffer(offer, i) : takeOffer(offer);
+  if (!done) { sound(260, 0.1, 'triangle', 200, 0.1); save(); options(); return; }
+  walkOn(offer);
+}
+function walkOn(offer) {
+  save();
+  [523, 659, 784].forEach((f, i) => then(0.07, () => sound(f, 0.25, 'triangle', f, 0.1)));
+  burst(0, 1.9, -8, offer ? ROOMS[show3d.kind]?.color ?? 'magenta' : 'cyan', 60, 4);
+  $('choices').innerHTML = ''; $('say').style.display = 'none';
+  Object.assign(seen, { hp: G.run.hp, max: G.run.max }); paint();
+  then(0.35, () => {});
+  leaveStage();
+}
+// Walk past what stood here, then on to the next thing.
+function leaveStage() {
+  then(0.55, () => tween(0.55, t => { $('fade').style.opacity = t; look.z = -3 * ease(t); }));
+  then(0.02, () => { look = { x: 0, z: 0 }; refresh(); tween(0.5, t => { $('fade').style.opacity = 1 - t; }); arrive(); });
+}
+
+function toss() {
+  if (!picked.length || !G.fight.tosses) { sound(140, 0.1, 'square', 110, 0.06); return; }
+  const ids = [...picked]; picked = [];
+  const events = tossCards(ids); save();
+  noise(0.2, 0.12, 2500); discard(ids); layout();
+  seen.tosses = G.fight.tosses; seen.pile = G.fight.pile.length;
+  then(0.2, () => { dealIn(events[1].ids); then(0.05, () => { cursor = Math.min(cursor, G.fight.hand.length - 1); layout(); preview(); }); });
+}
+
+function play() {
+  if (!picked.length) { sound(140, 0.1, 'square', 110, 0.06); return; }
+  const ids = G.fight.hand.filter(id => picked.includes(id)), arts = G.fight, kind = arts.kind;
+  const events = playHand(ids);
+  save();
+  if (G.phase === 'lost' || G.phase === 'won') if (!FIXED_SEED) saved.remove('state');
+  picked = []; played = ids;
+  act(events, arts, kind);
+}
+// Acts out what playHand already settled.
+function act(events, f, kind) {
+  const foe = FOES[kind], bump = i => { const el = $('shelf').children[i]; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
+  const overCard = (id, text, color) => { const v = cardViews.get(id); if (v) { v.pop = 1; float(text, v.x * U, (v.y - 5.4) * U, color, 1.35, 0.75); } };
+  const gained = s => [s.dChips ? `+${s.dChips}` : '', s.dMult ? `+${s.dMult} mult` : ''].filter(Boolean).join(' ');
+  for (const ev of events) {
+    if (ev.e === 'hand') {
+      then(0.42, () => { layoutPlayed(); Object.assign(seen, { name: HANDS[ev.type].name, note: `level ${levelOf(ev.type)}`, chips: ev.chips, mult: ev.mult }); paint(); noise(0.12, 0.12, 1800); const on = new Set(ev.steps.map(s => s.card)); ev.ids.forEach(id => cardViews.get(id).el.classList.toggle('idle', !on.has(id))); });
+      ev.steps.forEach((s, i) => then(Math.max(0.1, 0.27 - i * 0.012), () => {
+        seen.chips = s.chips; seen.mult = s.mult; paint();
+        const pitch = 330 * 2 ** (Math.min(i, 22) / 12);
+        if (s.blight) { overCard(s.card, 'inked', bright('green')); sound(120, 0.12, 'sawtooth', 90, 0.06); return; }
+        if (s.card !== undefined) { overCard(s.card, gained(s), bright(s.dMult ? 'red' : 'blue')); sound(pitch, 0.12, 'triangle', pitch * 1.02, 0.14); }
+        else { bump(s.curio); const el = $('shelf').children[s.curio].getBoundingClientRect(); float(s.times ? `×${s.times}` : gained(s), el.left - U * 2.6, el.top + el.height / 2, bright(s.times || s.dMult ? 'red' : 'blue'), s.times ? 2 : 1.4, 0.9); sound(pitch * (s.times ? 1.5 : 1), s.times ? 0.25 : 0.14, s.times ? 'square' : 'triangle', pitch * (s.times ? 2 : 1.1), s.times ? 0.08 : 0.14); }
+      }));
+      then(0.2, () => {});
+    }
+    if (ev.e === 'strike') then(0.75, () => {
+      const share = Math.min(1, ev.damage / seen.foe.max);
+      Object.assign(seen.foe, { hp: ev.foeHp, shell: ev.shell, venom: ev.venom }); seen.hp = ev.hp; seen.block = ev.block; score = ev.score; seen.note = `${ev.damage.toLocaleString()} damage${ev.half ? ', halved' : ''}`; paint();
+      onFoe(ev.damage.toLocaleString(), bright('yellow'), 2.6 + share * 2.4); if (ev.half) onFoe('halved', bright('muted'), 1.5, -0.8); if (ev.soaked) onFoe(`shell −${ev.soaked}`, bright('cyan'), 1.5, -1);
+      foeAct.hurt = 1; shake = 0.15 + share * 0.5; burst(0, 1.9, -8, foe.boss ? 'red' : 'yellow', 25 + Math.floor(share * 90), 4 + share * 5);
+      noise(0.3 + share * 0.3, 0.25, 500 + share * 1200); sound(180, 0.25, 'square', 50, 0.1);
+      const got = []; if (ev.fx.heal) got.push(['green', `+${ev.fx.heal} hull`]); if (ev.fx.block) got.push(['cyan', `+${ev.fx.block} block`]); if (ev.fx.cost) got.push(['red', `−${ev.fx.cost} hull`]); got.forEach(([c, t], i) => float(t, innerWidth / 2 + (i - (got.length - 1) / 2) * U * 11, innerHeight - 24.500 * U, bright(c), 1.4, 1.4));
+      discard(played); played = []; layout();
+    });
+    if (ev.e === 'venom') then(0.5, () => { seen.foe.hp = ev.foeHp; seen.foe.venom = ev.venom; paint(); onFoe(`venom ${ev.n.toLocaleString()}`, bright('green'), 1.8); foeAct.hurt = 0.5; burst(0, 1.9, -8, 'green', 25, 2); sound(200, 0.3, 'sawtooth', 70, 0.06); });
+    if (ev.e === 'dead') then(1, () => { seen.foe.hp = 0; paint(); tween(0.9, t => { foeAct.dead = t; }); burst(0, 1.9, -8, 'yellow', 120, 7); shake = 0.5; noise(0.7, 0.3, 700); [392, 523, 659, 784].forEach((p, i) => setTimeout(() => sound(p, 0.3, 'triangle', p, 0.12), i * 70)); });
+    if (ev.e === 'hit') {
+      then(0.3, () => { tween(0.6, t => { foeAct.lunge = t < 0.5 ? ease(t * 2) : ease(2 - t * 2); }); sound(110, 0.3, 'sawtooth', 220, 0.07); });
+      then(0.6, () => {
+        seen.hp = ev.hp; seen.block = Math.max(0, seen.block - ev.n); seen.foe.hp = ev.foeHp; paint();
+        onMe(ev.hurt ? `−${ev.hurt}${ev.blocked ? ` (${ev.blocked} blocked)` : ''}` : 'Blocked!', bright(ev.hurt ? 'red' : 'cyan'), 2.2);
+        if (ev.hurt) { shake = Math.min(0.9, 0.3 + ev.hurt * 0.02); noise(0.35, 0.3, 450); sound(140, 0.3, 'square', 40, 0.12); hurtFlash(); } else { sound(700, 0.12, 'triangle', 500, 0.12); noise(0.06, 0.15, 5000); }
+        if (ev.mended) onFoe(`+${ev.mended}`, bright('green'), 1.8);
+      });
+    }
+    if (ev.e === 'wait') then(0.55, () => { onFoe('winding up', bright('orange'), 1.6); sound(80, 0.5, 'sawtooth', 240, 0.08); });
+    if (ev.e === 'shell') then(0.55, () => { seen.foe.shell = ev.shell; paint(); onFoe('shell', bright('cyan'), 1.8); noise(0.2, 0.2, 3500); sound(500, 0.15, 'square', 250, 0.06); });
+    if (ev.e === 'mend') then(0.55, () => { seen.foe.hp = ev.foeHp; paint(); onFoe(`+${ev.n}`, bright('green'), 1.9); sound(300, 0.4, 'sine', 600, 0.12); });
+    if (ev.e === 'steal') then(0.35, () => { onMe('Two cards carried off', bright('magenta'), 1.4); discard(ev.ids); layout(); noise(0.25, 0.12, 4000); });
+    if (ev.e === 'draw') then(0.05, () => { dealIn(ev.ids); then(0.05, () => { const keep = seen.note; cursor = Math.min(cursor, G.fight.hand.length - 1); refresh(); layout(); preview(); seen.note = keep; paint(); }); });
+    if (ev.e === 'lost') then(0.5, () => endRound(false, { title: 'ALL HANDS LOST', detail: `${foe.name} got you at fathom ${G.run.depth}. Your best hand did ${G.run.top.toLocaleString()} damage.` }));
+    if (ev.e === 'won') then(0.5, () => endRound(true, { title: 'THE DEEP IS STILL', detail: `You touched the bottom and lived. Your best hand did ${G.run.top.toLocaleString()} damage.` }));
+    if (ev.e === 'onward') then(0.1, () => { discard([...cardViews.keys()]); leaveStage(); });
+  }
+}
+function layoutPlayed() { layout(); mark(); }
+function hurtFlash() { INPUT.rumble(0.8, 180); $('fade').style.background = mix('red', 'background', 0.2); tween(0.35, t => { $('fade').style.opacity = 0.4 * (1 - t); if (t >= 1) $('fade').style.background = ''; }); }
+
+function toggleBook() {
+  bookOpen = !bookOpen; $('book').classList.toggle('show', bookOpen); sound(bookOpen ? 500 : 400, 0.06, 'triangle', bookOpen ? 700 : 300, 0.06);
+  if (!bookOpen) return;
+  const rows = Object.entries(HANDS).reverse().map(([id, h]) => { const b = handBase(id); return `<tr><td><b>${h.name}</b></td><td class="dim">${h.how}</td><td>lv ${levelOf(id)}</td><td><b>${b.chips} × ${b.mult}</b></td></tr>`; }).join('');
+  const left = new Set(G.fight ? G.fight.pile : G.run.deck.map(c => c.id)), count = (s, r) => G.run.deck.filter(c => c.s === s && c.r === r && left.has(c.id)).length;
+  const ranks = Array.from({ length: 13 }, (_, i) => 14 - i);
+  $('book').innerHTML = `<div><h2>Poker hands</h2><table>${rows}</table></div><div><h2>Cards left in the pile</h2><table class="deck"><tr><td></td>${SUITS.map((_, s) => `<td>${suitIcon(s)}</td>`).join('')}</tr>${ranks.map(r => `<tr><td><b>${rankName(r)}</b></td>${SUITS.map((_, s) => { const n = count(s, r); return `<td class="${n ? '' : 'none'}">${n || '·'}</td>`; }).join('')}</tr>`).join('')}</table><p>${SUITS.map((u, s) => `${suitIcon(s)} ${u.name}: ${u.does}`).join('<br>')}</p><p class="dim">Venom takes 1% of a creature's health per point each turn, then fades by one. Damage past your block costs hull.</p></div>`;
+}
+
+function update(dt) {
+  const hurry = busy() && isHeld('action') ? 2.4 : 1;
+  dt *= hurry; clock += dt;
+  for (const t of tweens) { t.t = Math.min(1, t.t + dt / t.seconds); t.fn(t.t); }
+  tweens = tweens.filter(t => t.t < 1);
+  if (busy()) {
+    seqTime -= dt;
+    while (seqTime <= 0 && seq.length && state === 'playing') { const [wait, fn] = seq.shift(); const rest = seq; seq = []; fn(); seq = [...seq, ...rest]; seqTime += wait; }
+    if (!seq.length && seqTime < 0) seqTime = 0;
+    uiQueue.length = 0;
+    return;
+  }
+  seqTime = 0;
+  const ui = uiQueue.shift() ?? {};
+  if (wasPressed('book') || ui.btn === 'book') return toggleBook();
+  if (bookOpen) { if (wasPressed('action') || wasPressed('toss') || wasClicked(0) || Object.keys(ui).length) toggleBook(); return; }
+  if (ui.slot !== undefined && G.phase !== 'swap') return showTip(Number(ui.slot));
+  const move = (wasPressed('right') ? 1 : 0) - (wasPressed('left') ? 1 : 0), rise = (wasPressed('down') ? 1 : 0) - (wasPressed('up') ? 1 : 0);
+  const digit = DIGITS.findIndex((_, i) => wasPressed(`n${i + 1}`));
+  const step = (n, d) => { if (d && n) { cursor = (cursor + d + n) % n; sound(520, 0.03, 'triangle', 560, 0.04); mark(); } };
+  if (G.phase === 'fight') {
+    const hand = G.fight.hand;
+    step(hand.length, move);
+    const flips = [];
+    if (ui.card !== undefined && hand.includes(Number(ui.card))) flips.push(Number(ui.card));
+    DIGITS.forEach((_, i) => { if (i < hand.length && wasPressed(`n${i + 1}`)) flips.push(hand[i]); });   // fast fingers can land two in one step
+    if (flips.length) cursor = hand.indexOf(flips.at(-1));
+    if (wasPressed('flip') && hand.length) flips.push(hand[cursor]);
+    if (rise && picked.includes(hand[cursor]) === (rise > 0)) flips.push(hand[cursor]);
+    for (const flip of flips) {
+      if (picked.includes(flip)) { picked = picked.filter(id => id !== flip); sound(420, 0.05, 'triangle', 340, 0.08); }
+      else if (picked.length < 5) { picked.push(flip); sound(440 + picked.length * 60, 0.06, 'triangle', 700, 0.08); }
+      else { sound(140, 0.1, 'square', 110, 0.06); float('Five cards at most', innerWidth / 2, innerHeight - 15.5 * U, bright('orange'), 1.2); }
+    }
+    if (flips.length) { layout(); preview(); }
+    if (wasPressed('sort') || ui.btn === 'sort') { const at = hand[cursor]; sortBy = sortBy === 'rank' ? 'suit' : 'rank'; sortHand(); cursor = Math.max(0, G.fight.hand.indexOf(at)); layout(); mark(); noise(0.08, 0.08, 3000); }
+    else if (wasPressed('toss') || ui.btn === 'toss') toss();
+    else if (wasPressed('action') || ui.btn === 'play') play();
+    return;
+  }
+  const n = G.phase === 'swap' ? SLOTS : 3;
+  step(n, move || (G.phase === 'swap' ? rise : 0));
+  if (wasPressed('toss')) { if (G.phase === 'swap') { G.phase = 'room'; G.incoming = null; save(); options(); } else if (G.phase === 'room') { leaveRoom(); walkOn(null); } return; }
+  let pickIt = ui.choice ?? (G.phase === 'swap' ? ui.slot : undefined);
+  if (digit >= 0 && digit < n) pickIt = digit;
+  if (wasPressed('action')) pickIt = cursor;
+  if (pickIt === undefined && G.phase === 'fork' && wasClicked(0)) { const hit = pick(foeModel.children[0].userData.doors); if (hit) pickIt = foeModel.children[0].userData.doors.findIndex(d => { let o = hit.object; while (o && o !== d) o = o.parent; return o === d; }); }
+  if (pickIt !== undefined) { cursor = Number(pickIt); mark(); choose(cursor); }
+}
+
+let time = 0;
+const eyeAt = { x: 0, y: 0 };
+function draw(dt) {
+  const still = state === 'paused'; if (!still) time += dt;
+  $('ui').classList.toggle('off', state === 'title' || (state === 'help' && _helpFrom === 'title')); $('ui').classList.toggle('inert', state !== 'playing');
+  if (still) return;
+  const damp = THREE.MathUtils.damp;
+  if (state === 'title' || state === 'help') show3d.off = damp(show3d.off, 1.5, 2, dt);
+  // The swell rocks you, the mouse leans you to either side, and walking bobs: flat things slide past each other.
+  eyeAt.x = damp(eyeAt.x, (pointer.x + INPUT.look.x) * 0.9 + Math.sin(time * 0.43) * 0.22, 4, dt); eyeAt.y = damp(eyeAt.y, (pointer.y - INPUT.look.y) * 0.35 + Math.sin(time * 0.61) * 0.08, 4, dt);
+  swell.value = time; for (const m of world.children) if (m.name === 'slides') m.position.z = travel % LOOP; for (const l of lands) for (const m of l.children) if (m.isMesh) m.position.z = (m.userData.z ??= m.position.z) + travel % LOOP;
+  camera.position.set(look.x + eyeAt.x, 2.5 + eyeAt.y + Math.abs(Math.sin(travel * 0.85)) * 0.1, look.z); camera.lookAt(look.x + eyeAt.x * 0.3, 1.3, look.z - 9); camera.rotation.z += Math.sin(travel * 0.85) * 0.006;
+  sky.beams.forEach((m, i) => { m.rotation.z = -0.22 + Math.sin(time * 0.2 + i) * 0.04; });
+  const a = foeAct; a.hurt = damp(a.hurt, 0, 6, dt);
+  const winding = G.phase === 'fight' && seen.foe && planNow(G.fight)[0] === 'hit' && planNow(G.fight)[1] >= 2 ? 1 : 0; a.charge = damp(a.charge, winding, 3, dt);
+  stage.position.set(0, 0, -9 - show3d.off);
+  if (state === 'title' || (state === 'help' && _helpFrom === 'title')) show3d.up = 1;
+  // Things arrive like the page of a pop-up book: flat on the sand, then swinging upright with a wobble.
+  const rise = 1 - show3d.up, tip = -1.5 * rise ** 2 + Math.sin(show3d.up * 9) * 0.12 * rise;
+  if (foeModel) {
+    const g = foeModel.children[0], u = g.userData, isFoe = !!FOES[show3d.kind], t = time;
+    if (isFoe) {
+      const breathe = Math.sin(t * 2.2) * 0.025, squash = a.hurt * 0.22, swell = a.charge * (0.1 + Math.sin(t * 14) * 0.015), fade = 1;
+      const size = fade * (FOES[show3d.kind].boss ? 0.98 : 1);
+      foeModel.scale.set((1 - breathe + squash + swell) * size, (1 + breathe * 1.4 - squash + swell) * size, (1 + a.hurt * 0.8) * Math.max(0.1, fade));
+      const fall = Math.min(1, a.dead * 1.4) ** 2;
+      foeModel.position.set(Math.sin(t * 0.8) * 0.1 + Math.sin(t * 60) * a.hurt * 0.12, Math.sin(t * 1.3) * 0.06 - Math.max(0, a.dead - 0.75) * 3, a.lunge * 3.4 - a.hurt * 0.7); foeModel.rotation.set(tip + a.lunge * 0.28 - a.hurt * 0.2 - fall * 1.5, Math.sin(t * 0.7) * 0.16 + a.hurt * 0.4, Math.sin(t * 0.9) * 0.025);
+      for (const { m, color, i } of foeModel.userData.mats) { const flash = Math.min(1, a.hurt * 1.2); m.emissive.copy(color).lerp(WHITE, flash); m.emissiveIntensity = i * (1 - flash) + flash * 0.7; if (a.charge > 0.02 && !flash) m.emissiveIntensity = i + a.charge * 0.1; if (color.getHex() === 0) m.emissiveIntensity = flash * 0.7; }
+    }
+    if (!isFoe) { foeModel.position.set(0, 0, 0); foeModel.scale.setScalar(show3d.kind === 'fork' ? 0.88 : 1); foeModel.rotation.x = tip; }
+    u.flies?.forEach(({ f, r, a: p, y, v, z }, i) => { const w = t * v + p; f.position.set(Math.cos(w) * r * 1.15 + Math.sin(t * 1.1 + i) * 0.1, y + Math.sin(t * 1.7 * v + p) * 0.15, z); f.rotation.z = Math.sin(t * 3 + i) * 0.08; f.rotation.y = r ? THREE.MathUtils.clamp(-Math.sin(w) * 3, -1, 1) * -0.5 : Math.sin(t) * 0.15; });
+    u.hang?.forEach((h, i) => { h.rotation.z = Math.sin(t * 1.4 + i * 0.8) * 0.13 * (h.userData.sway || 1) * (1 + a.charge); });
+    u.flames?.forEach(f => { f.scale.set(1 + Math.sin(t * 9) * 0.1, 1 + Math.sin(t * 13) * 0.16, 1); });
+    u.bubbles?.forEach(({ b, p }, i) => { const k = (t * 0.14 + p) % 1; b.position.y = -1.9 + k * 4.4; b.rotation.y = Math.sin(t + i) * 0.4; b.scale.setScalar(Math.min(1, k * 6, (1 - k) * 6) + 0.01); });
+    u.prizes?.forEach(({ p }, i) => { const on = state === 'playing' && cursor === i && !busy(); p.userData.k = damp(p.userData.k ?? 0, on ? 1 : 0, 8, dt); p.scale.setScalar(1 + p.userData.k * 0.3); p.rotation.z = Math.sin(t * 1.2 + i * 2) * 0.1; p.position.z = 0.25 + p.userData.k * 0.4; });
+    u.doors?.forEach((d, i) => { const on = state === 'playing' && cursor === i && !busy(); d.userData.k = damp(d.userData.k ?? 0, on ? 1 : 0, 8, dt); for (const s of Object.values(d.userData.signs)) { s.rotation.z = Math.sin(t * 1.3 + i) * 0.12; s.scale.setScalar(1 + d.userData.k * 0.35); s.position.z = 0.25 + d.userData.k * 0.35; } });
+    for (const n of ['al', 'ar']) { const arm = g.getObjectByName(n); if (arm) arm.rotation.z = (n === 'ar' ? 1 : -1) * (Math.sin(t * 1.8) * 0.12 + a.lunge * 0.5 + a.charge * 0.4); }
+    const jaw = g.getObjectByName('jaw'); if (jaw) { jaw.position.y = (jaw.userData.y ??= jaw.position.y) - a.charge * 0.22 - Math.sin(t * 2) * 0.03 - a.lunge * 0.2; }
+    const lure = g.getObjectByName('lure'); if (lure) { lure.rotation.z = t * 0.8; lure.scale.setScalar(1 + a.charge * (0.6 + Math.sin(t * 16) * 0.15)); }
+    const pupil = g.getObjectByName('pupil'); if (pupil) pupil.position.set(pointer.x * 0.22 + Math.sin(t * 0.8) * 0.08, pointer.y * 0.14, 0.08);
+    const needle = g.getObjectByName('needle'); if (needle) needle.rotation.z = Math.sin(t * 0.7) * 1.2 + Math.sin(t * 3) * 0.1;
+  }
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let z = mp.getZ(i), y = mp.getY(i) + dt * (0.08 + (i % 5) * 0.03); if (y > 6) y = 0.1; mp.setXYZ(i, mp.getX(i) + Math.sin(time * 0.6 + i) * dt * 0.12, y, z); } mp.needsUpdate = true;
+  const sp = sparks.geometry.attributes.position; sparkBits.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.v.multiplyScalar(1 - 1.6 * dt); b.v.y += 1.5 * dt; if (b.life <= 0) sp.setXYZ(i, 0, -50, 0); else sp.setXYZ(i, sp.getX(i) + b.v.x * dt, sp.getY(i) + b.v.y * dt, sp.getZ(i) + b.v.z * dt); }); sp.needsUpdate = true;
+  const place = v => { const was = v.x; v.x = damp(v.x, v.tx, 13, dt); v.y = damp(v.y, v.ty, 14, dt); v.r = damp(v.r, v.tr, 12, dt); v.s = damp(v.s, v.ts, 12, dt); v.pop = damp(v.pop, 0, 9, dt); v.vx = damp(v.vx, (v.x - was) / Math.max(dt, 0.001), 10, dt); v.el.style.transform = `translate(${v.x * U}px,${(v.y - v.pop * 0.6) * U}px) rotate(${v.r + Math.max(-0.35, Math.min(0.35, v.vx * 0.006)) + Math.sin(time * 1.5 + v.tx) * 0.008}rad) scale(${v.s * (1 + v.pop * 0.16)})`; };
+  for (const v of cardViews.values()) place(v);
+  for (let i = leaving.length - 1; i >= 0; i--) { const v = leaving[i]; v.gone -= dt; place(v); if (v.gone <= 0) { v.el.remove(); leaving.splice(i, 1); } }
+}
+const WHITE = new THREE.Color('#ffffff');
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = false;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause')) {
+    location.href = '../';                                      // back to all games, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../';   // back to all games, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>

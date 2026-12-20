@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cut-Out Arcade</title><meta name="description" content="Small strange games in paper worlds. Free, in your browser.">
+<link rel="icon" href="paper-trench/icon.svg">
+<style>
+  :root { --night: #16202b; --paper: #f1e8d6; --ink: #10151c; --red: #d4573f; --dim: #a9b3b8; }
+  * { box-sizing: border-box; } body { margin: 0; background: var(--night); color: var(--paper); font: 17px/1.5 Georgia, 'Noto Serif', serif; }
+  header, main, footer { max-width: 1120px; margin: auto; padding: 0 24px; } header { padding-top: 52px; padding-bottom: 26px; }
+  h1 { margin: 0; font-size: clamp(38px, 7vw, 68px); line-height: 1; letter-spacing: -.01em; } header p { margin: 14px 0 0; color: var(--dim); max-width: 34em; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 30px 26px; }
+  a.game { color: var(--ink); background: var(--paper); text-decoration: none; display: block; border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--paper), 7px 10px 0 3px rgb(0 0 0 / .45); transform-origin: 50% 100%; transition: transform .18s; outline: none; }
+  a.game:hover, a.game:focus-visible { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 0 0 3px var(--red), 10px 16px 0 3px rgb(0 0 0 / .45); }
+  .game img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 3px solid var(--ink); } .game div { padding: 14px 18px 18px; } h2 { margin: 0 0 4px; font-size: 27px; line-height: 1.15; } .game p { margin: 0; }
+  footer { color: var(--dim); font-size: 15px; padding-top: 44px; padding-bottom: 50px; } footer p { max-width: 46em; margin: 0 0 8px; }
+  @media (prefers-reduced-motion: reduce) { a.game { transition: none; } }
+</style></head><body>
+<header><h1>The Cut-Out Arcade</h1><p>Small strange games in paper worlds. Pick one and play: nothing to install, nothing to pay.</p></header>
+<main>
+<a class="game" href="paper-trench/"><img src="paper-trench/shot.jpg" alt="" width="1280" height="800"><div><h2>Paper Trench</h2><p>Walk to the bottom of a paper sea. Poker hands are your harpoon.</p></div></a>
+</main>
+<footer><p>Play with a keyboard and mouse, an Xbox or PlayStation controller, a Steam Deck, or your fingers. On a phone, turn it sideways. With a controller, press any button once to wake it.</p><p>Your progress is kept in your own browser.</p></footer>
+<script>
+// A controller can choose a game too.
+const links = [...document.querySelectorAll('a.game')]; let was = true;
+const tick = () => { requestAnimationFrame(tick); const p = [...(navigator.getGamepads?.() ?? [])].find(p => p?.connected); if (!p) return; const b = i => p.buttons[i]?.pressed, x = p.axes[0] ?? 0, y = p.axes[1] ?? 0, by = (b(15) || x > .6 || b(13) || y > .6) ? 1 : (b(14) || x < -.6 || b(12) || y < -.6) ? -1 : 0, now = by || b(0); if (now && !was) { const i = links.indexOf(document.activeElement); if (by) links[i < 0 ? 0 : (i + by + links.length) % links.length].focus({ focusVisible: true }); else if (i >= 0) location.href = links[i].href; } was = !!now; };
+tick();
+</script>
+</body></html>
