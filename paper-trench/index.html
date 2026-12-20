@@ -18,6 +18,7 @@
   #title.show { background: none; place-items: end center; padding-bottom: 7vh; box-sizing: border-box; }
   .key { color: var(--accent); }
   .dim { color: color-mix(in srgb, var(--foreground) 62%, var(--background)); }
+  #help .key { white-space: nowrap; }
   #help table { margin: 12px auto; border-spacing: 20px 5px; font-size: 16px; text-align: left; }
 
   /* Everything in the round is sized in em of #ui, which follows the window. */
@@ -114,6 +115,7 @@
   .compact #choices { bottom: 1em; } .compact .choice { width: 12.6em; padding: .6em; } .compact .choice svg { width: 3.8em; height: 3.8em; } .compact #say { top: .6em; padding: .4em 1.2em; } .compact #say h2 { font-size: 1.3em; }
   .compact #book { font-size: .86em; width: 70em; padding: .6em 1em; line-height: 1.12; } .compact #book h2 { margin: 0 0 .2em; } .compact #book td { padding: .02em .2em; } .compact #book p { margin: .4em 0; }
   @media (max-height: 500px) { .screen > div { padding: 12px 30px; max-width: 94vw; max-height: 94vh; overflow: auto; } #help > div { pointer-events: auto; touch-action: pan-y; } .screen h1 { font-size: 36px; margin-bottom: 6px; } .screen p { font-size: 15px; margin: 5px 0; } #help table { font-size: 13px; border-spacing: 14px 2px; margin: 4px auto; } #title.show { padding-bottom: 3vh; } }
+  #tongue { display: inline-flex; align-items: center; gap: .4em; min-height: 46px; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 0 18px; margin: 0 auto !important; }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
@@ -126,71 +128,72 @@
 <div id="ui" class="off">
   <div id="cards"></div>
   <div id="side" class="panel">
-    <div class="row"><span class="dim">FATHOM</span><span><b class="big" id="depth">1</b><span class="dim"> of 12</span></span></div>
+    <div class="row"><span class="dim" data-t>FATHOM</span><span><b class="big" id="depth">1</b> <span class="dim" data-t>of 12</span></span></div>
     <div id="path"></div>
-    <div class="row"><span class="dim">DAMAGE</span><b id="score">0</b></div>
-    <div class="row"><span class="dim">BEST</span><span id="best">—</span></div>
+    <div class="row"><span class="dim" data-t>DAMAGE</span><b id="score">0</b></div>
+    <div class="row"><span class="dim" data-t>BEST</span><span id="best">—</span></div>
     <div id="hand-name"></div><div id="hand-note" class="dim"></div>
     <div id="calc"><b id="chips">0</b>×<b id="mult">0</b></div>
-    <div class="row"><span class="dim">HULL</span></div><div class="bar" id="hp"><i class="ghost"></i><i></i><span></span></div>
-    <div id="stats"><div><b id="block">0</b><small class="dim">block</small></div><div><b id="tosses">3</b><small class="dim">tosses</small></div><div><b id="pile">52</b><small class="dim">in pile</small></div></div>
+    <div class="row"><span class="dim" data-t>HULL</span></div><div class="bar" id="hp"><i class="ghost"></i><i></i><span></span></div>
+    <div id="stats"><div><b id="block">0</b><small class="dim" data-t>block</small></div><div><b id="tosses">3</b><small class="dim" data-t>tosses</small></div><div><b id="pile">52</b><small class="dim" data-t>in pile</small></div></div>
   </div>
   <div id="foe" class="panel"><h2></h2><p class="dim"></p><div class="bar" id="foe-hp"><i class="ghost"></i><i></i><span></span></div><div class="tags"></div></div>
   <div id="say" class="panel"><h2></h2><p></p></div>
   <div id="shelf"></div>
   <div id="tip" class="panel"></div>
   <div id="choices"></div>
-  <div id="buttons"><button id="play" data-btn="play">Play<i> · <span data-key="Space">Space</span></i></button><button id="toss" data-btn="toss">Toss<i> · <span data-key="x">X</span></i></button><button data-btn="sort" id="sort">Sort<i> · <span data-key="c">C</span></i></button><button data-btn="book">Book<i> · <span data-key="v">V</span></i></button></div>
+  <div id="buttons"><button id="play" data-btn="play" data-t>Play<i> · <span data-key="Space">Space</span></i></button><button id="toss" data-btn="toss" data-t>Toss<i> · <span data-key="x">X</span></i></button><button data-btn="sort" id="sort">Sort<i> · <span data-key="c">C</span></i></button><button data-btn="book" data-t>Book<i> · <span data-key="v">V</span></i></button></div>
   <div id="floats"></div>
   <div id="book" class="panel"></div>
   <div id="fade"></div>
 </div>
 
 <div id="title" class="screen show"><div>
-  <h1>PAPER TRENCH</h1>
-  <p>Walk twelve fathoms down a paper sea. Poker hands are your weapon:<br>damage is chips × mult, and salvaged curios bend the sums.</p>
-  <p class="on-keys"><span class="key">← →</span> move · <span class="key">↑ ↓</span> pick a card · <span class="key">Space</span> play · <span class="key">X</span> toss · or use the mouse</p>
-  <p class="on-touch">Tap cards to pick them, then <span class="key">Play</span> or <span class="key">Toss</span></p>
-  <p class="on-xbox">Stick moves · <span class="key">A</span> pick a card · <span class="key">X</span> play · <span class="key">Y</span> toss</p>
-  <p class="on-ps">Stick moves · <span class="key">Cross</span> pick a card · <span class="key">Square</span> play · <span class="key">Triangle</span> toss</p>
+  <h1 data-t>PAPER TRENCH</h1>
+  <p data-t>Walk twelve fathoms down a paper sea. Poker hands are your weapon:<br>damage is chips × mult, and salvaged curios bend the sums.</p>
+  <p class="on-keys" data-t><span class="key">← →</span> move · <span class="key">↑ ↓</span> pick a card · <span class="key" data-key="Space">Space</span> play · <span class="key">X</span> toss · or use the mouse</p>
+  <p class="on-touch" data-t>Tap cards to pick them, then <span class="key">Play</span> or <span class="key">Toss</span></p>
+  <p class="on-xbox" data-t>Stick moves · <span class="key">A</span> pick a card · <span class="key">X</span> play · <span class="key">Y</span> toss</p>
+  <p class="on-ps" data-t>Stick moves · <span class="key">Cross</span> pick a card · <span class="key">Square</span> play · <span class="key">Triangle</span> toss</p>
   <p id="begin"></p>
-  <p class="dim"><span data-key="?">?</span> for all controls</p>
+  <p class="dim" data-t><span class="key" data-key="?">?</span> for all controls</p>
+  <p id="tongue"></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
-  <h1>PAUSED</h1>
-  <p>Press <span class="key">Esc</span> to resume</p>
-  <p class="leave">Press <span class="key">Q</span> to go back to all games</p>
-  <p>Music <b id="music-level">normal</b> · Press <span class="key" data-key="k">K</span> to change</p>
-  <p class="dim">Your dive is saved as you go.</p>
+  <h1 data-t>PAUSED</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level"></b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
+  <p class="dim" data-t>Your dive is saved as you go.</p>
 </div></div>
 
 <div id="over" class="screen"><div>
   <h1 id="over-title">GAME OVER</h1>
   <p id="over-detail"></p>
   <p id="over-best" class="key"></p>
-  <p>Press <span class="key">Space</span> to dive again</p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> to dive again</p>
 </div></div>
 
 <div id="help" class="screen"><div>
-  <h1>CONTROLS</h1>
+  <h1 data-t>CONTROLS</h1>
   <table>
-    <tr><td class="key">← → / A D</td><td>Move along cards and choices</td></tr>
-    <tr><td class="key">↑ ↓ / W S</td><td>Pick up or put down a card</td></tr>
-    <tr><td class="key">1 – 9</td><td>Pick a card or choice directly</td></tr>
-    <tr><td class="key">Space / Enter</td><td>Play the hand, choose (hold to hurry)</td></tr>
-    <tr><td class="key">X / Backspace</td><td>Toss picked cards for new ones, or skip</td></tr>
-    <tr><td class="key">C</td><td>Sort by rank or suit</td></tr>
-    <tr><td class="key">V</td><td>Book: poker hands, suits and your deck</td></tr>
-    <tr><td class="key">Controller</td><td>Stick or d-pad move, A / Cross picks, X / Square plays, Y / Triangle tosses, LB / L1 sorts, RB / R1 opens the book, B / Circle skips</td></tr>
-    <tr><td class="key">Touch</td><td>Tap cards and buttons; tap a curio to read it</td></tr>
-    <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
-    <tr><td class="key">M</td><td>All sound on or off</td></tr>
-    <tr><td class="key">K</td><td>Music volume, while paused</td></tr>
+    <tr><td class="key">← → / A D</td><td data-t>Move along cards and choices</td></tr>
+    <tr><td class="key">↑ ↓ / W S</td><td data-t>Pick up or put down a card</td></tr>
+    <tr><td class="key">1 – 9</td><td data-t>Pick a card or choice directly</td></tr>
+    <tr><td class="key" data-t>Space / Enter</td><td data-t>Play the hand, choose (hold to hurry)</td></tr>
+    <tr><td class="key">X / Backspace</td><td data-t>Toss picked cards for new ones, or skip</td></tr>
+    <tr><td class="key">C</td><td data-t>Sort by rank or suit</td></tr>
+    <tr><td class="key">V</td><td data-t>Book: poker hands, suits and your deck</td></tr>
+    <tr><td class="key" data-t>Controller</td><td data-t>Stick or d-pad move, A / Cross picks, X / Square plays, Y / Triangle tosses, LB / L1 sorts, RB / R1 opens the book, B / Circle skips</td></tr>
+    <tr><td class="key" data-t>Touch</td><td data-t>Tap cards and buttons; tap a curio to read it</td></tr>
+    <tr><td class="key">Esc / P</td><td data-t>Pause, resume, back to all games</td></tr>
+    <tr><td class="key">M / K / L</td><td data-t>Sound / music, while paused / language, on the title page</td></tr>
   </table>
-  <p class="dim">After every hand the creature acts. Its next move is always shown under its name.</p>
-  <p class="dim">Press any key to close</p>
+  <p class="dim" data-t>After every hand the creature acts. Its next move is always shown under its name.</p>
+  <p class="dim" data-t>Press any key to close</p>
 </div></div>
+<script>for (const el of document.querySelectorAll('[data-t]')) el.source = el.innerHTML.trim();   /* the English, before anything rewrites it */</script>
 
 <!-- MUSIC START -->
 <script>
@@ -301,10 +304,11 @@
   function nameOf(key, keys, pressed) {
     if (INPUT.device === 'keys') return keys;
     const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
-    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
     return LABELS[INPUT.device][button] ?? keys;
   }
-  function relabel() { for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
 
   // Gamepad.
   let pad = null, stepAt = 0, stepWay = '';
@@ -401,7 +405,7 @@ const PALETTE = themed({
   red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
 });
 const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
-const formatScore = value => Math.floor(value).toLocaleString();
+const formatScore = value => Math.floor(value).toLocaleString(lang);
 const KEY_REPEAT = true;                  // true: a held move key repeats, for cursors on boards and cards
 
 // =============================================================================
@@ -593,6 +597,70 @@ const $ = id => document.getElementById(id);
 let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
 let _helpFrom = 'title';
 
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment, and again when another device is taken in hand.
+let spokenTo = '';
+function speak() {
+  spokenTo = INPUT.device; document.documentElement.lang = lang; document.title = tr(GAME_TITLE);
+  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = forFinger(tr(el.source));
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+// English is put right for a finger by the controls ("Press Esc" becomes "Tap here"); any other language here.
+function forFinger(html) {
+  if (INPUT.device !== 'touch' || lang === 'en') return html; const press = tr('Press'), tap = tr('Tap');
+  return html.replace(new RegExp(`(${press} )?<span class="key" data-key="(Space|Escape|q|k)">[^<]*</span>`, 'gi'), (_, p, k) => { const t = p && p[0] !== press[0] ? tap.toLowerCase() : tap; return k === 'Space' ? `<span class="key">${t}</span>` : `${t} <span class="key" data-key="${k}">${tr('here')}</span>`; });
+}
+const GAME_TITLE = 'Paper Trench';
+WORDS.nl = {
+  'Paper Trench': 'Papiertrog', 'PAPER TRENCH': 'PAPIERTROG', 'Press': 'Druk op', 'Tap': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag',
+  // The fixed pages
+  'Walk twelve fathoms down a paper sea. Poker hands are your weapon:<br>damage is chips × mult, and salvaged curios bend the sums.': 'Daal twaalf vadem af in een papieren zee. Pokerhanden zijn je wapen:<br>schade is fiches × mult, en geborgen rariteiten buigen de som wat bij.',
+  '<span class="key">← →</span> move · <span class="key">↑ ↓</span> pick a card · <span class="key" data-key="Space">Space</span> play · <span class="key">X</span> toss · or use the mouse': '<span class="key">← →</span> lopen · <span class="key">↑ ↓</span> kiezen · <span class="key" data-key="Space">Spatie</span> spelen · <span class="key">X</span> wisselen · of de muis',
+  'Tap cards to pick them, then <span class="key">Play</span> or <span class="key">Toss</span>': 'Tik kaarten aan om ze te kiezen, en dan <span class="key">Speel</span> of <span class="key">Wissel</span>',
+  'Stick moves · <span class="key">A</span> pick a card · <span class="key">X</span> play · <span class="key">Y</span> toss': 'Bewegen met de stick · <span class="key">A</span> kaart kiezen · <span class="key">X</span> spelen · <span class="key">Y</span> wisselen',
+  'Stick moves · <span class="key">Cross</span> pick a card · <span class="key">Square</span> play · <span class="key">Triangle</span> toss': 'Bewegen met de stick · <span class="key">Cross</span> kaart kiezen · <span class="key">Square</span> spelen · <span class="key">Triangle</span> wisselen',
+  '<span class="key" data-key="?">?</span> for all controls': '<span class="key" data-key="?">?</span> voor alle knoppen', '{0} to go on from fathom {1}': '{0} om verder te gaan bij vadem {1}', '{0} for a new dive': '{0} voor een nieuwe duik', '{0} to dive': '{0} om te duiken', 'Space': 'Spatie',
+  'PAUSED': 'PAUZE', 'Press <span class="key" data-key="Escape">Esc</span> to resume': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan', 'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen', 'Music': 'Muziek', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter', 'off': 'uit', 'soft': 'zacht', 'normal': 'gewoon', 'loud': 'hard', 'Your dive is saved as you go.': 'Je duik wordt onderweg vanzelf bewaard.', 'Press <span class="key" data-key="Space">Space</span> to dive again': 'Druk op <span class="key" data-key="Space">Spatie</span> om nog eens te duiken',
+  'CONTROLS': 'KNOPPEN', 'Move along cards and choices': 'Langs kaarten en keuzes lopen', 'Pick up or put down a card': 'Een kaart kiezen of terugleggen', 'Pick a card or choice directly': 'Meteen een kaart of keuze kiezen', 'Space / Enter': 'Spatie / Enter', 'Play the hand, choose (hold to hurry)': 'Hand spelen, kiezen (ingedrukt houden: sneller)', 'Toss picked cards for new ones, or skip': 'Gekozen kaarten wisselen voor nieuwe, of overslaan', 'Sort by rank or suit': 'Sorteren op waarde of kleur', 'Book: poker hands, suits and your deck': 'Boek: pokerhanden, kleuren en je stapel', 'Controller': 'Controller', 'Stick or d-pad move, A / Cross picks, X / Square plays, Y / Triangle tosses, LB / L1 sorts, RB / R1 opens the book, B / Circle skips': 'Stick of d-pad: bewegen, A / Cross: kiezen, X / Square: spelen, Y / Triangle: wisselen, LB / L1: sorteren, RB / R1: boek, B / Circle: overslaan', 'Touch': 'Aanraken', 'Tap cards and buttons; tap a curio to read it': 'Tik kaarten en knoppen aan; een rariteit om te lezen', 'Pause, resume, back to all games': 'Pauze, verder, terug naar alle spellen', 'Sound / music, while paused / language, on the title page': 'Geluid / muziek, in de pauze / taal, op het titelscherm', 'After every hand the creature acts. Its next move is always shown under its name.': 'Na elke hand doet het beest wat er onder zijn naam staat.', 'Press any key to close': 'Druk op een toets om te sluiten',
+  // Around the edge of the screen
+  'FATHOM': 'VADEM', 'of 12': 'van 12', 'DAMAGE': 'SCHADE', 'BEST': 'RECORD', 'HULL': 'ROMP', 'block': 'dekking', 'tosses': 'wissels', 'in pile': 'stapel', 'empty': 'leeg',
+  'Play<i> · <span data-key="Space">Space</span></i>': 'Speel<i> · <span data-key="Space">Spatie</span></i>', 'Toss<i> · <span data-key="x">X</span></i>': 'Wissel<i> · <span data-key="x">X</span></i>', 'Book<i> · <span data-key="v">V</span></i>': 'Boek<i> · <span data-key="v">V</span></i>', 'Sort by suit': 'Sorteer op kleur', 'Sort by rank': 'Sorteer op waarde', 'Skip': 'Sla over', 'Back': 'Terug',
+  'Pick up to five cards': 'Kies tot vijf kaarten', 'Five cards at most': 'Hooguit vijf kaarten', 'This foe halves it!': 'Dit beest halveert dat!', 'level {0}': 'niveau {0}', '{0} damage': '{0} schade', '{0} damage, halved': '{0} schade (half)',
+  // Suits, ranks and hands
+  'Coral': 'Koraal', 'Kelp': 'Wier', 'Pearl': 'Parel', 'Star': 'Ster', '+5 chips': '+5 fiches', '+2 block': '+2 dekking', 'mends 1 hull': 'herstelt 1 romp', '+1 venom': '+1 gif', 'J': 'B', 'Q': 'V', 'K': 'H',
+  'High Card': 'Hoge kaart', 'Pair': 'Paar', 'Two Pair': 'Twee paar', 'Three of a Kind': 'Drie gelijke', 'Straight': 'Straat', 'Flush': 'Flush', 'Full House': 'Full house', 'Four of a Kind': 'Vier gelijke', 'Straight Flush': 'Straatflush', 'Five of a Kind': 'Vijf gelijke',
+  'nothing matching': 'niets bij elkaar', 'two of a rank': 'twee van één waarde', 'two pairs': 'twee keer een paar', 'three of a rank': 'drie van één waarde', 'five in a row': 'vijf op een rij', 'five of a suit': 'vijf van één kleur', 'three and a pair': 'drie en een paar', 'four of a rank': 'vier van één waarde', 'in a row, one suit': 'op een rij, één kleur', 'five of a rank': 'vijf van één waarde',
+  'Poker hands': 'Pokerhanden', 'lv {0}': 'niv. {0}', 'Cards left in the pile': 'Nog op de stapel', 'Venom takes 1% of a creature\'s health per point each turn, then fades by one. Damage past your block costs hull.': 'Elk punt gif kost een beest per beurt 1% van zijn leven; daarna slijt er één punt. Schade die door je dekking komt, kost romp.',
+  // Curios
+  'Brass Button': 'Koperen knoop', 'Cannonball': 'Kanonskogel', 'Coral Comb': 'Koralen kam', 'Kelp Charm': 'Wieramulet', 'Siren\'s Tear': 'Sirenentraan', 'Lucky Starfish': 'Gelukszeester', 'Twin Hooks': 'Dubbele haak', 'Trident': 'Drietand', 'Signal Flag': 'Seinvlag', 'Anchor Chain': 'Ankerketting', 'Harpoon': 'Harpoen', 'Ballast': 'Ballast', 'Echo Bell': 'Echoklok', 'Captain\'s Skull': 'Kapiteinsschedel', 'Even Keel': 'Evenwicht', 'Cracked Gauge': 'Gebarsten meter', 'Restless Compass': 'Rusteloos kompas', 'Patchwork Sail': 'Lappenzeil', 'Black Pearl': 'Zwarte parel', 'Ghost Lantern': 'Spooklantaarn', 'Message in a Bottle': 'Flessenpost', 'Urchin Spines': 'Zee-egelstekels', 'Iron Plate': 'IJzeren plaat', 'Tar Bottle': 'Fles teer', 'Dead Man\'s Hand': 'Dodemanshand',
+  'Each scoring {0} gives +4 mult': 'Elke kaart {0} die telt, geeft +4 mult', '+6 mult': '+6 mult', '+50 chips': '+50 fiches', '+10 mult if the hand holds a pair': '+10 mult als er een paar in de hand zit', '×2 mult if the hand holds three of a kind': '×2 mult als er drie gelijke in de hand zitten', '×2 mult if the hand holds a flush': '×2 mult als er een flush in de hand zit', '×2.5 mult if the hand holds a straight': '×2,5 mult als er een straat in de hand zit', '+16 mult when you play 3 cards or fewer': '+16 mult als je 3 kaarten of minder speelt', '+30 chips for each toss you have left': '+30 fiches voor elke wissel die je overhebt', 'The first scoring card scores three times': 'De eerste kaart die telt, telt drie keer', 'Each scoring J, Q or K gives +20 chips and +3 mult': 'Elke B, V of H die telt, geeft +20 fiches en +3 mult', 'Each scoring even card gives +3 mult': 'Elke even kaart die telt, geeft +3 mult', '+1 mult for every 3 hull you are missing': '+1 mult voor elke 3 romp die je mist', '×1.75 mult if this hand differs from your last one': '×1,75 mult als deze hand anders is dan je vorige', '×2 mult if three suits or more score': '×2 mult als er drie kleuren of meer tellen', '×2 mult, but every hand costs you 2 hull': '×2 mult, maar elke hand kost je 2 romp', '×{0} mult. Grows ×0.2 with every fight won': '×{0} mult. Elk gewonnen gevecht komt er ×0,2 bij', '+{0} mult. Grows +1 with every toss': '+{0} mult. Elke wissel komt er +1 bij', 'Every hand adds 3 venom': 'Elke hand geeft 3 gif', 'Every hand adds 5 block': 'Elke hand geeft 5 dekking', 'Mend 8 hull after every fight': 'Herstelt 8 romp na elk gevecht', 'Hold one more card': 'Je houdt één kaart meer vast',
+  // Creatures
+  'Grumblepuff': 'Mopperbol', 'Old Hermit': 'Ouwe heremiet', 'Pilfer Shoal': 'Graaischool', 'Lantern Jaw': 'Lantaarnkaak', 'Ink Jelly': 'Inktkwal', 'The Watcher': 'De gluurder', 'Hungry Moray': 'Hongerige murene', 'Ironclaw': 'IJzerschaar', 'The Drowned King': 'De verdronken koning', 'The Kraken': 'De kraken', 'The Deep': 'De diepte',
+  'No tricks. It just hits.': 'Geen kunstjes. Hij slaat gewoon.', 'Pairs and high cards do half damage.': 'Een paar of een hoge kaart doet halve schade.', 'Carries off two of your cards each turn.': 'Pikt elke beurt twee van je kaarten.', 'Winds up, then bites very hard.': 'Haalt uit, en bijt dan heel hard.', 'Inks a suit: its cards score nothing.': 'Zet een kleur onder de inkt: die telt niet.', 'The same hand twice in a row does half.': 'Twee keer dezelfde hand doet de helft.', 'Heals when it hurts you. Block stops that.': 'Geneest als hij je raakt. Dekking helpt.', 'Grows a shell that soaks up damage.': 'Kweekt een schild dat schade opvangt.', 'Inks a different suit every turn.': 'Zet elke beurt een andere kleur onder de inkt.', 'You hold one card fewer. It mends itself.': 'Je houdt één kaart minder. Hij herstelt zich.', 'Inks suits, and halves a repeated hand.': 'Zet kleuren onder de inkt, halveert herhaling.',
+  'Next: hits for {0}': 'Hierna: slaat voor {0}', 'Winding up to hit for {0}': 'Haalt uit voor een klap van {0}', 'Next: grows {0} shell': 'Hierna: kweekt {0} schild', 'Next: mends {0}': 'Hierna: herstelt {0}', '{0} inked': '{0} onder de inkt', 'Venom {0}': 'Gif {0}', 'Shell {0}': 'Schild {0}',
+  // Rooms and what they offer
+  'Wreck': 'Wrak', 'Chart room': 'Kaartenkamer', 'Air bell': 'Luchtbel', 'Tide pool': 'Getijdenpoel', 'Salvage one of three curios': 'Berg een van de drie rariteiten', 'Study: make one poker hand stronger for good': 'Studeren: maak één pokerhand voorgoed sterker', 'Mend the hull, toughen it, or gain a toss': 'Herstel de romp, versterk hem, of krijg er een wissel bij', 'Cull, dye or raise the cards in your deck': 'Dun je kaarten uit, verf ze of verhoog ze',
+  'Three ways down': 'Drie wegen omlaag', 'Choose one. Something waits beyond.': 'Kies er een. Erachter wacht iets.', 'A wreck': 'Een wrak', 'A chart room': 'Een kaartenkamer', 'An air bell': 'Een luchtbel', 'A tide pool': 'Een getijdenpoel', 'Take one curio. You can carry five.': 'Neem één rariteit. Je kunt er vijf dragen.', 'Study one hand.': 'Bestudeer één hand.', 'Room to breathe. Choose one.': 'Even op adem komen. Kies er een.', 'Change your deck. Choose one.': 'Sleutel aan je kaarten. Kies er een.', '{0} to swim past and mend 5': '{0}: zwem door, herstel 5',
+  'Your shelf is full': 'Je plank is vol', 'Choose the curio on the right that <b>{0}</b> replaces.': 'Kies de rariteit die plaatsmaakt voor <b>{0}</b>.', '{0} to go back': '{0} om je te bedenken',
+  'Level {0} → {1}: {2}×{3} becomes {4}×{5}': 'Niveau {0} → {1}: {2}×{3} wordt {4}×{5}', 'Patch the hull': 'De romp oplappen', 'Mend {0} hull': 'Herstel {0} romp', 'Rivet on plates': 'Platen erop klinken', '+10 maximum hull, and mend 10': 'Maximale romp +10, en herstel 10', 'Deeper pockets': 'Diepere zakken', 'One more toss in every fight': 'In elk gevecht één wissel meer', 'Double hull': 'Dubbele romp', '+16 maximum hull': 'Maximale romp +16', 'Cull': 'Uitdunnen', 'Throw out your five lowest cards': 'Gooi je vijf laagste kaarten weg', 'Dye': 'Verven', 'Six cards of other suits become {0}': 'Zes kaarten van andere kleuren worden {0}', 'High tide': 'Hoogwater', 'Your ten lowest cards go up two ranks': 'Je tien laagste kaarten worden twee hoger', 'Reflections': 'Spiegelbeeld', 'Copy your three highest cards': 'Kopieer je drie hoogste kaarten', 'Gild': 'Vergulden', 'Five cards turn gold: +4 mult when they score': 'Vijf kaarten worden van goud: +4 mult als ze tellen',
+  // Said over the cards
+  '+{0} mult': '+{0} mult', 'inked': 'inkt', 'halved': 'gehalveerd', 'shell −{0}': 'schild −{0}', 'venom {0}': 'gif {0}', '+{0} hull': '+{0} romp', '+{0} block': '+{0} dekking', '−{0} hull': '−{0} romp', '({0} blocked)': '({0} afgeweerd)', 'Blocked!': 'Afgeweerd!', 'winding up': 'haalt uit', 'shell': 'schild', 'Two cards carried off': 'Twee kaarten gepikt',
+  // The end
+  'ALL HANDS LOST': 'MET MAN EN MUIS', '{0} got you at fathom {1}. Your best hand did {2} damage.': '{0} kreeg je te pakken op vadem {1}. Je beste hand deed {2} schade.', 'THE DEEP IS STILL': 'DE DIEPTE IS STIL', 'You touched the bottom and lived. Your best hand did {0} damage.': 'Je raakte de bodem, en je kunt het navertellen. Je beste hand deed {0} schade.', 'New best!': 'Nieuw record!',
+};
+// A suit in the middle of a sentence, and a number as it is written here.
+const suitIn = s => lang === 'en' ? tr(SUITS[s].name) : tr(SUITS[s].name).toLowerCase(), num = (n, digits = 2) => n.toLocaleString(lang, { maximumFractionDigits: digits });
+const VOLUMES = ['off', 'soft', 'normal', 'loud'];
+function relabel() { titleLine(); $('music-level').textContent = tr(VOLUMES[LEVELS.indexOf(MUSIC.level)]); $('best').textContent = best === null ? '—' : formatScore(best); if (G) paint(); }
+
 // =============================================================================
 // THE GAME
 // =============================================================================
@@ -616,38 +684,38 @@ const HANDS = {
   sflush:   { name: 'Straight Flush',  chips: 100, mult: 8,  dc: 40, dm: 4, how: 'in a row, one suit' },
   five:     { name: 'Five of a Kind', chips: 120, mult: 12, dc: 35, dm: 3, how: 'five of a rank' },
 };
-const rankName = r => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' })[r] ?? String(r);
+const rankName = r => ({ 11: tr('J'), 12: tr('Q'), 13: tr('K'), 14: 'A' })[r] ?? String(r);
 const chipsOf = r => r === 14 ? 11 : Math.min(r, 10);
 const round2 = n => Math.round(n * 100) / 100;
 
 // Curios. card() runs for each scoring card, hand() once, times() last: all the plusses come before all the times.
-const suitCurio = (name, s, shape) => ({ name, shape, color: SUITS[s].color, text: () => `Each scoring ${SUITS[s].name} gives +4 mult`, card: (c, x) => c.s === s && x.add(0, 4) });
+const suitCurio = (name, s, shape) => ({ name, shape, color: SUITS[s].color, text: () => tr('Each scoring {0} gives +4 mult', suitIn(s)), card: (c, x) => c.s === s && x.add(0, 4) });
 const CURIOS = {
-  button:   { name: 'Brass Button', shape: 'coin', color: 'yellow', text: () => '+6 mult', hand: x => x.add(0, 6) },
-  cannon:   { name: 'Cannonball', shape: 'ball', color: 'muted', text: () => '+50 chips', hand: x => x.add(50, 0) },
+  button:   { name: 'Brass Button', shape: 'coin', color: 'yellow', text: () => tr('+6 mult'), hand: x => x.add(0, 6) },
+  cannon:   { name: 'Cannonball', shape: 'ball', color: 'muted', text: () => tr('+50 chips'), hand: x => x.add(50, 0) },
   comb:     suitCurio('Coral Comb', 0, 'shell'),
   charm:    suitCurio('Kelp Charm', 1, 'leaf'),
   tear:     suitCurio('Siren\'s Tear', 2, 'pearl'),
   starfish: suitCurio('Lucky Starfish', 3, 'star'),
-  hooks:    { name: 'Twin Hooks', shape: 'hook', color: 'orange', text: () => '+10 mult if the hand holds a pair', hand: x => x.has.pair && x.add(0, 10) },
-  trident:  { name: 'Trident', shape: 'trident', color: 'magenta', text: () => '×2 mult if the hand holds three of a kind', times: x => x.has.three && 2 },
-  flag:     { name: 'Signal Flag', shape: 'flag', color: 'red', text: () => '×2 mult if the hand holds a flush', times: x => x.has.flush && 2 },
-  anchor:   { name: 'Anchor Chain', shape: 'anchor', color: 'blue', text: () => '×2.5 mult if the hand holds a straight', times: x => x.has.straight && 2.5 },
-  harpoon:  { name: 'Harpoon', shape: 'trident', color: 'cyan', text: () => '+16 mult when you play 3 cards or fewer', hand: x => x.cards.length <= 3 && x.add(0, 16) },
-  ballast:  { name: 'Ballast', shape: 'ball', color: 'orange', text: () => '+30 chips for each toss you have left', hand: x => x.f.tosses && x.add(30 * x.f.tosses, 0) },
-  bell:     { name: 'Echo Bell', shape: 'bell', color: 'yellow', text: () => 'The first scoring card scores three times' },
-  captain:  { name: "Captain's Skull", shape: 'skull', color: 'foreground', text: () => 'Each scoring J, Q or K gives +20 chips and +3 mult', card: (c, x) => c.r > 10 && c.r < 14 && x.add(20, 3) },
-  keel:     { name: 'Even Keel', shape: 'wheel', color: 'orange', text: () => 'Each scoring even card gives +3 mult', card: (c, x) => c.r <= 10 && c.r % 2 === 0 && x.add(0, 3) },
-  gauge:    { name: 'Cracked Gauge', shape: 'compass', color: 'red', text: () => '+1 mult for every 3 hull you are missing', hand: x => x.run.hp < x.run.max - 2 && x.add(0, Math.floor((x.run.max - x.run.hp) / 3)) },
-  compass:  { name: 'Restless Compass', shape: 'compass', color: 'cyan', text: () => '×1.75 mult if this hand differs from your last one', times: x => x.f.last && x.f.last !== x.type && 1.75 },
-  sail:     { name: 'Patchwork Sail', shape: 'flag', color: 'green', text: () => '×2 mult if three suits or more score', times: x => new Set(x.scoring.map(c => c.s)).size >= 3 && 2 },
-  black:    { name: 'Black Pearl', shape: 'pearl', color: 'muted', text: () => '×2 mult, but every hand costs you 2 hull', times: () => 2 },
-  lantern:  { name: 'Ghost Lantern', shape: 'lantern', color: 'cyan', text: n => `×${round2(1 + n * 0.2)} mult. Grows ×0.2 with every fight won`, times: x => x.n && round2(1 + x.n * 0.2) },
-  bottle:   { name: 'Message in a Bottle', shape: 'bottle', color: 'green', text: n => `+${n} mult. Grows +1 with every toss`, hand: x => x.n && x.add(0, x.n) },
-  urchin:   { name: 'Urchin Spines', shape: 'urchin', color: 'magenta', text: () => 'Every hand adds 3 venom' },
-  plate:    { name: 'Iron Plate', shape: 'shield', color: 'blue', text: () => 'Every hand adds 5 block' },
-  tar:      { name: 'Tar Bottle', shape: 'bottle', color: 'orange', text: () => 'Mend 8 hull after every fight' },
-  dead:     { name: "Dead Man's Hand", shape: 'skull', color: 'green', text: () => 'Hold one more card' },
+  hooks:    { name: 'Twin Hooks', shape: 'hook', color: 'orange', text: () => tr('+10 mult if the hand holds a pair'), hand: x => x.has.pair && x.add(0, 10) },
+  trident:  { name: 'Trident', shape: 'trident', color: 'magenta', text: () => tr('×2 mult if the hand holds three of a kind'), times: x => x.has.three && 2 },
+  flag:     { name: 'Signal Flag', shape: 'flag', color: 'red', text: () => tr('×2 mult if the hand holds a flush'), times: x => x.has.flush && 2 },
+  anchor:   { name: 'Anchor Chain', shape: 'anchor', color: 'blue', text: () => tr('×2.5 mult if the hand holds a straight'), times: x => x.has.straight && 2.5 },
+  harpoon:  { name: 'Harpoon', shape: 'trident', color: 'cyan', text: () => tr('+16 mult when you play 3 cards or fewer'), hand: x => x.cards.length <= 3 && x.add(0, 16) },
+  ballast:  { name: 'Ballast', shape: 'ball', color: 'orange', text: () => tr('+30 chips for each toss you have left'), hand: x => x.f.tosses && x.add(30 * x.f.tosses, 0) },
+  bell:     { name: 'Echo Bell', shape: 'bell', color: 'yellow', text: () => tr('The first scoring card scores three times') },
+  captain:  { name: "Captain's Skull", shape: 'skull', color: 'foreground', text: () => tr('Each scoring J, Q or K gives +20 chips and +3 mult'), card: (c, x) => c.r > 10 && c.r < 14 && x.add(20, 3) },
+  keel:     { name: 'Even Keel', shape: 'wheel', color: 'orange', text: () => tr('Each scoring even card gives +3 mult'), card: (c, x) => c.r <= 10 && c.r % 2 === 0 && x.add(0, 3) },
+  gauge:    { name: 'Cracked Gauge', shape: 'compass', color: 'red', text: () => tr('+1 mult for every 3 hull you are missing'), hand: x => x.run.hp < x.run.max - 2 && x.add(0, Math.floor((x.run.max - x.run.hp) / 3)) },
+  compass:  { name: 'Restless Compass', shape: 'compass', color: 'cyan', text: () => tr('×1.75 mult if this hand differs from your last one'), times: x => x.f.last && x.f.last !== x.type && 1.75 },
+  sail:     { name: 'Patchwork Sail', shape: 'flag', color: 'green', text: () => tr('×2 mult if three suits or more score'), times: x => new Set(x.scoring.map(c => c.s)).size >= 3 && 2 },
+  black:    { name: 'Black Pearl', shape: 'pearl', color: 'muted', text: () => tr('×2 mult, but every hand costs you 2 hull'), times: () => 2 },
+  lantern:  { name: 'Ghost Lantern', shape: 'lantern', color: 'cyan', text: n => tr('×{0} mult. Grows ×0.2 with every fight won', num(1 + n * 0.2)), times: x => x.n && round2(1 + x.n * 0.2) },
+  bottle:   { name: 'Message in a Bottle', shape: 'bottle', color: 'green', text: n => tr('+{0} mult. Grows +1 with every toss', n), hand: x => x.n && x.add(0, x.n) },
+  urchin:   { name: 'Urchin Spines', shape: 'urchin', color: 'magenta', text: () => tr('Every hand adds 3 venom') },
+  plate:    { name: 'Iron Plate', shape: 'shield', color: 'blue', text: () => tr('Every hand adds 5 block') },
+  tar:      { name: 'Tar Bottle', shape: 'bottle', color: 'orange', text: () => tr('Mend 8 hull after every fight') },
+  dead:     { name: "Dead Man's Hand", shape: 'skull', color: 'green', text: () => tr('Hold one more card') },
 };
 
 // What lives down there. plan is what it does, turn by turn; n is a share of the depth's attack.
@@ -718,18 +786,18 @@ function enterRoom(kind) {
 }
 
 function describe(o) {
-  if (o.a === 'curio') return { title: CURIOS[o.id].name, text: CURIOS[o.id].text(0) };
-  if (o.a === 'cook') { const l = levelOf(o.h), b = handBase(o.h), h = HANDS[o.h]; return { title: h.name, text: `Level ${l} → ${l + 1}: ${b.chips}×${b.mult} becomes ${b.chips + h.dc}×${b.mult + h.dm}` }; }
+  if (o.a === 'curio') return { title: tr(CURIOS[o.id].name), text: CURIOS[o.id].text(0) };
+  if (o.a === 'cook') { const l = levelOf(o.h), b = handBase(o.h), h = HANDS[o.h]; return { title: tr(h.name), text: tr('Level {0} → {1}: {2}×{3} becomes {4}×{5}', l, l + 1, b.chips, b.mult, b.chips + h.dc, b.mult + h.dm) }; }
   return {
-    heal:  () => ({ title: 'Patch the hull', text: `Mend ${healSize()} hull` }),
-    max:   () => ({ title: 'Rivet on plates', text: '+10 maximum hull, and mend 10' }),
-    toss:  () => ({ title: 'Deeper pockets', text: 'One more toss in every fight' }),
-    block: () => ({ title: 'Double hull', text: '+16 maximum hull' }),
-    weed:  () => ({ title: 'Cull', text: 'Throw out your five lowest cards' }),
-    graft: () => ({ title: 'Dye', text: `Six cards of other suits become ${SUITS[o.s].name}` }),
-    grow:  () => ({ title: 'High tide', text: 'Your ten lowest cards go up two ranks' }),
-    twin:  () => ({ title: 'Reflections', text: 'Copy your three highest cards' }),
-    glow:  () => ({ title: 'Gild', text: 'Five cards turn gold: +4 mult when they score' }),
+    heal:  () => ({ title: tr('Patch the hull'), text: tr('Mend {0} hull', healSize()) }),
+    max:   () => ({ title: tr('Rivet on plates'), text: tr('+10 maximum hull, and mend 10') }),
+    toss:  () => ({ title: tr('Deeper pockets'), text: tr('One more toss in every fight') }),
+    block: () => ({ title: tr('Double hull'), text: tr('+16 maximum hull') }),
+    weed:  () => ({ title: tr('Cull'), text: tr('Throw out your five lowest cards') }),
+    graft: () => ({ title: tr('Dye'), text: tr('Six cards of other suits become {0}', suitIn(o.s)) }),
+    grow:  () => ({ title: tr('High tide'), text: tr('Your ten lowest cards go up two ranks') }),
+    twin:  () => ({ title: tr('Reflections'), text: tr('Copy your three highest cards') }),
+    glow:  () => ({ title: tr('Gild'), text: tr('Five cards turn gold: +4 mult when they score') }),
   }[o.a]();
 }
 const healSize = () => Math.round(G.run.max * 0.5);
@@ -1408,7 +1476,7 @@ const PIECE = {
 // Scoring climbs the scale the band is playing in, so a long hand runs up into the tune.
 const SCALE = [0, 2, 3, 5, 7, 9, 10], rung = i => { const k = Math.min(i, 18); return 293.66 * 2 ** ((SCALE[k % 7] + 12 * Math.floor(k / 7) + KEY.by) / 12); };
 const LEVELS = [0, 0.35, 0.7, 1.1]; let heard = 'title';
-function setMusic(i) { MUSIC.level = LEVELS[i]; $('music-level').textContent = ['off', 'soft', 'normal', 'loud'][i]; }
+function setMusic(i) { MUSIC.level = LEVELS[i]; $('music-level').textContent = tr(VOLUMES[i]); }
 addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setMusic(i); if (!FIXED_SEED) saved.set('music', i); });
 // The band follows what is on screen, not what the rules already know.
 function conduct() {
@@ -1434,23 +1502,28 @@ function build() {
   const press = event => { const el = event.target.closest('[data-card],[data-btn],[data-choice],[data-slot]'); if (!el || state !== 'playing') return; _unlockSound(); if (event.button === 0) uiQueue.push({ ...el.dataset }); };
   $('ui').addEventListener('pointerdown', press);
   $('ui').addEventListener('pointerover', event => { const el = event.target.closest('[data-card],[data-choice],[data-slot]'); if (!el || state !== 'playing' || busy()) return; const list = el.dataset.card !== undefined ? G.fight?.hand : null; cursor = list ? Math.max(0, list.indexOf(Number(el.dataset.card))) : Number(el.dataset.choice ?? el.dataset.slot); mark(); });
-  titleLine();
+  $('tongue').addEventListener('pointerdown', e => { if (e.target.closest('[data-key]')) return; _unlockSound(); screenInput('l'); });
+  speak();
 }
 function titleLine() {
   const s = FIXED_SEED ? null : saved.get('state', null);
-  $('begin').innerHTML = s?.v === 1 ? `<span class="key" data-key="Space">Space</span> to go on from fathom ${s.run.depth} · <span class="key" data-key="n">N</span> for a new dive` : '<span class="key" data-key="Space">Space</span> to dive';
+  const key = (k, name) => `<span class="key" data-key="${k}">${name}</span>`;
+  $('begin').innerHTML = forFinger(s?.v === 1 ? `${tr('{0} to go on from fathom {1}', key('Space', tr('Space')), s.run.depth)} · ${tr('{0} for a new dive', key('n', 'N'))}` : tr('{0} to dive', key('Space', tr('Space'))));
+  $('tongue').innerHTML = `${INPUT.device === 'touch' ? '' : key('l', 'L')} <span>${Object.entries(LANGUAGES).map(([l, name]) => l === lang ? `<b>${name}</b>` : name).join(' · ')}</span>`;
 }
 function screenInput(key) {
+  if (key === 'l' && state === 'title') { setLang(nextLang()); sound(392, 0.1, 'triangle', 523, 0.08); return true; }
   if (key === 'n' && state === 'title') { if (!FIXED_SEED) saved.remove('state'); startRound(); return true; }
   return false;
 }
 
 // What a controller's buttons and a finger's buttons mean at this moment.
-window.CONTROLS = () => bookOpen ? { pad: { a: 'Space', b: 'v', rb: 'v' } }
+const buttonsNow = () => bookOpen ? { pad: { a: 'Space', b: 'v', rb: 'v' } }
   : G?.phase === 'fight' ? { pad: { a: 'f', x: 'Space', y: 'x', lb: 'c', rb: 'v' } }
-  : { pad: { b: 'x', rb: 'v' }, touch: G?.phase === 'room' ? [['x', 'Skip']] : G?.phase === 'swap' ? [['x', 'Back']] : [], menu: { x: 'n' } };
+  : { pad: { b: 'x', rb: 'v' }, touch: G?.phase === 'room' ? [['x', tr('Skip')]] : G?.phase === 'swap' ? [['x', tr('Back')]] : [], menu: { x: 'n' } };
+window.CONTROLS = () => { const now = buttonsNow(); return state === 'title' ? { ...now, menu: { ...now.menu, lb: 'l' } } : now; };
 let tipTimer = 0;
-function showTip(i) { const m = G.run.curios[i]; clearTimeout(tipTimer); if (!m) return $('tip').classList.remove('show'); $('tip').innerHTML = `<b>${CURIOS[m.id].name}</b><span></span>`; $('tip').lastChild.textContent = document.querySelector(`#shelf [data-slot="${i}"] span`)?.textContent ?? ''; $('tip').classList.add('show'); tipTimer = setTimeout(() => $('tip').classList.remove('show'), 4000); }
+function showTip(i) { const m = G.run.curios[i]; clearTimeout(tipTimer); if (!m) return $('tip').classList.remove('show'); $('tip').innerHTML = `<b>${tr(CURIOS[m.id].name)}</b><span></span>`; $('tip').lastChild.textContent = document.querySelector(`#shelf [data-slot="${i}"] span`)?.textContent ?? ''; $('tip').classList.add('show'); tipTimer = setTimeout(() => $('tip').classList.remove('show'), 4000); }
 
 let U = 16, compact = false;
 function resized() {
@@ -1495,7 +1568,7 @@ function refresh() {
   if (f) sortHand();
   paint();
 }
-const big = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : Math.round(n * 100) / 100 + '';
+const big = n => n >= 1e6 ? `${(n / 1e6).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })}M` : round2(n).toLocaleString(lang, { useGrouping: false });
 function bar(id, value, most, label) { const el = $(id); for (const i of el.querySelectorAll('i')) i.style.transform = `scaleX(${Math.max(0, Math.min(1, value / most))})`; el.querySelector('span').textContent = label; }
 function paint() {
   const s = seen, fight = G.phase === 'fight' || s.foe;
@@ -1508,16 +1581,16 @@ function paint() {
   $('foe').style.display = s.foe ? '' : 'none';
   if (s.foe) {
     const foe = FOES[s.foe.kind];
-    $('foe').querySelector('h2').textContent = foe.name; $('foe').querySelector('p').textContent = foe.trait;
-    bar('foe-hp', s.foe.hp, s.foe.max, `${s.foe.hp.toLocaleString()} / ${s.foe.max.toLocaleString()}`);
-    const a = s.foe.act, does = { hit: `Next: hits for ${a.n}`, wait: `Winding up to hit for ${a.n}`, shell: `Next: grows ${a.n} shell`, mend: `Next: mends ${a.n}` }[a.what];
-    $('foe').querySelector('.tags').innerHTML = `<span class="tag ${a.what === 'hit' ? 'threat' : ''}">${does}</span>${s.foe.blight >= 0 ? `<span class="tag">${suitIcon(s.foe.blight)} ${SUITS[s.foe.blight].name} inked</span>` : ''}${s.foe.venom ? `<span class="tag">${suitIcon(3)} Venom ${s.foe.venom}</span>` : ''}${s.foe.shell ? `<span class="tag">Shell ${s.foe.shell}</span>` : ''}`;
+    $('foe').querySelector('h2').textContent = tr(foe.name); $('foe').querySelector('p').textContent = tr(foe.trait);
+    bar('foe-hp', s.foe.hp, s.foe.max, `${s.foe.hp.toLocaleString(lang)} / ${s.foe.max.toLocaleString(lang)}`);
+    const a = s.foe.act, does = tr({ hit: 'Next: hits for {0}', wait: 'Winding up to hit for {0}', shell: 'Next: grows {0} shell', mend: 'Next: mends {0}' }[a.what], a.n);
+    $('foe').querySelector('.tags').innerHTML = `<span class="tag ${a.what === 'hit' ? 'threat' : ''}">${does}</span>${s.foe.blight >= 0 ? `<span class="tag">${suitIcon(s.foe.blight)} ${tr('{0} inked', tr(SUITS[s.foe.blight].name))}</span>` : ''}${s.foe.venom ? `<span class="tag">${suitIcon(3)} ${tr('Venom {0}', s.foe.venom)}</span>` : ''}${s.foe.shell ? `<span class="tag">${tr('Shell {0}', s.foe.shell)}</span>` : ''}`;
   }
   $('buttons').style.display = G.phase === 'fight' && fight ? '' : 'none';
   $('cards').style.display = s.foe ? '' : 'none';
   const swapping = G.phase === 'swap';
   $('shelf').classList.toggle('swapping', swapping);
-  $('shelf').innerHTML = Array.from({ length: SLOTS }, (_, i) => { const m = G.run.curios[i]; return m ? `<div class="panel curio ${swapping ? 'swap' : ''}" data-slot="${i}">${curioArt(m.id)}<div><b>${CURIOS[m.id].name}</b><span>${CURIOS[m.id].text(m.n)}</span></div></div>` : '<div class="panel curio empty"><span class="dim">empty</span></div>'; }).join('');
+  $('shelf').innerHTML = Array.from({ length: SLOTS }, (_, i) => { const m = G.run.curios[i]; return m ? `<div class="panel curio ${swapping ? 'swap' : ''}" data-slot="${i}">${curioArt(m.id)}<div><b>${tr(CURIOS[m.id].name)}</b><span>${CURIOS[m.id].text(m.n)}</span></div></div>` : `<div class="panel curio empty"><span class="dim">${tr('empty')}</span></div>`; }).join('');
   mark();
 }
 function mark() {
@@ -1526,12 +1599,12 @@ function mark() {
   document.querySelectorAll('.choice').forEach((el, i) => el.classList.toggle('on', i === cursor));
   if (G.phase === 'swap') document.querySelectorAll('.curio').forEach((el, i) => el.classList.toggle('on', i === cursor));
   $('play').disabled = !picked.length; $('toss').disabled = !picked.length || !f?.tosses;
-  { const label = `Sort by ${sortBy === 'rank' ? 'suit' : 'rank'}`; if ($('sort').dataset.label !== label) { $('sort').dataset.label = label; $('sort').innerHTML = `${label}<i> · <span data-key="c">C</span></i>`; } }
+  { const label = sortBy === 'rank' ? tr('Sort by suit') : tr('Sort by rank'); if ($('sort').dataset.label !== label) { $('sort').dataset.label = label; $('sort').innerHTML = `${label}<i> · <span data-key="c">C</span></i>`; } }
 }
 function preview() {
   if (!G.fight) return;
-  if (!picked.length) Object.assign(seen, { name: '', note: 'Pick up to five cards', chips: 0, mult: 0 });
-  else { const ev = evaluate(G.fight.hand.filter(id => picked.includes(id)).map(cardOf)), b = handBase(ev.type); Object.assign(seen, { name: HANDS[ev.type].name, note: halved(ev.type, G.fight) ? 'This foe halves it!' : `level ${levelOf(ev.type)}`, chips: b.chips, mult: b.mult }); }
+  if (!picked.length) Object.assign(seen, { name: '', note: tr('Pick up to five cards'), chips: 0, mult: 0 });
+  else { const ev = evaluate(G.fight.hand.filter(id => picked.includes(id)).map(cardOf)), b = handBase(ev.type); Object.assign(seen, { name: tr(HANDS[ev.type].name), note: halved(ev.type, G.fight) ? tr('This foe halves it!') : tr('level {0}', levelOf(ev.type)), chips: b.chips, mult: b.mult }); }
   paint();
 }
 function sortHand() { const by = sortBy === 'rank' ? (a, b) => b.r - a.r || a.s - b.s : (a, b) => a.s - b.s || b.r - a.r; G.fight.hand = G.fight.hand.map(cardOf).sort(by).map(c => c.id); }
@@ -1597,9 +1670,9 @@ function arrive(distance = 16) {
 function options() {
   const say = (h, p) => { $('say').style.display = ''; $('say').querySelector('h2').textContent = h; $('say').querySelector('p').innerHTML = p; };
   let list = [];
-  if (G.phase === 'fork') { say('Three ways down', 'Choose one. Something waits beyond.'); list = G.doors.map(k => ({ art: SIGNS[k], title: ROOMS[k].name, text: ROOMS[k].text })); }
-  if (G.phase === 'room') { const k = G.room.kind; say({ wreck: 'A wreck', charts: 'A chart room', air: 'An air bell', pool: 'A tide pool' }[k], `${{ wreck: 'Take one curio. You can carry five.', charts: 'Study one hand.', air: 'Room to breathe. Choose one.', pool: 'Change your deck. Choose one.' }[k]} <span class="dim"><span class="key" data-key="x">X</span> to swim past and mend 5</span>`); list = G.room.offers.map(o => ({ art: offerArt(o), ...describe(o) })); }
-  if (G.phase === 'swap') { say('Your shelf is full', `Choose the curio on the right that <b>${CURIOS[G.incoming.id].name}</b> replaces. <span class="dim"><span class="key" data-key="x">X</span> to go back</span>`); }
+  if (G.phase === 'fork') { say(tr('Three ways down'), tr('Choose one. Something waits beyond.')); list = G.doors.map(k => ({ art: SIGNS[k], title: tr(ROOMS[k].name), text: tr(ROOMS[k].text) })); }
+  if (G.phase === 'room') { const k = G.room.kind; say(tr({ wreck: 'A wreck', charts: 'A chart room', air: 'An air bell', pool: 'A tide pool' }[k]), `${tr({ wreck: 'Take one curio. You can carry five.', charts: 'Study one hand.', air: 'Room to breathe. Choose one.', pool: 'Change your deck. Choose one.' }[k])} <span class="dim">${tr('{0} to swim past and mend 5', '<span class="key" data-key="x">X</span>')}</span>`); list = G.room.offers.map(o => ({ art: offerArt(o), ...describe(o) })); }
+  if (G.phase === 'swap') { say(tr('Your shelf is full'), `${tr('Choose the curio on the right that <b>{0}</b> replaces.', tr(CURIOS[G.incoming.id].name))} <span class="dim">${tr('{0} to go back', '<span class="key" data-key="x">X</span>')}</span>`); }
   $('choices').innerHTML = list.map((o, i) => `<div class="panel choice" data-choice="${i}">${o.art}<b>${o.title}</b><span>${o.text}</span></div>`).join('');
   cursor = list.length ? 1 : 0;
   paint();
@@ -1656,46 +1729,46 @@ function play() {
 function act(events, f, kind) {
   const foe = FOES[kind], bump = i => { const el = $('shelf').children[i]; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
   const overCard = (id, text, color) => { const v = cardViews.get(id); if (v) { v.pop = 1; float(text, v.x * U, (v.y - 5.4) * U, color, 1.35, 0.75); } };
-  const gained = s => [s.dChips ? `+${s.dChips}` : '', s.dMult ? `+${s.dMult} mult` : ''].filter(Boolean).join(' ');
+  const gained = s => [s.dChips ? `+${s.dChips}` : '', s.dMult ? tr('+{0} mult', num(s.dMult)) : ''].filter(Boolean).join(' ');
   for (const ev of events) {
     if (ev.e === 'hand') {
-      then(0.42, () => { layoutPlayed(); Object.assign(seen, { name: HANDS[ev.type].name, note: `level ${levelOf(ev.type)}`, chips: ev.chips, mult: ev.mult }); paint(); noise(0.12, 0.12, 1800); const on = new Set(ev.steps.map(s => s.card)); ev.ids.forEach(id => cardViews.get(id).el.classList.toggle('idle', !on.has(id))); });
+      then(0.42, () => { layoutPlayed(); Object.assign(seen, { name: tr(HANDS[ev.type].name), note: tr('level {0}', levelOf(ev.type)), chips: ev.chips, mult: ev.mult }); paint(); noise(0.12, 0.12, 1800); const on = new Set(ev.steps.map(s => s.card)); ev.ids.forEach(id => cardViews.get(id).el.classList.toggle('idle', !on.has(id))); });
       ev.steps.forEach((s, i) => then(Math.max(0.1, 0.27 - i * 0.012), () => {
         seen.chips = s.chips; seen.mult = s.mult; paint();
         const pitch = rung(i);
-        if (s.blight) { overCard(s.card, 'inked', bright('green')); sound(120, 0.12, 'sawtooth', 90, 0.06); return; }
+        if (s.blight) { overCard(s.card, tr('inked'), bright('green')); sound(120, 0.12, 'sawtooth', 90, 0.06); return; }
         if (s.card !== undefined) { overCard(s.card, gained(s), bright(s.dMult ? 'red' : 'blue')); sound(pitch, 0.12, 'triangle', pitch * 1.02, 0.14); }
-        else { bump(s.curio); const el = $('shelf').children[s.curio].getBoundingClientRect(); float(s.times ? `×${s.times}` : gained(s), el.left - U * 2.6, el.top + el.height / 2, bright(s.times || s.dMult ? 'red' : 'blue'), s.times ? 2 : 1.4, 0.9); sound(pitch * (s.times ? 1.5 : 1), s.times ? 0.25 : 0.14, s.times ? 'square' : 'triangle', pitch * (s.times ? 2 : 1.1), s.times ? 0.08 : 0.14); }
+        else { bump(s.curio); const el = $('shelf').children[s.curio].getBoundingClientRect(); float(s.times ? `×${num(s.times)}` : gained(s), el.left - U * 2.6, el.top + el.height / 2, bright(s.times || s.dMult ? 'red' : 'blue'), s.times ? 2 : 1.4, 0.9); sound(pitch * (s.times ? 1.5 : 1), s.times ? 0.25 : 0.14, s.times ? 'square' : 'triangle', pitch * (s.times ? 2 : 1.1), s.times ? 0.08 : 0.14); }
       }));
       then(0.2, () => {});
     }
     if (ev.e === 'strike') then(0.75, () => {
       const share = Math.min(1, ev.damage / seen.foe.max);
-      Object.assign(seen.foe, { hp: ev.foeHp, shell: ev.shell, venom: ev.venom }); seen.hp = ev.hp; seen.block = ev.block; score = ev.score; seen.note = `${ev.damage.toLocaleString()} damage${ev.half ? ', halved' : ''}`; paint();
-      onFoe(ev.damage.toLocaleString(), bright('yellow'), 2.6 + share * 2.4); if (ev.half) onFoe('halved', bright('muted'), 1.5, -0.8); if (ev.soaked) onFoe(`shell −${ev.soaked}`, bright('cyan'), 1.5, -1);
+      Object.assign(seen.foe, { hp: ev.foeHp, shell: ev.shell, venom: ev.venom }); seen.hp = ev.hp; seen.block = ev.block; score = ev.score; seen.note = tr(ev.half ? '{0} damage, halved' : '{0} damage', ev.damage.toLocaleString(lang)); paint();
+      onFoe(ev.damage.toLocaleString(lang), bright('yellow'), 2.6 + share * 2.4); if (ev.half) onFoe(tr('halved'), bright('muted'), 1.5, -0.8); if (ev.soaked) onFoe(tr('shell −{0}', ev.soaked), bright('cyan'), 1.5, -1);
       foeAct.hurt = 1; shake = 0.15 + share * 0.5; burst(0, 1.9, -8, foe.boss ? 'red' : 'yellow', 25 + Math.floor(share * 90), 4 + share * 5);
       noise(0.3 + share * 0.3, 0.25, 500 + share * 1200); sound(180, 0.25, 'square', 50, 0.1);
-      const got = []; if (ev.fx.heal) got.push(['green', `+${ev.fx.heal} hull`]); if (ev.fx.block) got.push(['cyan', `+${ev.fx.block} block`]); if (ev.fx.cost) got.push(['red', `−${ev.fx.cost} hull`]); got.forEach(([c, t], i) => float(t, innerWidth / 2 + (i - (got.length - 1) / 2) * U * 11, innerHeight - 24.500 * U, bright(c), 1.4, 1.4));
+      const got = []; if (ev.fx.heal) got.push(['green', tr('+{0} hull', ev.fx.heal)]); if (ev.fx.block) got.push(['cyan', tr('+{0} block', ev.fx.block)]); if (ev.fx.cost) got.push(['red', tr('−{0} hull', ev.fx.cost)]); got.forEach(([c, t], i) => float(t, innerWidth / 2 + (i - (got.length - 1) / 2) * U * 11, innerHeight - 24.500 * U, bright(c), 1.4, 1.4));
       discard(played); played = []; layout();
     });
-    if (ev.e === 'venom') then(0.5, () => { seen.foe.hp = ev.foeHp; seen.foe.venom = ev.venom; paint(); onFoe(`venom ${ev.n.toLocaleString()}`, bright('green'), 1.8); foeAct.hurt = 0.5; burst(0, 1.9, -8, 'green', 25, 2); sound(200, 0.3, 'sawtooth', 70, 0.06); });
+    if (ev.e === 'venom') then(0.5, () => { seen.foe.hp = ev.foeHp; seen.foe.venom = ev.venom; paint(); onFoe(tr('venom {0}', ev.n.toLocaleString(lang)), bright('green'), 1.8); foeAct.hurt = 0.5; burst(0, 1.9, -8, 'green', 25, 2); sound(200, 0.3, 'sawtooth', 70, 0.06); });
     if (ev.e === 'dead') then(1, () => { seen.foe.hp = 0; paint(); tween(0.9, t => { foeAct.dead = t; }); burst(0, 1.9, -8, 'yellow', 120, 7); shake = 0.5; noise(0.7, 0.3, 700); [4, 7, 9, 11].map(rung).forEach((p, i) => setTimeout(() => sound(p, 0.3, 'triangle', p, 0.12), i * 70)); });
     if (ev.e === 'hit') {
       then(0.3, () => { tween(0.6, t => { foeAct.lunge = t < 0.5 ? ease(t * 2) : ease(2 - t * 2); }); sound(110, 0.3, 'sawtooth', 220, 0.07); });
       then(0.6, () => {
         seen.hp = ev.hp; seen.block = Math.max(0, seen.block - ev.n); seen.foe.hp = ev.foeHp; paint();
-        onMe(ev.hurt ? `−${ev.hurt}${ev.blocked ? ` (${ev.blocked} blocked)` : ''}` : 'Blocked!', bright(ev.hurt ? 'red' : 'cyan'), 2.2);
+        onMe(ev.hurt ? `−${ev.hurt}${ev.blocked ? ` ${tr('({0} blocked)', ev.blocked)}` : ''}` : tr('Blocked!'), bright(ev.hurt ? 'red' : 'cyan'), 2.2);
         if (ev.hurt) { shake = Math.min(0.9, 0.3 + ev.hurt * 0.02); noise(0.35, 0.3, 450); sound(140, 0.3, 'square', 40, 0.12); hurtFlash(); } else { sound(700, 0.12, 'triangle', 500, 0.12); noise(0.06, 0.15, 5000); }
         if (ev.mended) onFoe(`+${ev.mended}`, bright('green'), 1.8);
       });
     }
-    if (ev.e === 'wait') then(0.55, () => { onFoe('winding up', bright('orange'), 1.6); sound(80, 0.5, 'sawtooth', 240, 0.08); });
-    if (ev.e === 'shell') then(0.55, () => { seen.foe.shell = ev.shell; paint(); onFoe('shell', bright('cyan'), 1.8); noise(0.2, 0.2, 3500); sound(500, 0.15, 'square', 250, 0.06); });
+    if (ev.e === 'wait') then(0.55, () => { onFoe(tr('winding up'), bright('orange'), 1.6); sound(80, 0.5, 'sawtooth', 240, 0.08); });
+    if (ev.e === 'shell') then(0.55, () => { seen.foe.shell = ev.shell; paint(); onFoe(tr('shell'), bright('cyan'), 1.8); noise(0.2, 0.2, 3500); sound(500, 0.15, 'square', 250, 0.06); });
     if (ev.e === 'mend') then(0.55, () => { seen.foe.hp = ev.foeHp; paint(); onFoe(`+${ev.n}`, bright('green'), 1.9); sound(300, 0.4, 'sine', 600, 0.12); });
-    if (ev.e === 'steal') then(0.35, () => { onMe('Two cards carried off', bright('magenta'), 1.4); discard(ev.ids); layout(); noise(0.25, 0.12, 4000); });
+    if (ev.e === 'steal') then(0.35, () => { onMe(tr('Two cards carried off'), bright('magenta'), 1.4); discard(ev.ids); layout(); noise(0.25, 0.12, 4000); });
     if (ev.e === 'draw') then(0.05, () => { dealIn(ev.ids); then(0.05, () => { const keep = seen.note; cursor = Math.min(cursor, G.fight.hand.length - 1); refresh(); layout(); preview(); seen.note = keep; paint(); }); });
-    if (ev.e === 'lost') then(0.5, () => endRound(false, { title: 'ALL HANDS LOST', detail: `${foe.name} got you at fathom ${G.run.depth}. Your best hand did ${G.run.top.toLocaleString()} damage.` }));
-    if (ev.e === 'won') then(0.5, () => endRound(true, { title: 'THE DEEP IS STILL', detail: `You touched the bottom and lived. Your best hand did ${G.run.top.toLocaleString()} damage.` }));
+    if (ev.e === 'lost') then(0.5, () => endRound(false, { title: tr('ALL HANDS LOST'), detail: tr('{0} got you at fathom {1}. Your best hand did {2} damage.', tr(foe.name), G.run.depth, G.run.top.toLocaleString(lang)) }));
+    if (ev.e === 'won') then(0.5, () => endRound(true, { title: tr('THE DEEP IS STILL'), detail: tr('You touched the bottom and lived. Your best hand did {0} damage.', G.run.top.toLocaleString(lang)) }));
     if (ev.e === 'onward') then(0.1, () => { discard([...cardViews.keys()]); leaveStage(); });
   }
 }
@@ -1705,10 +1778,10 @@ function hurtFlash() { INPUT.rumble(0.8, 180); $('fade').style.background = mix(
 function toggleBook() {
   bookOpen = !bookOpen; $('book').classList.toggle('show', bookOpen); sound(bookOpen ? 500 : 400, 0.06, 'triangle', bookOpen ? 700 : 300, 0.06);
   if (!bookOpen) return;
-  const rows = Object.entries(HANDS).reverse().map(([id, h]) => { const b = handBase(id); return `<tr><td><b>${h.name}</b></td><td class="dim">${h.how}</td><td>lv ${levelOf(id)}</td><td><b>${b.chips} × ${b.mult}</b></td></tr>`; }).join('');
+  const rows = Object.entries(HANDS).reverse().map(([id, h]) => { const b = handBase(id); return `<tr><td><b>${tr(h.name)}</b></td><td class="dim">${tr(h.how)}</td><td>${tr('lv {0}', levelOf(id))}</td><td><b>${b.chips} × ${b.mult}</b></td></tr>`; }).join('');
   const left = new Set(G.fight ? G.fight.pile : G.run.deck.map(c => c.id)), count = (s, r) => G.run.deck.filter(c => c.s === s && c.r === r && left.has(c.id)).length;
   const ranks = Array.from({ length: 13 }, (_, i) => 14 - i);
-  $('book').innerHTML = `<div><h2>Poker hands</h2><table>${rows}</table></div><div><h2>Cards left in the pile</h2><table class="deck"><tr><td></td>${SUITS.map((_, s) => `<td>${suitIcon(s)}</td>`).join('')}</tr>${ranks.map(r => `<tr><td><b>${rankName(r)}</b></td>${SUITS.map((_, s) => { const n = count(s, r); return `<td class="${n ? '' : 'none'}">${n || '·'}</td>`; }).join('')}</tr>`).join('')}</table><p>${SUITS.map((u, s) => `${suitIcon(s)} ${u.name}: ${u.does}`).join('<br>')}</p><p class="dim">Venom takes 1% of a creature's health per point each turn, then fades by one. Damage past your block costs hull.</p></div>`;
+  $('book').innerHTML = `<div><h2>${tr('Poker hands')}</h2><table>${rows}</table></div><div><h2>${tr('Cards left in the pile')}</h2><table class="deck"><tr><td></td>${SUITS.map((_, s) => `<td>${suitIcon(s)}</td>`).join('')}</tr>${ranks.map(r => `<tr><td><b>${rankName(r)}</b></td>${SUITS.map((_, s) => { const n = count(s, r); return `<td class="${n ? '' : 'none'}">${n || '·'}</td>`; }).join('')}</tr>`).join('')}</table><p>${SUITS.map((u, s) => `${suitIcon(s)} ${tr(u.name)}: ${tr(u.does)}`).join('<br>')}</p><p class="dim">${tr('Venom takes 1% of a creature\'s health per point each turn, then fades by one. Damage past your block costs hull.')}</p></div>`;
 }
 
 function update(dt) {
@@ -1743,7 +1816,7 @@ function update(dt) {
     for (const flip of flips) {
       if (picked.includes(flip)) { picked = picked.filter(id => id !== flip); sound(420, 0.05, 'triangle', 340, 0.08); }
       else if (picked.length < 5) { picked.push(flip); sound(440 + picked.length * 60, 0.06, 'triangle', 700, 0.08); }
-      else { sound(140, 0.1, 'square', 110, 0.06); float('Five cards at most', innerWidth / 2, innerHeight - 15.5 * U, bright('orange'), 1.2); }
+      else { sound(140, 0.1, 'square', 110, 0.06); float(tr('Five cards at most'), innerWidth / 2, innerHeight - 15.5 * U, bright('orange'), 1.2); }
     }
     if (flips.length) { layout(); preview(); }
     if (wasPressed('sort') || ui.btn === 'sort') { const at = hand[cursor]; sortBy = sortBy === 'rank' ? 'suit' : 'rank'; sortHand(); cursor = Math.max(0, G.fight.hand.indexOf(at)); layout(); mark(); noise(0.08, 0.08, 3000); }
@@ -1764,6 +1837,7 @@ function update(dt) {
 let time = 0;
 const eyeAt = { x: 0, y: 0 };
 function draw(dt) {
+  if (spokenTo !== INPUT.device) speak();
   conduct(); const still = state === 'paused'; if (!still) time += dt;
   $('ui').classList.toggle('off', state === 'title' || (state === 'help' && _helpFrom === 'title')); $('ui').classList.toggle('inert', state !== 'playing');
   if (still) return;
@@ -1836,7 +1910,7 @@ function endRound(won, { title, detail } = {}) {
   if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
   $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
   $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
-  $('over-best').textContent = isBest ? 'New best!' : '';
+  $('over-best').textContent = isBest ? tr('New best!') : '';
   show(won ? 'won' : 'over');
 }
 

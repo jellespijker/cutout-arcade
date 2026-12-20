@@ -105,6 +105,84 @@
   <p class="dim small" data-t>Press any key to close</p>
 </div></div>
 
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
 <!-- CONTROLS START -->
 <script>
 // CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
@@ -144,7 +222,7 @@
   function nameOf(key, keys, pressed) {
     if (INPUT.device === 'keys') return keys;
     const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
-    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
     return LABELS[INPUT.device][button] ?? keys;
   }
   function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
@@ -230,84 +308,6 @@
 })();
 </script>
 <!-- CONTROLS END -->
-<!-- MUSIC START -->
-<script>
-// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
-// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
-(() => {
-  const hz = m => 440 * 2 ** ((m - 69) / 12);
-  function band(ctx, out, lite) {
-    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
-    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
-    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
-    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
-    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
-    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
-      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
-      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
-      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
-      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
-    }
-    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
-    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
-    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
-    const I = {
-      // a squeezebox: two reeds a little apart, and some breath
-      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
-      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
-      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
-      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
-      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
-      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
-      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
-      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
-      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
-      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
-      // a harpsichord: thin, quick, no body
-      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
-      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
-      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
-      // a pipe organ, or with short notes a fairground one
-      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
-      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
-    };
-    return { I, bus, mix: v => { mix = v; } };
-  }
-
-  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
-  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
-  function tick() {
-    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
-    const now = ctx.currentTime; if (next < now) next = now + 0.06;
-    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
-  }
-  window.MUSIC = {
-    // Call after the first key or tap. Safe to call often.
-    start(context, piece) {
-      if (ctx || !context) return; ctx = context; score = piece;
-      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
-      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
-      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
-    },
-    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
-    set level(v) { level = v; apply(); }, get level() { return level; },
-    set on(v) { if (v !== on) { on = v; apply(); } },
-    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
-    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
-    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
-    async render(piece, plan) {
-      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
-      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
-      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
-      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
-      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
-      return off.startRendering();
-    },
-  };
-})();
-</script>
-<!-- MUSIC END -->
 <script type="module">
 
 // =============================================================================

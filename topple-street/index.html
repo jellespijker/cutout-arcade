@@ -254,7 +254,7 @@
   function nameOf(key, keys, pressed) {
     if (INPUT.device === 'keys') return keys;
     const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
-    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
     return LABELS[INPUT.device][button] ?? keys;
   }
   function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written

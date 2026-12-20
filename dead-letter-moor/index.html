@@ -18,6 +18,7 @@
   .key { color: var(--accent); }
   .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
   #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+  #tongue { display: inline-flex; align-items: center; gap: .4em; min-height: 46px; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 0 18px; margin: 0 auto !important; }
   /* Everything in the round is sized in em of #ui, which follows the window. */
   #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; } #ui.off { display: none; } #ui.inert * { pointer-events: none !important; }
   #hud { display: none !important; }
@@ -94,8 +95,8 @@
 
 <div id="ui" class="off">
   <div id="fade"></div>
-  <div id="me" class="paper"><div class="row"><b id="house">House 1 of 12</b><span id="coat"></span></div><div class="bar" id="hp" style="--fill:var(--me-fill)"><i class="lag"></i><i class="main"></i><span></span></div><div id="round"></div></div>
-  <div id="tally" class="paper">Delivered<b id="total">0</b><span id="bestline"></span></div>
+  <div id="me" class="paper"><div class="row"><b id="house"></b><span id="coat"></span></div><div class="bar" id="hp" style="--fill:var(--me-fill)"><i class="lag"></i><i class="main"></i><span></span></div><div id="round"></div></div>
+  <div id="tally" class="paper"><span data-t>Delivered</span><b id="total">0</b><span id="bestline"></span></div>
   <div id="foe" class="paper"><h2></h2><div class="bar" id="foe-hp"><i class="lag"></i><i class="main"></i><span></span></div><p></p><div id="next" class="paper"></div></div>
   <div id="way" class="paper"><b></b><p></p></div>
   <div id="say" class="paper"></div>
@@ -108,45 +109,125 @@
 </div>
 
 <div id="title" class="screen show"><div>
-  <h1>DEAD LETTER MOOR</h1>
-  <p>Your customers hand you ticking parcels. Regulations require you to carry them almost too long, then hand them back.</p>
-  <p>Twelve houses. One bag. <span id="begin"><span class="key" data-key="Space">Space</span> to start the round</span></p>
-  <p class="dim for-touch">The stick walks · tap a parcel to choose it, drag it up to post it · sideways swaps it</p>
-  <p class="dim for-pad">Left stick walks · d-pad chooses a parcel · <span class="key" data-key="Space">Space</span> posts it</p>
-  <p class="dim for-keys"><span class="key">W</span> <span class="key">A</span> <span class="key">S</span> <span class="key">D</span> walk · <span class="key">←</span> <span class="key">→</span> choose a parcel · <span class="key">Space</span> posts it · the mouse can drag</p>
-  <p class="dim"><span class="key" data-key="?">?</span> for all controls</p>
+  <h1 data-t>DEAD LETTER MOOR</h1>
+  <p data-t>Your customers hand you ticking parcels. Regulations require you to carry them almost too long, then hand them back.</p>
+  <p><span data-t>Twelve houses. One bag.</span> <span id="begin"></span></p>
+  <p class="dim for-touch" data-t>The stick walks · tap a parcel to choose it, drag it up to post it · sideways swaps it</p>
+  <p class="dim for-pad" data-t>Left stick walks · d-pad chooses a parcel · <span class="key" data-key="Space">Space</span> posts it</p>
+  <p class="dim for-keys" data-t><span class="key">W</span> <span class="key">A</span> <span class="key">S</span> <span class="key">D</span> walk · <span class="key">←</span> <span class="key">→</span> choose a parcel · <span class="key" data-key="Space">Space</span> posts it · the mouse can drag</p>
+  <p class="dim" data-t><span class="key" data-key="?">?</span> for all controls</p>
+  <p id="tongue"></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
-  <h1>TEA BREAK</h1>
-  <p>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
-  <p class="leave">Press <span class="key" data-key="q">Q</span> to go back to all games</p>
-  <p>Music <b id="music-level">normal</b> · Press <span class="key" data-key="k">K</span> to change</p>
+  <h1 data-t>TEA BREAK</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level">normal</b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
 </div></div>
 
 <div id="over" class="screen"><div>
   <h1 id="over-title">GAME OVER</h1>
   <p id="over-detail"></p>
   <p id="over-best" class="key"></p>
-  <p>Press <span class="key" data-key="Space">Space</span> to walk the round again</p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> to walk the round again</p>
 </div></div>
 
 <div id="help" class="screen"><div>
-  <h1>REGULATIONS</h1>
+  <h1 data-t>REGULATIONS</h1>
   <table>
-    <tr><td class="key">W A S D / stick</td><td>Walk the lane. Arrows, right stick or a drag look round</td></tr>
-    <tr><td class="key">Z X / LB RB</td><td>New parcel in at the left or right. Otherwise: swap the chosen one left or right, once a turn</td></tr>
-    <tr><td class="key">← → , . / d-pad</td><td>Choose a parcel (1 to 5 as well). Or tap it, or drag it</td></tr>
-    <tr><td class="key">Space / A</td><td>Post the chosen parcel. Dragging it up does the same</td></tr>
-    <tr><td class="key">H / Y</td><td>Wait: post nothing this turn</td></tr>
-    <tr><td class="key">U / B</td><td>Take back what you did this turn</td></tr>
-    <tr><td class="key">F / X</td><td>On the lane: throw the chosen parcel over the wall</td></tr>
-    <tr><td class="key">Esc P / M / ?</td><td>Pause / sound / this page</td></tr>
+    <tr><td class="key">W A S D / stick</td><td data-t>Walk the lane. Arrows, right stick or a drag look round</td></tr>
+    <tr><td class="key">Z X / LB RB</td><td data-t>New parcel in at the left or right. Otherwise: swap the chosen one left or right, once a turn</td></tr>
+    <tr><td class="key">← → , . / d-pad</td><td data-t>Choose a parcel (1 to 5 as well). Or tap it, or drag it</td></tr>
+    <tr><td class="key" data-t>Space / A</td><td data-t>Post the chosen parcel. Dragging it up does the same</td></tr>
+    <tr><td class="key">H / Y</td><td data-t>Wait: post nothing this turn</td></tr>
+    <tr><td class="key">U / B</td><td data-t>Take back what you did this turn</td></tr>
+    <tr><td class="key">F / X</td><td data-t>On the lane: throw the chosen parcel over the wall</td></tr>
+    <tr><td class="key">Esc P / M / ? / L</td><td data-t>Pause / sound / this page / language on the title page</td></tr>
   </table>
-  <p>Each turn, and each milestone, is a tick: a parcel gains the number on its left, every fuse burns one. At nought it goes off on you.</p>
-  <p class="dim">Press any key to close</p>
+  <p data-t>Each turn, and each milestone, is a tick: a parcel gains the number on its left, every fuse burns one. At nought it goes off on you.</p>
+  <p class="dim" data-t>Press any key to close</p>
 </div></div>
+<script>for (const el of document.querySelectorAll('[data-t]')) el.source = el.innerHTML.trim();   /* the English, before anything rewrites it */</script>
 
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
 <!-- CONTROLS START -->
 <script>
 // CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
@@ -186,10 +267,11 @@
   function nameOf(key, keys, pressed) {
     if (INPUT.device === 'keys') return keys;
     const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
-    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
     return LABELS[INPUT.device][button] ?? keys;
   }
-  function relabel() { for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
 
   // Gamepad.
   let pad = null, stepAt = 0, stepWay = '';
@@ -271,84 +353,6 @@
 })();
 </script>
 <!-- CONTROLS END -->
-<!-- MUSIC START -->
-<script>
-// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
-// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
-(() => {
-  const hz = m => 440 * 2 ** ((m - 69) / 12);
-  function band(ctx, out, lite) {
-    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
-    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
-    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
-    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
-    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
-    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
-      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
-      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
-      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
-      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
-    }
-    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
-    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
-    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
-    const I = {
-      // a squeezebox: two reeds a little apart, and some breath
-      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
-      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
-      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
-      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
-      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
-      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
-      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
-      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
-      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
-      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
-      // a harpsichord: thin, quick, no body
-      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
-      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
-      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
-      // a pipe organ, or with short notes a fairground one
-      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
-      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
-    };
-    return { I, bus, mix: v => { mix = v; } };
-  }
-
-  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
-  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
-  function tick() {
-    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
-    const now = ctx.currentTime; if (next < now) next = now + 0.06;
-    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
-  }
-  window.MUSIC = {
-    // Call after the first key or tap. Safe to call often.
-    start(context, piece) {
-      if (ctx || !context) return; ctx = context; score = piece;
-      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
-      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
-      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
-    },
-    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
-    set level(v) { level = v; apply(); }, get level() { return level; },
-    set on(v) { if (v !== on) { on = v; apply(); } },
-    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
-    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
-    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
-    async render(piece, plan) {
-      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
-      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
-      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
-      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
-      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
-      return off.startRendering();
-    },
-  };
-})();
-</script>
-<!-- MUSIC END -->
 <script type="module">
 
 // =============================================================================
@@ -364,7 +368,7 @@ const PALETTE = themed({
   red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
 });
 const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
-const formatScore = value => Math.floor(value).toLocaleString();
+const formatScore = value => Math.floor(value).toLocaleString(lang);
 const KEY_REPEAT = true;                  // true: a held move key repeats, for cursors on boards and cards
 
 // =============================================================================
@@ -629,7 +633,7 @@ function newGame() {
   startLane();
   return G;
 }
-function ruleText(f = G.foe) { return FOES[f.kind].rule.replace('{floor}', f.floor).replace('{cap}', f.cap).replace('{grow}', f.grow).replace('{slot}', (f.slot ?? 0) + 1); }
+function ruleText(f = G.foe, say = t => t) { return say(FOES[f.kind].rule).replace('{floor}', f.floor).replace('{cap}', f.cap).replace('{grow}', f.grow).replace('{slot}', (f.slot ?? 0) + 1); }
 
 // ---- The lane between houses. Each milestone ticks the bag.
 function startLane() {
@@ -820,6 +824,79 @@ function foresee(g) {
   return { slots: out, cost: g.hp - c.hp };
 }
 // ---- END OF RULES
+
+const GAME_TITLE = 'Dead Letter Moor';
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment, and again when another device is taken in hand.
+let spokenTo = '';
+function speak() {
+  spokenTo = INPUT.device; document.documentElement.lang = lang; document.title = tr(GAME_TITLE);
+  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = forFinger(tr(el.source));
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+// English is put right for a finger by the controls ("Press Esc" becomes "Tap here"); any other language here.
+function forFinger(html) {
+  if (INPUT.device !== 'touch' || lang === 'en') return html; const press = tr('Press'), tap = tr('Tap');
+  return html.replace(new RegExp(`(${press} )?<span class="key" data-key="(Space|Escape|q|k)">[^<]*</span>`, 'gi'), (_, p, k) => { const t = p && p[0] !== press[0] ? tap.toLowerCase() : tap; return k === 'Space' ? `<span class="key">${t}</span>` : `${t} <span class="key" data-key="${k}">${tr('here')}</span>`; });
+}
+WORDS.nl = {
+  'Dead Letter Moor': 'Dodeletterveen', 'DEAD LETTER MOOR': 'DODELETTERVEEN', 'Press': 'Druk op', 'Tap': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag',
+  // The fixed pages
+  'Your customers hand you ticking parcels. Regulations require you to carry them almost too long, then hand them back.': 'Je klanten geven je tikkende pakjes mee. Volgens de voorschriften houd je die net niet te lang bij je, en dan geef je ze terug.',
+  'Twelve houses. One bag.': 'Twaalf huizen. Eén tas.', '{0} to go on from house {1}': '{0} om verder te gaan bij huis {1}', '{0} for a new round': '{0} voor een nieuwe ronde', '{0} to start the round': '{0} om aan de ronde te beginnen', 'Space': 'Spatie',
+  'The stick walks · tap a parcel to choose it, drag it up to post it · sideways swaps it': 'Lopen met de stick · tik een pakje aan om het te kiezen, sleep het omhoog om het te posten · opzij is wisselen',
+  'Left stick walks · d-pad chooses a parcel · <span class="key" data-key="Space">Space</span> posts it': 'Linkerstick: lopen · d-pad: een pakje kiezen · <span class="key" data-key="Space">Spatie</span>: posten',
+  '<span class="key">W</span> <span class="key">A</span> <span class="key">S</span> <span class="key">D</span> walk · <span class="key">←</span> <span class="key">→</span> choose a parcel · <span class="key" data-key="Space">Space</span> posts it · the mouse can drag': '<span class="key">W</span> <span class="key">A</span> <span class="key">S</span> <span class="key">D</span> loop · <span class="key">←</span> <span class="key">→</span> kies een pakje · <span class="key" data-key="Space">Spatie</span> post het · slepen met de muis kan ook',
+  '<span class="key" data-key="?">?</span> for all controls': '<span class="key" data-key="?">?</span> voor alle knoppen',
+  'TEA BREAK': 'THEEPAUZE', 'Press <span class="key" data-key="Escape">Esc</span> to resume': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan', 'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen', 'Press <span class="key" data-key="Space">Space</span> to walk the round again': 'Druk op <span class="key" data-key="Space">Spatie</span> om de ronde nog eens te lopen',
+  'REGULATIONS': 'VOORSCHRIFTEN', 'Walk the lane. Arrows, right stick or a drag look round': 'Loop het pad af. Pijltjes, rechterstick of slepen: rondkijken', 'New parcel in at the left or right. Otherwise: swap the chosen one left or right, once a turn': 'Nieuw pakje links of rechts erin. Anders: gekozen pakje wisselen, één keer per beurt', 'Choose a parcel (1 to 5 as well). Or tap it, or drag it': 'Kies een pakje (kan ook met 1 t/m 5). Of tik het aan, of sleep het', 'Space / A': 'Spatie / A', 'Post the chosen parcel. Dragging it up does the same': 'Post het gekozen pakje. Omhoog slepen doet hetzelfde', 'Wait: post nothing this turn': 'Wacht: post deze beurt niets', 'Take back what you did this turn': 'Neem terug wat je deze beurt deed', 'On the lane: throw the chosen parcel over the wall': 'Op het pad: gooi het gekozen pakje over de muur', 'Pause / sound / this page / language on the title page': 'Pauze / geluid / deze pagina / taal op het titelscherm',
+  'Each turn, and each milestone, is a tick: a parcel gains the number on its left, every fuse burns one. At nought it goes off on you.': 'Elke beurt, en elke mijlpaal, is een tik: een pakje krijgt het getal links ervan erbij, en elke lont wordt één korter. Bij nul gaat het af, op jou.', 'Press any key to close': 'Druk op een toets om te sluiten',
+  // Stamps
+  'Surcharge': 'Toeslag', 'Forwarding': 'Nazending', 'Second Class': 'Tweede klas', 'Keep Cool': 'Koel bewaren', 'Insured': 'Verzekerd', 'String': 'Touwtje', 'Registered': 'Aangetekend', 'Last Post': 'Laatste lichting', 'Return Receipt': 'Ontvangstbewijs', 'Damp Corner': 'Vochtig hoekje', 'Through Post': 'Doorgaande post', 'Circulars': 'Huis-aan-huis', 'Bulk Rate': 'Partijenpost', 'Chain Letter': 'Kettingbrief', 'Overdue': 'Achterstallig', 'Recorded Delivery': 'Bijgeschreven', 'Air Mail': 'Luchtpost', 'Rubber Stamp': 'Stempel', 'Jubilee Issue': 'Jubileumzegel', 'Diplomatic Bag': 'Diplomatieke post',
+  'A parcel here grows 5 extra every tick.': 'Een pakje hier groeit elke tik 5 extra.', 'A parcel here gains from its left twice.': 'Een pakje hier krijgt het getal links ervan twee keer erbij.', 'A fuse here never burns, but the parcel does not grow either.': 'Een lont brandt hier nooit, maar het pakje groeit ook niet.', 'A fuse here burns only every other tick.': 'Een lont brandt hier maar om de andere tik.', 'What goes off here goes into the parcel on its right, not into you.': 'Wat hier afgaat, gaat het pakje rechts ervan in, en niet jou.', 'Post from here and the parcel on its right goes with it.': 'Post je hieruit, dan gaat het pakje rechts ervan mee.', 'Posted from here, a parcel hits half as hard again.': 'Hieruit gepost komt een pakje anderhalf keer zo hard aan.', 'Posted from here with a fuse of 1, a parcel hits double.': 'Hieruit gepost met een lont van 1 komt een pakje twee keer zo hard aan.', 'Posting from here mends 6 health.': 'Hieruit posten geneest 6.', 'Once per customer, what should go off here only fizzles and waits.': 'Eén keer per klant zal wat hier moest afgaan alleen wat sissen, en wachten.',
+  'A parcel here also gains from the one two slots to its left.': 'Een pakje hier krijgt ook het getal van twee vakken naar links erbij.', 'While this slot is empty, junk mail feeds its right-hand neighbour.': 'Zolang dit vak leeg is, voeden reclamefolders de rechterbuur.', 'Posted from here, a parcel hits for half of each neighbour too.': 'Hieruit gepost telt een pakje ook de helft van elke buur mee.', 'Whenever a parcel goes off, the one here gains its whole number.': 'Telkens als er een pakje afgaat, krijgt het pakje hier dat hele getal erbij.', 'A parcel here grows 12 extra for every other parcel on its last tick.': 'Een pakje hier groeit 12 extra voor elk ander pakje dat aan zijn laatste tik toe is.', 'Every post from here adds 4 to every later post from here, for good.': 'Na elke post hieruit telt de volgende voorgoed 4 meer.', 'Once a turn, posting from here is free and the turn goes on.': 'Eén keer per beurt is posten hieruit gratis, en gaat de beurt door.', 'Does whatever the stamps one slot to the left do.': 'Doet alles wat de zegels één vak naar links doen.', 'A parcel here grows 3 extra per stamp on the bag, every tick.': 'Een pakje hier groeit elke tik 3 extra per zegel op de tas.', 'Posted from here, house rules do not apply, and it hits a quarter harder.': 'Hieruit gepost gelden geen huisregels, en het komt een kwart harder aan.',
+  // Customers
+  'Mrs Grubb': 'Mevrouw Drab', 'The Major': 'De majoor', 'Mr Heron': 'Meneer Reiger', 'Nanny Thrupp': 'Tante Sik', 'The Reverend Canker': 'Dominee Zuur', 'The Misses Pym': 'De dames Pijm', 'Mr Privet': 'Meneer Liguster', 'Lady Magpie': 'Freule Ekster', 'Old Sump': 'Ouwe Slijk', 'The Dog': 'De hond', 'Mr Tight': 'Meneer Krent', 'The Beekeeper': 'De imker', 'Mr Crow': 'Meneer Kraai', 'The Postmaster General': 'De directeur der Posterijen',
+  'No house rules. She is simply like this.': 'Geen huisregels. Ze is gewoon zo.', 'Does not notice anything under {floor}.': 'Merkt niets van wat onder de {floor} blijft.', 'Fuses are short. So is he, with people.': 'Korte lonten. Zelf heeft hij ook een kort lontje.', 'Hands straight back anything with a fuse over 2.': 'Geeft alles met een lont boven de 2 meteen terug.', 'Every second turn he turns your bag end to end.': 'Draait elke tweede beurt je tas achterstevoren.', 'There are two of them. Two parcels, every turn.': 'Ze zijn met hun tweeën. Elke beurt twee pakjes.', 'Grows back {grow} every turn.': 'Groeit elke beurt {grow} aan.', 'Every third turn she takes your biggest parcel.': 'Elke derde beurt neemt ze je grootste pakje mee.', 'Damp. Each turn one slot is too sticky to leave.': 'Vochtig. Elke beurt zit er één vak vastgeplakt.', 'Barks every third turn. Every fuse burns twice.': 'Blaft elke derde beurt: lonten branden dubbel.', 'A narrow letterbox. No one post can do more than {cap}.': 'Smalle brievenbus. Eén post doet nooit meer dan {cap}.', 'Too padded to feel anything under {floor}.': 'Te dik ingepakt om iets onder de {floor} te voelen.', 'What hangs about in slot {slot} does not grow.': 'Wat in vak {slot} blijft rondhangen, groeit niet.', 'Sends everything straight back, at half its number.': 'Stuurt alles meteen retour, half zo groot.',
+  'I did not order this. I never order this.': 'Dit heb ik niet besteld. Dit bestel ik nooit.', 'Take it back. Take them all back.': 'Neem maar weer mee. Neem ze allemaal maar weer mee.', 'Speak up, parcel!': 'Harder praten, pakje!', 'In my day they went off properly.': 'In mijn tijd gingen ze tenminste behoorlijk af.', 'You are late. I have it written down.': 'U bent te laat. Het staat genoteerd.', 'Quickly. I have nothing to do.': 'Vlug een beetje. Ik heb niets te doen.', 'Still fresh, that. Have it back.': 'Nog veel te vers, dat. Hier, houd maar.', 'I ate the last postman\'s hat.': 'De vorige postbode had een lekkere pet.',
+  'Let us all turn the other way round.': 'Laat ons allen de andere kant op keren.', 'The collection plate ticks too.': 'De collectezak tikt ook.', 'One from me. And one from me, which is better.': 'Eentje van mij. En eentje van mij, en dat is een betere.', 'We heard that.': 'Dat hebben wij gehoord.', '(rustling, pointedly)': '(ritselt, met nadruk)', 'You have trodden on my cousin.': 'U staat op mijn neef.', 'Oh, is that for me? It is now.': 'O, is dat voor mij? Nu wel.', 'What a lovely big one.': 'Wat een heerlijke grote.', 'Mind the step. It is me.': 'Pas op het afstapje. Dat ben ik.', 'Sorry about the damp. I am the damp.': 'Excuses voor het vocht. Ik bén het vocht.',
+  'WOOF, in the legal sense.': 'WOEF, in juridische zin.', 'It will not fit. I measured it not to.': 'Het past niet. Daar heb ik op gemeten.', 'Was there postage to pay? There was not.': 'Moest daar porto bij? Dat moest niet.', 'They like you. That is the problem.': 'Ze mogen u wel. Dat is het vervelende.', 'Did something happen just then?': 'Gebeurde er iets, daarnet?', 'I am not stuffed. I am filling out.': 'Ik ben niet opgevuld. Ik ben wat aangekomen.', 'Stand still. See how you like it.': 'Sta maar eens stil. Kijken hoe u dat bevalt.', 'We do not deliver here. We are here.': 'Wij bezorgen hier niet. Wij zijn hier.', 'Form 12, in triplicate, ticking.': 'Formulier 12, in drievoud, tikkend.',
+  // The ways there
+  'The short way': 'De korte weg', 'LOST PROPERTY': 'GEVONDEN', 'A lost parcel lies on the wall': 'Op de muur ligt een verloren pakje', 'By the postbox': 'Langs de brievenbus', 'POSTBOX': 'BRIEVENBUS', 'Choose a stamp': 'Kies een zegel', 'By the tea hut': 'Langs de theetent', 'TEA': 'THEE', 'Mends 25 health': 'Geneest 25', 'By the philatelist': 'Langs de filatelist', 'PHILATELIST': 'FILATELIST', 'Choose a rare stamp': 'Kies een zeldzame zegel',
+  'SHORT WAY': 'KORTE WEG', 'LANE CLOSED': 'PAD DICHT', 'sheep, administrative': 'schapen, administratief', '{0} milestone': '{0} mijlpaal', '{0} milestones': '{0} mijlpalen', 'No. {0}': 'Nr. {0}',
+  // Around the edge of the screen
+  'Delivered': 'Bezorgd', 'No. {0}/{1}': 'Nr. {0}/{1}', 'House {0} of {1}': 'Huis {0} van {1}', 'coat {0}': 'jas {0}', 'best post {0}': 'beste post {0}', '{0}T': '{0}bln', '{0}B': '{0}mld', '{0}M': '{0}mln', '{0}K': '{0}k',
+  'Barks this turn': 'Blaft deze beurt', 'Turns the bag this turn': 'Draait deze beurt de tas om', 'Takes your biggest this turn': 'Pakt deze beurt je grootste', 'Slot {0} is stuck': 'Vak {0} zit vast', 'next: {0}': 'hierna: {0}',
+  '{0}: {1} milestone to go': '{0}: nog {1} mijlpaal', '{0}: {1} milestones to go': '{0}: nog {1} mijlpalen', '{0}: the gate is ahead': '{0}: daar is het hek', 'To number {0}, {1}': 'Naar nummer {0}, {1}', 'Next: {0}': 'Hierna: {0}', 'Each milestone ticks the bag': 'Elke mijlpaal is een tik voor de tas',
+  'Stick it': 'Plak', 'Back': 'Terug', 'Choose': 'Kies', 'None': 'Geen', 'In right': 'Rechts in', 'In left': 'Links in', 'Over wall': 'Gooi weg', 'Swap →': 'Wissel →', '← Swap': '← Wissel', 'Undo': 'Terug', 'Post': 'Post', 'Wait': 'Wacht', 'Take back': 'Neem terug',
+  'posts {0}': 'post {0}', '<i>goes </i>off −{0}': '<i>gaat </i>af −{0}', 'goes off →': 'gaat af →', '← in here': '← hierin', 'in here →': 'hierin →', '{0} in at the left': '{0} links erin', 'in at the right {0}': 'rechts erin {0}', 'knocks out {0}: −{1}': 'wipt {0} eruit: −{1}',
+  // One line of help for the moment
+  'Stick <b>{0}</b> on which slot?': 'Op welk vak komt <b>{0}</b>?', 'It covers <b>{0}</b> ({1} for the other one).': 'Over <b>{0}</b> heen ({1}: de andere).', 'It stays there for good, whatever parcel comes by.': 'Daar blijft hij voorgoed zitten, welk pakje er ook langskomt.', 'Choose a stamp. It sticks to one slot of your bag for the whole round.': 'Kies een zegel. Die blijft de hele ronde op één vak van je tas zitten.', '(now +{0})': '(nu +{0})', 'and': 'en',
+  'Two parcels for next door. Put each in at one end of the bag: {0} or {1}. <b>A parcel grows by the number on its left.</b>': 'Twee pakjes voor hiernaast. Stop ze een voor een aan een kant in de tas: {0} of {1}. <b>Een pakje groeit met het getal links ervan.</b>', 'Lost property. Yours now. In at which end?': 'Een gevonden voorwerp. Nu van jou. Aan welke kant erin?', '“Take this next door, would you.” In at which end?': '„Neemt u dit even mee voor hiernaast.” Aan welke kant erin?',
+  'Passing this milestone sets off {0}: <b>−{1}</b>. Keep walking if you mean it, or choose it and throw it over the wall: {2}.': 'Deze mijlpaal laat {0} afgaan: <b>−{1}</b>. Loop door als je het meent, of kies het pakje en gooi het over de muur: {2}.', 'the stick': 'de stick', 'Walk on with {0}. Every milestone ticks the bag; the tags show what each parcel becomes.': 'Loop door met {0}. Elke mijlpaal is een tik voor de tas; de labels tonen wat elk pakje wordt.', 'They grew, and the fuses burned down. At nought a parcel goes off on you. The postbox ahead has stamps.': 'Ze zijn gegroeid, en de lonten zijn korter. Bij nul gaat een pakje af, op jou. Verderop bij de brievenbus zijn zegels.',
+  'Two ways there. <b>Steer</b> left or right with the stick.': 'Er gaan twee wegen heen. <b>Stuur</b> met de stick naar links of rechts.', 'Two ways there. <b>Turn</b> left {0} or right {1} and walk on.': 'Er gaan twee wegen heen. <b>Draai</b> naar links {0} of rechts {1} en loop door.', 'The {0}: drag it sideways to swap it, or up to throw it over the wall.': 'Pakje {0}: opzij slepen is wisselen, omhoog gooit het over de muur.', 'The {0}: {1} {2} swap it left or right, {3} throws it over the wall.': 'Pakje {0}: {1} {2} wisselt het naar links of rechts, {3} gooit het over de muur.', 'The next milestone sets off {0}.': 'De volgende mijlpaal laat {0} afgaan.',
+  'Then {0} goes off: −{1}.': 'Dan gaat {0} af: −{1}.', 'Then {0} go off: −{1}.': 'Dan gaan {0} af: −{1}.', 'She hands you that one. At the left end it feeds the others; at the right end it is fed.': 'Dat pakje krijg je van haar. Links erin voedt het de andere, rechts erin wordt het gevoed.', '{0}: send back {1}{2}{3}.': '{0}: {1} terug{2}{3}.', ', for <b>{0}</b>': ', voor <b>{0}</b>', 'Or {0}: hold on, and let them grow.': 'Of {0}: wacht, en laat ze groeien.', 'Once a turn, drag it sideways to swap it with its neighbour.': 'Eén keer per beurt: sleep het opzij om het met zijn buur te wisselen.', 'Once a turn, {0} {1} swap it with its neighbour.': 'Eén keer per beurt: {0} {1} wisselt het met zijn buur.',
+  'Tap a parcel': 'Tik een pakje aan', 'Choose a parcel': 'Kies een pakje', '{0} to see what posting it does. The tags show the next tick if you send nothing: {1}.': '{0} om te zien wat posten doet. De labels tonen de volgende tik als je niets verstuurt: {1}.', 'Put the parcel in your bag first: {0} or {1}.': 'Stop het pakje eerst in je tas: {0} of {1}.', 'Let go to throw it over the wall.': 'Laat los om het over de muur te gooien.',
+  'unnoticed': 'onopgemerkt', 'handed back': 'teruggegeven', 'too big for the slot': 'te groot voor de gleuf',
+  // Said over the gate
+  'STAMPED': 'GEPLAKT', 'Choose a parcel first': 'Kies eerst een pakje', 'One swap a turn': 'Eén wissel per beurt', 'Stuck fast': 'Zit vast', 'Nowhere to go': 'Kan nergens heen', 'Nothing to take back': 'Niets om terug te nemen', 'First, in at the left or the right': 'Eerst erin, links of rechts', 'The sheep are unmoved': 'De schapen blijven er koud onder',
+  'and the next one': 'en de volgende', 'not a flicker': 'geen krimp', 'Air Mail: post again': 'Luchtpost: post nog eens', '{0} carried off': '{0} meegepikt', 'WOOF': 'WOEF', '−{0}, coat held': '−{0}, jas houdt', 'fzzt': 'fssst', 'About turn': 'Rechtsomkeert', 'Signed for': 'Getekend',
+  // The end: a letter from the Office
+  'LOST IN THE POST': 'ONBESTELBAAR', 'You went off at number {0}, in front of {1}.': 'U ging af bij nummer {0}, voor de ogen van {1}.', 'You went off in the lane, short of number {0}.': 'U ging onderweg af, net voor nummer {0}.', '{0} of {1} houses served; best single post {2}. The Office regrets the mess.': '{0} van de {1} huizen bediend; beste post {2}. Het Kantoor betreurt de rommel.', 'ALL DELIVERED': 'ALLES BEZORGD', 'Twelve houses, {0} parcels, none of them wanted. Best single post {1}. You may keep the bag. A form will follow.': 'Twaalf huizen, {0} pakjes, en niemand zat erop te wachten. Beste post {1}. U mag de tas houden. Er volgt nog een formulier.', 'New best!': 'Nieuw record!',
+};
+// A name in the middle of a sentence keeps its capital only if it is a name.
+const within = name => tr(name).replace(/^De /, 'de ');
+// The signs along the lane are painted, so a new language needs new signs.
+let signsIn = lang;
+function relabel() { titleLine(); BAND.relabel(); $('best').textContent = best === null ? '—' : formatScore(best); told = '?'; if (G) { if (signsIn !== lang) setScene(); paintDue = true; } signsIn = lang; }
 
 // ---- KIT: paper cut-outs in a 3D world. Tested; build on it, and delete what the game does not use.
 const DARK = PALETTE.mode === 'dark';
@@ -1191,16 +1268,17 @@ let paintDue = false, cursor = -1, undo = [], drag = null, trial = null, uiQueue
 const foeAct = { up: 0, hurt: 0, lunge: 0, dead: 0, charge: 0 }, views = new Map(), leaving = [], slotEls = [], feedEls = [];
 const compact = () => innerHeight <= 500;
 const walking = () => state === 'playing' && G?.phase === 'lane' && !G.offers && !busy();
-const big = n => n >= 1e15 ? n.toExponential(1).replace('e+', 'e') : n >= 1e12 ? `${(n / 1e12).toFixed(1)}T` : n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e5 ? `${Math.round(n / 1e3)}K` : String(Math.round(n));
+const one = n => n.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }), big = n => n >= 1e15 ? n.toExponential(1).replace('e+', 'e') : n >= 1e12 ? tr('{0}T', one(n / 1e12)) : n >= 1e9 ? tr('{0}B', one(n / 1e9)) : n >= 1e6 ? tr('{0}M', one(n / 1e6)) : n >= 1e5 ? tr('{0}K', Math.round(n / 1e3)) : String(Math.round(n));
+const both = list => list.join(` ${tr('and')} `);   // '12 and 30'
 const touch = () => INPUT.device === 'touch', stick3 = () => INPUT.device !== 'keys';   // how to word a hint
 const key = (name, text = name) => `<span class="key" data-key="${name}">${text}</span>`;
 window.CONTROLS = () => {
-  if (!G || state !== 'playing') return {};
+  if (!G || state !== 'playing') return { menu: { lb: 'l' } };
   const hand = G.hand.length > 0;
-  if (G.offers) return sticking ? { walk: false, pad: { b: 'u', y: 'h' }, touch: [['Space', 'Stick it'], ['u', 'Back']] } : { walk: false, pad: { y: 'h' }, touch: [['Space', 'Choose'], ['h', 'None']] };
-  const put = [['x', 'In right'], ['z', 'In left']];
-  if (G.phase === 'lane') return { walk: true, pad: { a: 'Space', left: 'Comma', right: 'Period', up: 'ArrowUp', down: 'ArrowDown', lb: 'z', rb: 'x', x: 'f', b: 'u' }, touch: hand ? put : cursor >= 0 && G.bag[cursor] ? [['f', 'Over wall'], ['x', 'Swap →'], ['z', '← Swap']] : undo.length ? [['u', 'Undo']] : [] };
-  return { walk: false, pad: { lb: 'z', rb: 'x', y: 'h', b: 'u' }, touch: hand ? put : [['Space', 'Post'], ['h', 'Wait'], ...(undo.length ? [['u', 'Undo']] : [])] };
+  if (G.offers) return sticking ? { walk: false, pad: { b: 'u', y: 'h' }, touch: [['Space', tr('Stick it')], ['u', tr('Back')]] } : { walk: false, pad: { y: 'h' }, touch: [['Space', tr('Choose')], ['h', tr('None')]] };
+  const put = [['x', tr('In right')], ['z', tr('In left')]];
+  if (G.phase === 'lane') return { walk: true, pad: { a: 'Space', left: 'Comma', right: 'Period', up: 'ArrowUp', down: 'ArrowDown', lb: 'z', rb: 'x', x: 'f', b: 'u' }, touch: hand ? put : cursor >= 0 && G.bag[cursor] ? [['f', tr('Over wall')], ['x', tr('Swap →')], ['z', tr('← Swap')]] : undo.length ? [['u', tr('Undo')]] : [] };
+  return { walk: false, pad: { lb: 'z', rb: 'x', y: 'h', b: 'u' }, touch: hand ? put : [['Space', tr('Post')], ['h', tr('Wait')], ...(undo.length ? [['u', tr('Undo')]] : [])] };
 };
 
 // ---- Parcels in the bag glide to where they belong. Places are in em of the bag.
@@ -1236,7 +1314,7 @@ function tags() {
   slotEls.forEach((el, i) => {
     const w = el.querySelector('.will'), p = g.bag[i], o = see?.slots[i], h = sent.get(i);
     el.classList.toggle('on', G.offers ? !!sticking && cursor === i : cursor === i);
-    w.innerHTML = !show || !p ? '' : h ? `<span class="save">posts ${big(h.v)}</span>` : !o ? '' : o.end === 'blow' ? `<span class="boom"><i>goes </i>off −${o.cost}</span>` : o.end === 'insured' ? '<span class="save">goes off →</span>' : `<span class="${o.add ? '' : 'same'}">${o.add ? `→ ${big(o.n)}` : big(o.n)}</span>`;
+    w.innerHTML = !show || !p ? '' : h ? `<span class="save">${tr('posts {0}', big(h.v))}</span>` : !o ? '' : o.end === 'blow' ? `<span class="boom">${tr('<i>goes </i>off −{0}', o.cost)}</span>` : o.end === 'insured' ? `<span class="save">${tr('goes off →')}</span>` : `<span class="${o.add ? '' : 'same'}">${o.add ? `→ ${big(o.n)}` : big(o.n)}</span>`;
     const f = feedEls[i]; if (f) { const n = show && p && !h ? growth(after, i).filter(([k]) => ['left', 'forwarding', 'through'].includes(k)).reduce((a, [, n]) => a + n, 0) : 0; f.innerHTML = n ? `+${big(n)}${feedArt}` : ''; }
   });
   for (const v of views.values()) v.el.classList.toggle('sel', idle() && !G.offers && cursor >= 0 && g.bag[cursor]?.id === v.id);
@@ -1248,18 +1326,18 @@ function paintStamps() {
 const bumpStamp = (slot, id) => { let k = G.stamps[slot]?.findIndex(q => q.id === id) ?? -1; if (k < 0) k = G.stamps[slot]?.findIndex(q => q.id === 'rubber') ?? -1; const el = slotEls[slot]?.querySelectorAll('.stuck span')[k]; if (el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); } };
 function bar(id, value, most, label) { const el = $(id); for (const i of el.querySelectorAll('i')) i.style.transform = `scaleX(${THREE.MathUtils.clamp(value / most, 0, 1)})`; el.querySelector('span').textContent = label; }
 function paint() {
-  const s = seen; $('house').textContent = compact() ? `No. ${s.house}/${LAST}` : `House ${s.house} of ${LAST}`; $('coat').textContent = `coat ${COAT[actOf(s.house)]}`; bar('hp', s.hp, G.max, `${Math.max(0, s.hp)} / ${G.max}`);
+  const s = seen; $('house').textContent = compact() ? tr('No. {0}/{1}', s.house, LAST) : tr('House {0} of {1}', s.house, LAST); $('coat').textContent = tr('coat {0}', COAT[actOf(s.house)]); bar('hp', s.hp, G.max, `${Math.max(0, s.hp)} / ${G.max}`);
   [...$('round').children].forEach((el, i) => { el.classList.toggle('done', i + 1 < s.house); el.classList.toggle('now', i + 1 === s.house); });
-  $('total').textContent = big(s.score); $('bestline').textContent = G.top ? `best post ${big(G.top)}` : '';
+  $('total').textContent = big(s.score); $('bestline').textContent = G.top ? tr('best post {0}', big(G.top)) : '';
   const f = s.foe; $('foe').style.display = f ? '' : 'none'; $('way').style.display = !f && G.phase === 'lane' ? '' : 'none';
-  if (f) { const F = FOES[f.kind]; $('foe').querySelector('h2').textContent = F.name; $('foe').querySelector('#foe > p').textContent = ruleText(f); bar('foe-hp', f.hp, f.max, `${big(f.hp)} / ${big(f.max)}`); }
-  if (f && G.foe) { const t = G.foe, due = willBark(t) ? 'Barks this turn' : willTurn(t) ? 'Turns the bag this turn' : willSteal(t) ? 'Takes your biggest this turn' : t.kind === 'slug' ? `Slot ${t.slot + 1} is stuck` : ''; $('next').innerHTML = `${due ? `<em>${due}</em> · ` : ''}next: ${t.next.map(p => `<span>${p.n} ${'•'.repeat(p.f)}</span>`).join(' ')}`; }
-  if (G.phase === 'lane') { const w = G.lane.way >= 0 ? wayNow() : null, next = FOES[G.round[G.house - 1]].name, left = w ? w.miles - G.lane.mile : 0; $('way').querySelector('b').textContent = w ? `${LANES[w.kind].name}: ${left ? `${left} ${left === 1 ? 'milestone' : 'milestones'} to go` : 'the gate is ahead'}` : `To number ${G.house}, ${next}`; $('way').querySelector('p').textContent = w ? (G.lane.stopped ? `Next: ${next}` : LANES[w.kind].text) : 'Each milestone ticks the bag'; }
+  if (f) { const F = FOES[f.kind]; $('foe').querySelector('h2').textContent = tr(F.name); $('foe').querySelector('#foe > p').textContent = ruleText(f, tr); bar('foe-hp', f.hp, f.max, `${big(f.hp)} / ${big(f.max)}`); }
+  if (f && G.foe) { const t = G.foe, due = willBark(t) ? tr('Barks this turn') : willTurn(t) ? tr('Turns the bag this turn') : willSteal(t) ? tr('Takes your biggest this turn') : t.kind === 'slug' ? tr('Slot {0} is stuck', t.slot + 1) : ''; $('next').innerHTML = `${due ? `<em>${due}</em> · ` : ''}${tr('next: {0}', t.next.map(p => `<span>${p.n} ${'•'.repeat(p.f)}</span>`).join(' '))}`; }
+  if (G.phase === 'lane') { const w = G.lane.way >= 0 ? wayNow() : null, next = within(FOES[G.round[G.house - 1]].name), left = w ? w.miles - G.lane.mile : 0; $('way').querySelector('b').textContent = w ? tr(left === 1 ? '{0}: {1} milestone to go' : left ? '{0}: {1} milestones to go' : '{0}: the gate is ahead', tr(LANES[w.kind].name), left) : tr('To number {0}, {1}', G.house, next); $('way').querySelector('p').textContent = w ? (G.lane.stopped ? tr('Next: {0}', next) : tr(LANES[w.kind].text)) : tr('Each milestone ticks the bag'); }
   const b = $('buttons'), holding = G.hand.length > 0, btn = (k, name, text, on = true, main = false) => `<b class="paper ${on ? '' : 'off'} ${main ? 'main' : ''}" data-btn="${k}">${text} <span class="key" data-name="${k}">${name}</span></b>`;
-  const html = !idle() || state === 'title' ? '' : G.offers ? (sticking ? btn('Space', 'Space', 'Stick it', true, true) + btn('u', 'U', 'Back') : btn('Space', 'Space', 'Choose', true, true) + btn('h', 'H', 'None')) : G.phase === 'fight' ? btn('Space', 'Space', 'Post', !holding && cursor >= 0 && G.bag[cursor], true) + btn('h', 'H', 'Wait', !holding) + btn('u', 'U', 'Take back', undo.length) : G.phase === 'lane' ? btn('f', 'F', 'Over wall', !holding && cursor >= 0 && G.bag[cursor]) + btn('u', 'U', 'Take back', undo.length) : '';
+  const html = !idle() || state === 'title' ? '' : G.offers ? (sticking ? btn('Space', tr('Space'), tr('Stick it'), true, true) + btn('u', 'U', tr('Back')) : btn('Space', tr('Space'), tr('Choose'), true, true) + btn('h', 'H', tr('None'))) : G.phase === 'fight' ? btn('Space', tr('Space'), tr('Post'), !holding && cursor >= 0 && G.bag[cursor], true) + btn('h', 'H', tr('Wait'), !holding) + btn('u', 'U', tr('Take back'), undo.length) : G.phase === 'lane' ? btn('f', 'F', tr('Over wall'), !holding && cursor >= 0 && G.bag[cursor]) + btn('u', 'U', tr('Take back'), undo.length) : '';
   if (b.dataset.was !== html) { b.dataset.was = html; b.innerHTML = html.replaceAll('data-name', 'data-key'); }
   // With a parcel in hand, each end of the bag says what pushing it in there does.
-  const ends = idle() && holding && !G.offers && state === 'playing' ? ['L', 'R'].map(side => { const c = copy(G), ev = []; place(c, side, ev); const out = ev.find(e => e.e === 'blow'); return `<b class="paper ${side === 'L' ? 'l' : 'r'} ${out ? 'bad' : ''}" data-btn="${side === 'L' ? 'z' : 'x'}">${touch() ? (side === 'L' ? '← in here' : 'in here →') : side === 'L' ? `${key('z', 'Z')} in at the left` : `in at the right ${key('x', 'X')}`}${out ? `<small>knocks out ${big(out.n)}: −${out.d}</small>` : ''}</b>`; }).join('') : '';
+  const ends = idle() && holding && !G.offers && state === 'playing' ? ['L', 'R'].map(side => { const c = copy(G), ev = []; place(c, side, ev); const out = ev.find(e => e.e === 'blow'); return `<b class="paper ${side === 'L' ? 'l' : 'r'} ${out ? 'bad' : ''}" data-btn="${side === 'L' ? 'z' : 'x'}">${touch() ? (side === 'L' ? tr('← in here') : tr('in here →')) : side === 'L' ? tr('{0} in at the left', key('z', 'Z')) : tr('in at the right {0}', key('x', 'X'))}${out ? `<small>${tr('knocks out {0}: −{1}', big(out.n), out.d)}</small>` : ''}</b>`; }).join('') : '';
   if ($('ends').dataset.was !== ends) { $('ends').dataset.was = ends; $('ends').innerHTML = ends; }
   $('ui').classList.toggle('walking', G.phase === 'lane'); $('ui').classList.toggle('holding', holding); $('ui').classList.toggle('offering', !!G.offers);
   paintStamps(); const see = tags(); say(...hint(see));
@@ -1267,26 +1345,26 @@ function paint() {
 function say(text, warn = false) { if (told === text) return; told = text; const el = $('hint'); el.innerHTML = text; el.classList.toggle('warn', warn); }
 // One line of help for the moment: the first house teaches, later it reads out what is chosen.
 function hint(see) {
-  if (!idle() || state === 'title') return ['']; const g = trial ?? G, first = G.house === 1, p = cursor >= 0 ? g.bag[cursor] : null, list = cursor >= 0 ? G.stamps[cursor].map(s => `<b>${STAMPS[s.id].name}</b>: ${STAMPS[s.id].text}${s.id === 'recorded' && s.k ? ` (now +${s.k * 4})` : ''}`) : [], due = see ? see.slots.map((o, i) => o?.end === 'blow' ? g.bag[i].n : 0).filter(Boolean) : [];
-  if (G.offers) return [sticking ? `Stick <b>${STAMPS[sticking].name}</b> on which slot? ${G.stamps[cursor].length === 2 ? `It covers <b>${STAMPS[G.stamps[cursor][overOld].id].name}</b> (${key('ArrowUp', '↑')} for the other one).` : 'It stays there for good, whatever parcel comes by.'}${list.length ? `<br>${list.join('<br>')}` : ''}` : 'Choose a stamp. It sticks to one slot of your bag for the whole round.'];
+  if (!idle() || state === 'title') return ['']; const g = trial ?? G, first = G.house === 1, p = cursor >= 0 ? g.bag[cursor] : null, list = cursor >= 0 ? G.stamps[cursor].map(s => `<b>${tr(STAMPS[s.id].name)}</b>: ${tr(STAMPS[s.id].text)}${s.id === 'recorded' && s.k ? ` ${tr('(now +{0})', s.k * 4)}` : ''}`) : [], due = see ? see.slots.map((o, i) => o?.end === 'blow' ? g.bag[i].n : 0).filter(Boolean) : [];
+  if (G.offers) return [sticking ? `${tr('Stick <b>{0}</b> on which slot?', tr(STAMPS[sticking].name))} ${G.stamps[cursor].length === 2 ? tr('It covers <b>{0}</b> ({1} for the other one).', tr(STAMPS[G.stamps[cursor][overOld].id].name), key('ArrowUp', '↑')) : tr('It stays there for good, whatever parcel comes by.')}${list.length ? `<br>${list.join('<br>')}` : ''}` : tr('Choose a stamp. It sticks to one slot of your bag for the whole round.')];
   if (G.phase === 'lane') {
-    if (g.hand.length) return [first ? `Two parcels for next door. Put each in at one end of the bag: ${key('z', 'Z')} or ${key('x', 'X')}. <b>A parcel grows by the number on its left.</b>` : G.lane.stopped ? 'Lost property. Yours now. In at which end?' : '“Take this next door, would you.” In at which end?'];
-    if (doubt > 0) return [`Passing this milestone sets off ${due.map(big).join(' and ')}: <b>−${see.cost}</b>. Keep walking if you mean it, or choose it and throw it over the wall: ${key('f', 'F')}.`, true];
-    if (first && G.lane.mile === 0 && cursor < 0) return [`Walk on with ${stick3() ? 'the stick' : key('w', 'W')}. Every milestone ticks the bag; the tags show what each parcel becomes.`];
-    if (first && !G.lane.stopped && cursor < 0) return ['They grew, and the fuses burned down. At nought a parcel goes off on you. The postbox ahead has stamps.'];
-    if (G.lane.way < 0 && onRoad.name === 'trunk' && onRoad.s > ROADS.trunk.len - 5) return [stick3() ? 'Two ways there. <b>Steer</b> left or right with the stick.' : `Two ways there. <b>Turn</b> left ${key('ArrowLeft', '←')} or right ${key('ArrowRight', '→')} and walk on.`];
-    if (p) return [`The ${big(p.n)}: ${touch() ? 'drag it sideways to swap it, or up to throw it over the wall' : `${key('z', 'Z')} ${key('x', 'X')} swap it left or right, ${key('f', 'F')} throws it over the wall`}.${list.length ? `<br>${list.join('<br>')}` : ''}`];
+    if (g.hand.length) return [first ? tr('Two parcels for next door. Put each in at one end of the bag: {0} or {1}. <b>A parcel grows by the number on its left.</b>', key('z', 'Z'), key('x', 'X')) : G.lane.stopped ? tr('Lost property. Yours now. In at which end?') : tr('“Take this next door, would you.” In at which end?')];
+    if (doubt > 0) return [tr('Passing this milestone sets off {0}: <b>−{1}</b>. Keep walking if you mean it, or choose it and throw it over the wall: {2}.', both(due.map(big)), see.cost, key('f', 'F')), true];
+    if (first && G.lane.mile === 0 && cursor < 0) return [tr('Walk on with {0}. Every milestone ticks the bag; the tags show what each parcel becomes.', stick3() ? tr('the stick') : key('w', 'W'))];
+    if (first && !G.lane.stopped && cursor < 0) return [tr('They grew, and the fuses burned down. At nought a parcel goes off on you. The postbox ahead has stamps.')];
+    if (G.lane.way < 0 && onRoad.name === 'trunk' && onRoad.s > ROADS.trunk.len - 5) return [stick3() ? tr('Two ways there. <b>Steer</b> left or right with the stick.') : tr('Two ways there. <b>Turn</b> left {0} or right {1} and walk on.', key('ArrowLeft', '←'), key('ArrowRight', '→'))];
+    if (p) return [`${touch() ? tr('The {0}: drag it sideways to swap it, or up to throw it over the wall.', big(p.n)) : tr('The {0}: {1} {2} swap it left or right, {3} throws it over the wall.', big(p.n), key('z', 'Z'), key('x', 'X'), key('f', 'F'))}${list.length ? `<br>${list.join('<br>')}` : ''}`];
     if (list.length) return [list.join('<br>')];
-    return [due.length ? `The next milestone sets off ${due.map(big).join(' and ')}.` : ''];
+    return [due.length ? tr('The next milestone sets off {0}.', both(due.map(big))) : ''];
   }
   if (G.phase !== 'fight') return [''];
-  const more = due.length ? ` <b>Then ${due.map(big).join(' and ')} ${due.length > 1 ? 'go' : 'goes'} off: −${see.cost}.</b>` : '', t = G.foe.turn;
-  if (g.hand.length) return [first && t === 0 ? 'She hands you that one. At the left end it feeds the others; at the right end it is fed.' : ''];
+  const more = due.length ? ` <b>${tr(due.length > 1 ? 'Then {0} go off: −{1}.' : 'Then {0} goes off: −{1}.', both(due.map(big)), see.cost)}</b>` : '', t = G.foe.turn;
+  if (g.hand.length) return [first && t === 0 ? tr('She hands you that one. At the left end it feeds the others; at the right end it is fed.') : ''];
   if (p) {
-    const hits = reckon(g, cursor), sum = hits.reduce((a, h) => a + h.v, 0), why = hits.flatMap(h => [...h.steps.map(([id, n]) => `${STAMPS[id].name} ${typeof n === 'number' ? `+${big(n)}` : n}`), ...(h.note ? [`<b>${h.note}</b>`] : [])]);
-    return [`${key('Space', 'Space')}: send back ${hits.map(h => big(h.n)).join(' and ')}${sum !== p.n || why.length ? `, for <b>${big(sum)}</b>` : ''}${why.length ? ` (${why.join(', ')})` : ''}.${more}${first && t < 2 ? ` Or ${key('h', 'H')}: hold on, and let them grow.` : ''}${!first && list.length && !compact() ? `<br>${list.join('<br>')}` : ''}${first && t >= 2 && !G.swapped ? `<br>Once a turn, ${touch() ? 'drag it sideways to' : `${key('z', 'Z')} ${key('x', 'X')}`} swap it with its neighbour.` : ''}`, due.length > 0];
+    const hits = reckon(g, cursor), sum = hits.reduce((a, h) => a + h.v, 0), why = hits.flatMap(h => [...h.steps.map(([id, n]) => `${tr(STAMPS[id].name)} ${typeof n === 'number' ? `+${big(n)}` : n.replace('.', one(0)[1])}`), ...(h.note ? [`<b>${tr(h.note)}</b>`] : [])]);
+    return [`${tr('{0}: send back {1}{2}{3}.', key('Space', tr('Space')), both(hits.map(h => big(h.n))), sum !== p.n || why.length ? tr(', for <b>{0}</b>', big(sum)) : '', why.length ? ` (${why.join(', ')})` : '')}${more}${first && t < 2 ? ` ${tr('Or {0}: hold on, and let them grow.', key('h', 'H'))}` : ''}${!first && list.length && !compact() ? `<br>${list.join('<br>')}` : ''}${first && t >= 2 && !G.swapped ? `<br>${touch() ? tr('Once a turn, drag it sideways to swap it with its neighbour.') : tr('Once a turn, {0} {1} swap it with its neighbour.', key('z', 'Z'), key('x', 'X'))}` : ''}`, due.length > 0];
   }
-  return [`${touch() ? 'Tap a parcel' : INPUT.device === 'keys' ? `Choose a parcel ${key('ArrowLeft', '←')} ${key('ArrowRight', '→')}` : 'Choose a parcel'} to see what posting it does. The tags show the next tick if you send nothing: ${key('h', 'H')}.${more}`, due.length > 0];
+  return [`${tr('{0} to see what posting it does. The tags show the next tick if you send nothing: {1}.', touch() ? tr('Tap a parcel') : INPUT.device === 'keys' ? `${tr('Choose a parcel')} ${key('ArrowLeft', '←')} ${key('ArrowRight', '→')}` : tr('Choose a parcel'), key('h', 'H'))}${more}`, due.length > 0];
 }
 function refresh() { seen = { house: G.house, hp: G.hp, score: G.score, foe: G.foe && G.phase === 'fight' ? { ...G.foe } : null }; score = G.score; layout(); paint(); }
 function save() { if (!FIXED_SEED && state === 'playing') { if (G.phase === 'lost' || G.phase === 'won') saved.remove('state'); else saved.set('state', G); } }
@@ -1303,12 +1381,12 @@ function setScene() {
   stage.clear(); const mir = G.mir; world.scale.x = mir; dress(actOf(G.house));
   const add = (o, x, z, turn = 0, y = 0) => { o.position.set(x * mir, y, z); o.rotation.y = turn * mir; stage.add(o); return o; };
   add(model('gate'), 0, GATE); foeModel = model(G.round[G.house - 1]); Object.assign(foeAct, { up: G.phase === 'fight' ? 1 : 0, hurt: 0, lunge: 0, dead: 0, charge: 0 }); stage.add(foeModel);
-  const no = plaque(1.1, 0.42, [[`No. ${G.house}`, 0.6]], BONE, INK); no.position.set(1.75, 0.95, GATE + 0.12); stage.add(no);
+  const no = plaque(1.1, 0.42, [[tr('No. {0}', G.house), 0.6]], BONE, INK); no.position.set(1.75, 0.95, GATE + 0.12); stage.add(no);
   if (!G.lane) return;
   const fz = ROADS.trunk.P.at(-1).z, wood = mix(WOOD, BONE, 0.82);
   const post = new THREE.Group(); cards = new Map(); cut(post, poly([[-0.09, -0.2], [0.09, -0.2], [0.07, 2.5], [0, 2.65], [-0.07, 2.5]]), WOOD); add(post, 0, fz - 4.3);
-  if (G.lane.ways.length > 1) G.lane.ways.forEach((w, i) => { const s = plaque(2.3, 0.62, [[w.kind === 'short' ? 'SHORT WAY' : LANES[w.kind].sign, 0.42], [`${w.miles} ${w.miles > 1 ? 'milestones' : 'milestone'}`, 0.28]], wood, INK, i ? 1 : -1); s.position.set(i ? 0.95 : -0.95, i ? 1.75 : 2.3, fz - 4.1); stage.add(s); });
-  else { const s = plaque(2.2, 0.6, [['POSTBOX', 0.42], ['2 milestones', 0.28]], wood, INK, -1); s.position.set(-0.9, 2.25, fz - 4.1); stage.add(s); const c = plaque(2.6, 0.8, [['LANE CLOSED', 0.36], ['sheep, administrative', 0.2]], mix('red', BONE, 0.6), INK); c.position.set(2.6, 0.85, fz - 3.2); c.rotation.y = -0.5; stage.add(c); }
+  if (G.lane.ways.length > 1) G.lane.ways.forEach((w, i) => { const s = plaque(2.3, 0.62, [[w.kind === 'short' ? tr('SHORT WAY') : tr(LANES[w.kind].sign), 0.42], [tr(w.miles > 1 ? '{0} milestones' : '{0} milestone', w.miles), 0.28]], wood, INK, i ? 1 : -1); s.position.set(i ? 0.95 : -0.95, i ? 1.75 : 2.3, fz - 4.1); stage.add(s); });
+  else { const s = plaque(2.2, 0.6, [[tr('POSTBOX'), 0.42], [tr('{0} milestones', 2), 0.28]], wood, INK, -1); s.position.set(-0.9, 2.25, fz - 4.1); stage.add(s); const c = plaque(2.6, 0.8, [[tr('LANE CLOSED'), 0.36], [tr('sheep, administrative'), 0.2]], mix('red', BONE, 0.6), INK); c.position.set(2.6, 0.85, fz - 3.2); c.rotation.y = -0.5; stage.add(c); }
   G.lane.ways.forEach((w, i) => {
     const r = ROADS[roadOf(i)], side = 1.75;
     const beside = (o, s, k) => { const p = at(r, s); return add(o, p.x - p.tz * side * k, p.z + p.tx * side * k, Math.atan2(-p.tx, -p.tz) + k * 0.25); };
@@ -1335,9 +1413,10 @@ function reset() {
 }
 function titleLine() {
   const s = FIXED_SEED ? null : saved.get('state', null);
-  $('begin').innerHTML = s?.v === 1 ? `${key('Space')} to go on from house ${s.house} · ${key('n', 'N')} for a new round` : `${key('Space')} to start the round`;
+  $('begin').innerHTML = forFinger(s?.v === 1 ? `${tr('{0} to go on from house {1}', key('Space', tr('Space')), s.house)} · ${tr('{0} for a new round', key('n', 'N'))}` : tr('{0} to start the round', key('Space', tr('Space'))));
+  $('tongue').innerHTML = `${INPUT.device === 'touch' ? '' : key('l', 'L')} <span>${Object.entries(LANGUAGES).map(([l, name]) => l === lang ? `<b>${name}</b>` : name).join(' · ')}</span>`;
 }
-function screenInput(k) { if (k === 'n' && state === 'title') { if (!FIXED_SEED) saved.remove('state'); startRound(); return true; } return false; }
+function screenInput(k) { if (k === 'l' && state === 'title') { setLang(nextLang()); sound(392, 0.1, 'triangle', 523, 0.08); return true; } if (k === 'n' && state === 'title') { if (!FIXED_SEED) saved.remove('state'); startRound(); return true; } return false; }
 
 // ---- Walking. The lane keeps you between its walls and gently turns you along it.
 function stroll(dt) {
@@ -1358,7 +1437,7 @@ function stroll(dt) {
     const w = wayNow(), r = ROADS[best.name], stop = !L.stopped && L.mile >= stopAt(w) ? stopSpot(w, r) : 1e9, mile = L.mile < w.miles ? mileAt(w, r, L.mile) : 1e9, gate = L.mile >= w.miles ? r.len - 2.2 : 1e9, hold = s => { const q = at(r, s); lx = q.x; z = q.z; p = q; };
     if (p.s >= stop) return atStop(); if (p.s >= gate) return atGate();
     if (p.s >= mile) {
-      if (G.hand.length) { hold(mile - 0.4); say(`Put the parcel in your bag first: ${key('z', 'Z')} or ${key('x', 'X')}.`, true); }
+      if (G.hand.length) { hold(mile - 0.4); say(tr('Put the parcel in your bag first: {0} or {1}.', key('z', 'Z'), key('x', 'X')), true); }
       else if (foresee(G).cost > 0 && doubt < 0.9) { hold(mile - 0.4); const was = doubt; doubt += dt; if (!was) paint(); } else { doubt = 0; atMile(); }
     } else if (doubt && p.s < mile - 1.2) { doubt = 0; paint(); }
   }
@@ -1382,12 +1461,12 @@ function atGate() {
   then(boss ? 1 : 0.68, () => { pose = to; Object.assign(me, to); seen.foe = { ...G.foe }; paint(); sound(boss ? 80 : 150, 0.5, 'sawtooth', boss ? 40 : 95, 0.12); noise(0.4, 0.12, 400); if (boss) { shake = 0.5; INPUT.rumble(0.6, 300); } tween(0.6, t => { foeAct.up = t; }); quip(0); });
   then(0.25, () => { refresh(); thrust(); }); then(0, paintSoon);
 }
-function quip(i) { const q = QUIPS[G.foe?.kind]?.[i]; if (!q) return; const el = $('say'); el.textContent = q; el.classList.add('on'); saying = 3.2; }
+function quip(i) { const q = QUIPS[G.foe?.kind]?.[i]; if (!q) return; const el = $('say'); el.textContent = tr(q); el.classList.add('on'); saying = 3.2; }
 const thrust = () => { tween(0.4, t => { foeAct.lunge = t >= 1 ? 0 : Math.sin(t * Math.PI); }); sound(200, 0.12, 'square', 300, 0.05); noise(0.08, 0.1, 1500); };
 
 // ---- Choosing a stamp, then a slot for it.
 function showOffers() {
-  $('offers').innerHTML = (G.offers ?? []).map((id, i) => `<div class="paper offer ${sticking ? (sticking === id ? 'on' : 'dim1') : cursor === i ? 'on' : ''}" data-offer="${i}">${stampArt(id)}<b>${STAMPS[id].name}</b><span>${STAMPS[id].text}</span></div>`).join(''); paint();
+  $('offers').innerHTML = (G.offers ?? []).map((id, i) => `<div class="paper offer ${sticking ? (sticking === id ? 'on' : 'dim1') : cursor === i ? 'on' : ''}" data-offer="${i}">${stampArt(id)}<b>${tr(STAMPS[id].name)}</b><span>${tr(STAMPS[id].text)}</span></div>`).join(''); paint();
 }
 function offerInput(ui) {
   const dir = (wasPressed('right') || wasPressed('turnRight') || wasPressed('next') ? 1 : 0) - (wasPressed('left') || wasPressed('turnLeft') || wasPressed('prev') ? 1 : 0), digit = [1, 2, 3, 4, 5].findIndex(n => wasPressed('n' + n)), go = wasPressed('action') || ui.btn === 'Space';
@@ -1408,7 +1487,7 @@ function offerInput(ui) {
 const tick = () => sound(520, 0.03, 'triangle', 560, 0.04);
 function pickStamp() { sticking = G.offers[cursor]; overOld = 0; cursor = Math.max(0, G.stamps.findIndex(s => !s.length)); sound(440, 0.1, 'triangle', 660, 0.1); showOffers(); }
 function stickIt() {
-  const id = sticking, slot = cursor; stick(id, slot, overOld); sticking = null; save(); $('offers').innerHTML = ''; noise(0.12, 0.3, 500); sound(180, 0.12, 'square', 90, 0.1); shake = 0.12; INPUT.rumble(0.4, 90); cursor = -1; refresh(); bumpStamp(slot, id); const r = slotEls[slot].getBoundingClientRect(); float('STAMPED', r.left + r.width / 2, r.top, bright('yellow'), 1.6);
+  const id = sticking, slot = cursor; stick(id, slot, overOld); sticking = null; save(); $('offers').innerHTML = ''; noise(0.12, 0.3, 500); sound(180, 0.12, 'square', 90, 0.1); shake = 0.12; INPUT.rumble(0.4, 90); cursor = -1; refresh(); bumpStamp(slot, id); const r = slotEls[slot].getBoundingClientRect(); float(tr('STAMPED'), r.left + r.width / 2, r.top, bright('yellow'), 1.6);
 }
 
 // ---- Hands: pushing in, swapping, posting.
@@ -1423,11 +1502,11 @@ function shift(dir) {
   undo.push(JSON.stringify(G)); swap(G, i); cursor += dir; save(); noise(0.08, 0.1, 1400); sound(400, 0.06, 'triangle', 480, 0.07); layout(); paint();
 }
 function takeBack() { if (!undo.length) return nope('Nothing to take back'); G = JSON.parse(undo.pop()); cursor = -1; save(); sound(420, 0.07, 'triangle', 300, 0.08); layout(); paint(); }
-function nope(text) { sound(140, 0.1, 'square', 110, 0.06); const r = bagBox(); float(text, r.left + r.width / 2, r.top + r.height * 0.15, bright('orange'), 1.4, 1.1); }
+function nope(text) { sound(140, 0.1, 'square', 110, 0.06); const r = bagBox(); float(tr(text), r.left + r.width / 2, r.top + r.height * 0.15, bright('orange'), 1.4, 1.1); }
 function send(i) { undo = []; trial = null; const ev = post(i); cursor = -1; save(); act(ev); paint(); }
 function toss(i) {
   const p = overWall(i), side = i < 2 ? -1 : 1; undo = []; save(); gone(p.id, [slotX(i) + side * 26, -26]); noise(0.2, 0.08, 1200); cursor = -1;
-  then(0.45, () => {}); then(0.5, () => { boom(me.x + Math.cos(me.yaw) * side * 5 - Math.sin(me.yaw) * 5, 1.4, me.z - Math.sin(me.yaw) * side * 5 - Math.cos(me.yaw) * 5, 0.7); float('The sheep are unmoved', innerWidth / 2, innerHeight * 0.4, bright('yellow'), 1.5, 1.6); }); then(0.01, refresh); then(0, paintSoon); paint();
+  then(0.45, () => {}); then(0.5, () => { boom(me.x + Math.cos(me.yaw) * side * 5 - Math.sin(me.yaw) * 5, 1.4, me.z - Math.sin(me.yaw) * side * 5 - Math.cos(me.yaw) * 5, 0.7); float(tr('The sheep are unmoved'), innerWidth / 2, innerHeight * 0.4, bright('yellow'), 1.5, 1.6); }); then(0.01, refresh); then(0, paintSoon); paint();
 }
 
 // ---- Explosions: cards of flame that jump open, then scraps of paper and smoke.
@@ -1450,9 +1529,9 @@ function act(events) {
     if (ev.e === 'post') {
       let sofar = 0; then(0, () => { saying = 0; $('say').classList.remove('on'); });
       ev.hits.forEach((h, k) => {
-        then(0.2, () => { const v = views.get(h.id); if (v) { [v.tx, v.ty] = compact() ? [63 + k * 8, 0] : [27.5 + (k - (ev.hits.length - 1) / 2) * 9, -4.6]; v.ts = 1.35; v.pop = 1; v.el.style.zIndex = 9; } noise(0.1, 0.12, 1800); total(big(sofar + h.n), k ? 'and the next one' : ''); const f = note(); sound(f, 0.15, 'triangle', f * 1.1, 0.14); });
-        for (const [id, n, v] of h.steps) then(0.3, () => { total(big(sofar + v), `${STAMPS[id].name} ${typeof n === 'number' ? `+${big(n)}` : n}`); bumpStamp(h.slot, id); const f = note(); sound(f, 0.18, typeof n === 'number' ? 'triangle' : 'square', f * 1.5, typeof n === 'number' ? 0.14 : 0.07); });
-        if (h.note) then(0.5, () => { total(big(sofar + h.v), h.note); sound(160, 0.2, 'sawtooth', 110, 0.07); });
+        then(0.2, () => { const v = views.get(h.id); if (v) { [v.tx, v.ty] = compact() ? [63 + k * 8, 0] : [27.5 + (k - (ev.hits.length - 1) / 2) * 9, -4.6]; v.ts = 1.35; v.pop = 1; v.el.style.zIndex = 9; } noise(0.1, 0.12, 1800); total(big(sofar + h.n), k ? tr('and the next one') : ''); const f = note(); sound(f, 0.15, 'triangle', f * 1.1, 0.14); });
+        for (const [id, n, v] of h.steps) then(0.3, () => { total(big(sofar + v), `${tr(STAMPS[id].name)} ${typeof n === 'number' ? `+${big(n)}` : n.replace('.', one(0)[1])}`); bumpStamp(h.slot, id); const f = note(); sound(f, 0.18, typeof n === 'number' ? 'triangle' : 'square', f * 1.5, typeof n === 'number' ? 0.14 : 0.07); });
+        if (h.note) then(0.5, () => { total(big(sofar + h.v), tr(h.note)); sound(160, 0.2, 'sawtooth', 110, 0.07); });
         then(0, () => { sofar += h.v; });
       });
       then(0.14, () => {});
@@ -1460,15 +1539,15 @@ function act(events) {
       then(0.75, () => {
         const share = seen.foe ? Math.min(1, ev.sum / seen.foe.max) : 0; $('sum').classList.remove('on'); if (seen.foe) seen.foe.hp = ev.foeHp; seen.score = score = ev.score; const m = ev.hits.reduce((a, h) => a + (h.mend ?? 0), 0); if (m) { seen.hp = ev.hits.filter(h => h.mend).at(-1).hp; onMe(`+${m}`, bright('green'), 2); } paint();
         if (ev.sum) { const c = FOE_AT(); boom(0, c.y, c.z + 0.7, 0.8 + share * 1.5); onFoe(big(ev.sum), bright('yellow'), 3 + share * 3); foeAct.hurt = 1; shake = 0.2 + share * 0.6; INPUT.rumble(0.35 + share * 0.65, 120 + share * 250); }
-        else { onFoe('not a flicker', bright('muted'), 1.8); sound(120, 0.3, 'square', 90, 0.06); }
-        if (ev.hits.some(h => h.back)) onFoe('handed back', bright('orange'), 1.7, -0.9);
+        else { onFoe(tr('not a flicker'), bright('muted'), 1.8); sound(120, 0.3, 'square', 90, 0.06); }
+        if (ev.hits.some(h => h.back)) onFoe(tr('handed back'), bright('orange'), 1.7, -0.9);
       });
     }
-    if (ev.e === 'free') then(0.1, () => onMe('Air Mail: post again', bright('cyan'), 1.6));
-    if (ev.e === 'steal') then(0.6, () => { gone(ev.id, [27.5, -26]); quip(1); onFoe(`${big(ev.n)} carried off`, bright('magenta'), 1.8); noise(0.25, 0.12, 4000); thrust(); });
+    if (ev.e === 'free') then(0.1, () => onMe(tr('Air Mail: post again'), bright('cyan'), 1.6));
+    if (ev.e === 'steal') then(0.6, () => { gone(ev.id, [27.5, -26]); quip(1); onFoe(tr('{0} carried off', big(ev.n)), bright('magenta'), 1.8); noise(0.25, 0.12, 4000); thrust(); });
     if (ev.e === 'regrow') then(0.45, () => { seen.foe.hp = ev.foeHp; paint(); onFoe(`+${big(ev.n)}`, bright('green'), 2); sound(260, 0.4, 'sine', 520, 0.1); });
     if (ev.e === 'tick') {
-      if (ev.drop > 1) then(0.6, () => { quip(1); onFoe('WOOF', bright('red'), 4); shake = 0.4; INPUT.rumble(0.7, 200); noise(0.2, 0.3, 700); sound(190, 0.2, 'sawtooth', 80, 0.14); });
+      if (ev.drop > 1) then(0.6, () => { quip(1); onFoe(tr('WOOF'), bright('red'), 4); shake = 0.4; INPUT.rumble(0.7, 200); noise(0.2, 0.3, 700); sound(190, 0.2, 'sawtooth', 80, 0.14); });
       then(0.16, () => { pitch = 0; sound(1300, 0.04, 'square', 1200, 0.05); });
       for (const r of ev.grown) if (r.add) then(0.17, () => { const v = views.get(r.id); if (v) { setView(v, r.n); v.ts = sizeOf(r); v.pop = 1; } overSlot(r.slot, `+${big(r.add)}`, bright('green'), 1.6 + Math.min(1, Math.log10(r.add) * 0.3)); for (const [id] of r.why) if (id !== 'left') bumpStamp(r.slot, id); const f = note(); sound(f, 0.14, 'triangle', f * 1.12, 0.14); });
       then(0.3, () => { for (const r of ev.grown) { const v = views.get(r.id); if (v && v.f !== r.f) { setView(v, v.n, Math.max(0, r.f)); v.pop = Math.max(v.pop, 0.4); } } noise(0.18, 0.06, 5000); });
@@ -1476,17 +1555,17 @@ function act(events) {
     if (ev.e === 'blow') then(0.75, () => {
       const v = views.get(ev.id), i = THREE.MathUtils.clamp(ev.slot, 0, 4), r = slotEls[i].getBoundingClientRect(); if (v) { views.delete(ev.id); v.ts = 2.2; v.gone = 0.12; leaving.push(v); }
       const el = document.createElement('div'); el.className = 'bang'; el.innerHTML = BANG; el.style.left = `${r.left + r.width / 2}px`; el.style.top = `${r.top + r.height * 0.35}px`; el.addEventListener('animationend', () => el.remove()); $('floats').append(el);
-      seen.hp = ev.hp; paint(); overSlot(i, `−${ev.d}`, bright('red'), 3); onMe(ev.n > ev.d ? `−${ev.d}, coat held` : `−${ev.d}`, bright('red'), 1.7); shake = 0.6; flashHurt(); INPUT.rumble(1, 320); noise(0.6, 0.4, 600); sound(130, 0.45, 'square', 30, 0.14);
+      seen.hp = ev.hp; paint(); overSlot(i, `−${ev.d}`, bright('red'), 3); onMe(ev.n > ev.d ? tr('−{0}, coat held', ev.d) : `−${ev.d}`, bright('red'), 1.7); shake = 0.6; flashHurt(); INPUT.rumble(1, 320); noise(0.6, 0.4, 600); sound(130, 0.45, 'square', 30, 0.14);
     });
     if (ev.e === 'insured') then(0.5, () => { gone(ev.id, [slotX(ev.slot + 1), SLOT_Y]); const v = views.get(ev.to); if (v) { setView(v, ev.now); v.pop = 1.4; } overSlot(ev.slot + 1, `+${big(ev.n)}`, bright('magenta'), 2.2); bumpStamp(ev.slot, 'insured'); noise(0.25, 0.2, 900); sound(220, 0.3, 'square', 660, 0.08); shake = 0.15; });
     if (ev.e === 'chain') then(0.35, () => { const v = views.get(ev.id); if (v) { setView(v, ev.now); v.pop = 1.2; } overSlot(ev.slot, `+${big(ev.n)}`, bright('magenta'), 2); bumpStamp(ev.slot, 'chain'); const f = note(); sound(f, 0.2, 'square', f * 1.5, 0.07); });
-    if (ev.e === 'fizzle') then(0.45, () => { const v = views.get(ev.id); if (v) { setView(v, v.n, 1); v.pop = 0.6; } overSlot(ev.slot, 'fzzt', bright('cyan'), 1.8); bumpStamp(ev.slot, 'damp'); noise(0.3, 0.12, 3000); });
-    if (ev.e === 'turned') then(0.6, () => { quip(1); const n = new Map(G.bag.map((p, i) => [p?.id, i])); for (const v of views.values()) if (n.has(v.id)) { v.tx = slotX(n.get(v.id)); v.pop = 0.8; } onFoe('About turn', bright('magenta'), 2.2); sound(300, 0.4, 'triangle', 150, 0.12); noise(0.3, 0.1, 1200); });
+    if (ev.e === 'fizzle') then(0.45, () => { const v = views.get(ev.id); if (v) { setView(v, v.n, 1); v.pop = 0.6; } overSlot(ev.slot, tr('fzzt'), bright('cyan'), 1.8); bumpStamp(ev.slot, 'damp'); noise(0.3, 0.12, 3000); });
+    if (ev.e === 'turned') then(0.6, () => { quip(1); const n = new Map(G.bag.map((p, i) => [p?.id, i])); for (const v of views.values()) if (n.has(v.id)) { v.tx = slotX(n.get(v.id)); v.pop = 0.8; } onFoe(tr('About turn'), bright('magenta'), 2.2); sound(300, 0.4, 'triangle', 150, 0.12); noise(0.3, 0.1, 1200); });
     if (ev.e === 'hand') then(0.2, () => { refresh(); thrust(); });
-    if (ev.e === 'dead') then(1.15, () => { if (seen.foe) seen.foe.hp = 0; paint(); tween(1, t => { foeAct.dead = t; }); const c = FOE_AT(); boom(-0.6, c.y + 0.4, c.z + 0.8, 1.3); setTimeout(() => boom(0.7, c.y - 0.3, c.z + 0.9, 1.6), 180); shake = 0.6; INPUT.rumble(0.9, 400); [392, 523, 659, 784].forEach((p, i) => setTimeout(() => sound(p, 0.35, 'triangle', p, 0.12), i * 80)); onFoe('Signed for', bright('green'), 3, 0.6); });
+    if (ev.e === 'dead') then(1.15, () => { if (seen.foe) seen.foe.hp = 0; paint(); tween(1, t => { foeAct.dead = t; }); const c = FOE_AT(); boom(-0.6, c.y + 0.4, c.z + 0.8, 1.3); setTimeout(() => boom(0.7, c.y - 0.3, c.z + 0.9, 1.6), 180); shake = 0.6; INPUT.rumble(0.9, 400); [392, 523, 659, 784].forEach((p, i) => setTimeout(() => sound(p, 0.35, 'triangle', p, 0.12), i * 80)); onFoe(tr('Signed for'), bright('green'), 3, 0.6); });
     if (ev.e === 'onward') { then(0.52, () => tween(0.45, t => { $('fade').style.opacity = t; })); then(0.1, () => { enterLane(); refresh(); tween(0.5, t => { $('fade').style.opacity = 1 - t; }); }); }
-    if (ev.e === 'lost') then(0.7, () => { const n = G.house, who = FOES[G.round[n - 1]].name; endRound(false, { title: 'LOST IN THE POST', detail: `You went off ${G.foe ? `at number ${n}, in front of ${who}` : `in the lane, short of number ${n}`}. ${n - 1} of ${LAST} houses served; best single post ${big(G.top)}. The Office regrets the mess.` }); titleLine(); });
-    if (ev.e === 'won') then(0.9, () => { score = G.score; endRound(true, { title: 'ALL DELIVERED', detail: `Twelve houses, ${G.posted} parcels, none of them wanted. Best single post ${big(G.top)}. You may keep the bag. A form will follow.` }); titleLine(); });
+    if (ev.e === 'lost') then(0.7, () => { const n = G.house, who = within(FOES[G.round[n - 1]].name); endRound(false, { title: tr('LOST IN THE POST'), detail: `${G.foe ? tr('You went off at number {0}, in front of {1}.', n, who) : tr('You went off in the lane, short of number {0}.', n)} ${tr('{0} of {1} houses served; best single post {2}. The Office regrets the mess.', n - 1, LAST, big(G.top))}` }); titleLine(); });
+    if (ev.e === 'won') then(0.9, () => { score = G.score; endRound(true, { title: tr('ALL DELIVERED'), detail: tr('Twelve houses, {0} parcels, none of them wanted. Best single post {1}. You may keep the bag. A form will follow.', G.posted, big(G.top)) }); titleLine(); });
   }
   then(0.01, () => { if (G.phase === 'fight' || G.phase === 'lane') refresh(); }); then(0, paintSoon);
 }
@@ -1511,7 +1590,7 @@ function setUpHands() {
     drag.on = true; const was = JSON.stringify(drag.aim ?? null), a = aimOf(e); drag.aim = a; views.get(drag.id)?.el.classList.add('held');
     if (was === JSON.stringify(a)) return; trial = null; const i = G.bag.findIndex(p => p?.id === drag.id); cursor = a?.do === 'post' ? i : -1;
     if (a && a.do !== 'post') { trial = copy(G); if (a.do === 'put') place(trial, a.side, []); if (a.do === 'swap') swap(trial, a.i); if (a.do === 'toss') trial.bag[i] = null; }
-    if (a) tick(); layout(); paint(); if (a?.do === 'toss') say('Let go to throw it over the wall.');
+    if (a) tick(); layout(); paint(); if (a?.do === 'toss') say(tr('Let go to throw it over the wall.'));
   });
   const drop = (e, go) => { if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; trial = null; views.get(d.id)?.el.classList.remove('held'); if (!d.on) uiQueue.push({ tap: d.id }); else { cursor = -1; if (go && d.aim) uiQueue.push({ drop: d.aim }); layout(); paint(); } };
   addEventListener('pointerup', e => drop(e, true)); addEventListener('pointercancel', e => drop(e, false));
@@ -1527,7 +1606,7 @@ function build() {
   cards = new Map(); missile = new THREE.Group(); const box = new THREE.Group(); box.scale.z = 0.6; missile.add(box); scene.add(missile); missile.visible = false; cut(box, poly([[-0.34, -0.28], [0.34, -0.3], [0.36, 0.28], [-0.35, 0.3]]), KRAFT); for (const [a, b, c, d] of [[-0.05, -0.29, 0.05, 0.29], [-0.35, -0.04, 0.35, 0.05]]) cut(box, poly([[a, b], [c, b], [c, d], [a, d]]), 'red', [0, 0, 0.07], { ink: 0 });
   for (let k = 0; k < 4; k++) { const b = new THREE.Group(); cut(b, puff(1.5, 1.2, 9), mix(BONE, 'muted', 0.5), [0, 0, -0.1]).position.y = -1.2; cut(b, spiky(13, 1.7, 0.95), 'red', [0, 0, 0], { glow: 0.3 }); cut(b, spiky(11, 1.35, 0.7), 'orange', [0, 0, 0.08], { glow: 0.5 }); cut(b, spiky(9, 0.95, 0.45), 'yellow', [0, 0, 0.16], { glow: 0.7 }); cut(b, spiky(7, 0.5, 0.22), '#ffffff', [0, 0, 0.24], { glow: 0.8, ink: 0 }); b.children.forEach(c => { c.castShadow = false; }); b.visible = false; scene.add(b); booms.push(b); }
   for (const id of ['postbox', 'tea', 'collect', 'lost', 'gate']) model(id);
-  $('round').innerHTML = Array.from({ length: LAST }, (_, i) => `<i class="${(i + 1) % 4 ? '' : 'boss'}"></i>`).join(''); setUpHands(); buildGlow(); titleLine();
+  $('round').innerHTML = Array.from({ length: LAST }, (_, i) => `<i class="${(i + 1) % 4 ? '' : 'boss'}"></i>`).join(''); setUpHands(); buildGlow(); $('tongue').addEventListener('pointerdown', e => { if (e.target.closest('[data-key]')) return; _unlockSound(); screenInput('l'); }); speak();
 }
 const BANG = `<svg viewBox="-50 -50 100 100">${[[48, 24, 13, 'red'], [38, 18, 11, 'orange'], [26, 12, 9, 'yellow']].map(([a, b, n, c]) => `<path d="M${Array.from({ length: n * 2 }, (_, i) => { const t = i / n * Math.PI, r = i % 2 ? b : a; return `${(Math.cos(t) * r).toFixed(1)} ${(Math.sin(t) * r).toFixed(1)}`; }).join('L')}z" fill="${PALETTE[c]}" stroke="${INK}" stroke-width="3"/>`).join('')}</svg>`;
 function resized() { camera.fov = compact() ? 62 : innerWidth / innerHeight < 1.4 ? 56 : 50; camera.updateProjectionMatrix(); uiScale(); if (G && pose) { pose = fightPose(); Object.assign(me, pose); } if (G) { layout(undefined, true); paint(); } }
@@ -1555,10 +1634,9 @@ function update(dt) {
   if (G.phase === 'lane') stroll(dt);
 }
 
-let device = '';
 function draw(dt) {
   BAND.conduct();
-  if (device !== INPUT.device) { device = INPUT.device; if (G) paintDue = true; }
+  if (spokenTo !== INPUT.device) speak();
   const title = state === 'title' || (state === 'help' && _helpFrom === 'title'), damp = THREE.MathUtils.damp; $('ui').classList.toggle('off', title); $('ui').classList.toggle('inert', state !== 'playing');
   if (state === 'paused') return; time += dt; swell.value = time;
   if (saying > 0 && (saying -= dt) <= 0) $('say').classList.remove('on');
@@ -1586,6 +1664,7 @@ function draw(dt) {
 }
 
 // ---- THE MUSIC
+Object.assign(WORDS.nl, { Music: 'Muziek', off: 'uit', soft: 'zacht', normal: 'gewoon', loud: 'hard', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter' });
 const BAND = (() => {
 let heard = null; const onScreen = () => !seen.foe ? 'calm' : FOES[seen.foe.kind].boss ? 'boss' : 'fight';
 // Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
@@ -1676,7 +1755,7 @@ function endRound(won, { title, detail } = {}) {
   if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
   $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
   $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
-  $('over-best').textContent = isBest ? 'New best!' : '';
+  $('over-best').textContent = isBest ? tr('New best!') : '';
   show(won ? 'won' : 'over');
 }
 

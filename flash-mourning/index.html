@@ -15,7 +15,8 @@
   .screen h1 { margin: 0 0 12px; font-size: 54px; line-height: 1.05; letter-spacing: 3px; color: var(--accent); }
   .screen h1, #room, #who b, #menu h2, #stamp, #tally b, #props b, #photo p { font-family: 'Playfair Display', Georgia, 'Noto Serif', 'Liberation Serif', serif; }
   .screen p { margin: 7px 0; font-size: 16px; line-height: 1.45; }
-  #title.show { background: none; place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { width: min(440px, 46vw); padding: 24px 28px; } #title h1 { font-size: min(54px, 5.4vw); }
+  #title.show { background: none; place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { width: min(440px, 46vw); padding: 24px 28px; } #title h1 { font-size: min(54px, 5.4vw); } :lang(nl) #title h1 { font-size: min(54px, 5.4vw, 8.4vh); }
+  #tongue { display: inline-flex; align-items: center; gap: .45em; min-height: 46px; box-sizing: border-box; margin: 0 !important; padding: 0 18px; pointer-events: auto; cursor: pointer; }
   @media (orientation: portrait) { #title.show { place-items: end center; padding: 0 0 4vh; } #title > div { width: 88vw; } }
   .key { color: var(--accent); font-weight: 700; }
   .dim { color: color-mix(in srgb, var(--foreground) 64%, var(--background)); }
@@ -71,7 +72,7 @@
 <body>
 <div id="ui" class="off">
   <div id="dread"></div><div id="frame"></div><canvas id="lens"></canvas>
-  <div id="job" class="panel"><div id="room"></div><div class="work"><div class="money"><b id="got">0</b><span class="dim">of</span><b id="target">0</b></div><div class="meter"><div id="bar"></div></div><div id="plates"></div></div><div id="note"></div><div id="dare"></div><div id="purse"><span><b id="coins">0</b> guineas</span><span id="rep"></span></div></div>
+  <div id="job" class="panel"><div id="room"></div><div class="work"><div class="money"><b id="got">0</b><span class="dim" data-t>of</span><b id="target">0</b></div><div class="meter"><div id="bar"></div></div><div id="plates"></div></div><div id="note"></div><div id="dare"></div><div id="purse"><span><b id="coins">0</b> <span data-t>guineas</span></span><span id="rep"></span></div></div>
   <canvas id="plan"></canvas><div id="props"></div>
   <div id="who" class="panel"></div><div id="tally"></div><div id="hint" class="panel"></div>
   <div id="photo"></div><div id="flash"></div><div id="floats"></div><div id="stamp"></div>
@@ -80,19 +81,20 @@
 </div>
 
 <div id="title" class="screen show"><div>
-  <h1>FLASH MOURNING</h1>
-  <p>You are the society photographer at a party for the dead. Where you stand decides who lines up. They come closer whenever you move.</p>
-  <p>Walk <span class="key">W A S D</span> or left stick · turn <span class="key">← →</span>, drag or right stick</p>
+  <h1 data-t>FLASH MOURNING</h1>
+  <p data-t>You are the society photographer at a party for the dead. Where you stand decides who lines up. They come closer whenever you move.</p>
+  <p data-t>Walk <span class="key">W A S D</span> or left stick · turn <span class="key">← →</span>, drag or right stick</p>
   <p id="begin"></p>
-  <p class="dim"><span class="key" data-key="?">?</span> for all controls</p>
+  <p class="dim" data-t><span class="key" data-key="?">?</span> for all controls</p>
+  <p id="tongue"></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
-  <h1>PAUSED</h1>
-  <p>Press <span class="key">Esc</span> to resume</p>
-  <p class="leave">Press <span class="key">Q</span> to go back to all games</p>
-  <p>Music <b id="music-level">normal</b> · Press <span class="key" data-key="k">K</span> to change</p>
-  <p class="dim">The party is saved as you go. The guests will wait.</p>
+  <h1 data-t>PAUSED</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level">normal</b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
+  <p class="dim" data-t>The party is saved as you go. The guests will wait.</p>
 </div></div>
 
 <div id="over" class="screen"><div>
@@ -100,25 +102,103 @@
   <p id="over-detail"></p>
   <div id="over-photo"></div>
   <p id="over-best" class="key"></p>
-  <p>Press <span class="key">Space</span> for another party</p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> for another party</p>
 </div></div>
 
 <div id="help" class="screen"><div>
-  <h1>CONTROLS</h1>
+  <h1 data-t>CONTROLS</h1>
   <table>
-    <tr><td class="key">W A S D · left stick</td><td>Walk. Guests come closer while you do</td></tr>
-    <tr><td class="key">← → · drag · right stick</td><td>Turn, which costs nothing</td></tr>
-    <tr><td><span class="key" data-key="Space">Space</span></td><td>Take the picture, choose, hurry along</td></tr>
-    <tr><td><span class="key" data-key="e">E</span></td><td>Stand your best print in front of you</td></tr>
-    <tr><td><span class="key" data-key="r">R</span> · <span class="key" data-key="f">F</span></td><td>Use a prop</td></tr>
-    <tr><td><span class="key" data-key="x">X</span></td><td>Leave once the commission is met</td></tr>
-    <tr><td><span class="key" data-key="v">V</span></td><td>Book: guests, lenses, links</td></tr>
-    <tr><td class="key">Esc / P · M</td><td>Pause · sound on or off</td></tr>
+    <tr><td class="key" data-t>W A S D · left stick</td><td data-t>Walk. Guests come closer while you do</td></tr>
+    <tr><td class="key" data-t>← → · drag · right stick</td><td data-t>Turn, which costs nothing</td></tr>
+    <tr><td data-t><span class="key" data-key="Space">Space</span></td><td data-t>Take the picture, choose, hurry along</td></tr>
+    <tr><td><span class="key" data-key="e">E</span></td><td data-t>Stand your best print in front of you</td></tr>
+    <tr><td><span class="key" data-key="r">R</span> · <span class="key" data-key="f">F</span></td><td data-t>Use a prop</td></tr>
+    <tr><td><span class="key" data-key="x">X</span></td><td data-t>Leave once the commission is met</td></tr>
+    <tr><td><span class="key" data-key="v">V</span></td><td data-t>Book: guests, lenses, links</td></tr>
+    <tr><td class="key">Esc / P · M · L</td><td data-t>Pause · sound on or off · language on the title page</td></tr>
   </table>
-  <p class="dim">Overlapping guests chain from nearest to farthest. Same height on film: total doubles.<br>Towering over the one in front: copies that quirk. Head hidden: adds nothing, and lunges.</p>
-  <p class="dim">Press any key to close</p>
+  <p class="dim" data-t>Overlapping guests chain from nearest to farthest. Same height on film: total doubles.<br>Towering over the one in front: copies that quirk. Head hidden: adds nothing, and lunges.</p>
+  <p class="dim" data-t>Press any key to close</p>
 </div></div>
 
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
 <!-- CONTROLS START -->
 <script>
 // CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
@@ -158,10 +238,11 @@
   function nameOf(key, keys, pressed) {
     if (INPUT.device === 'keys') return keys;
     const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
-    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
     return LABELS[INPUT.device][button] ?? keys;
   }
-  function relabel() { for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
 
   // Gamepad.
   let pad = null, stepAt = 0, stepWay = '';
@@ -243,84 +324,6 @@
 })();
 </script>
 <!-- CONTROLS END -->
-<!-- MUSIC START -->
-<script>
-// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
-// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
-(() => {
-  const hz = m => 440 * 2 ** ((m - 69) / 12);
-  function band(ctx, out, lite) {
-    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
-    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
-    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
-    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
-    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
-    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
-      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
-      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
-      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
-      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
-    }
-    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
-    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
-    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
-    const I = {
-      // a squeezebox: two reeds a little apart, and some breath
-      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
-      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
-      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
-      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
-      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
-      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
-      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
-      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
-      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
-      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
-      // a harpsichord: thin, quick, no body
-      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
-      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
-      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
-      // a pipe organ, or with short notes a fairground one
-      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
-      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
-    };
-    return { I, bus, mix: v => { mix = v; } };
-  }
-
-  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
-  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
-  function tick() {
-    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
-    const now = ctx.currentTime; if (next < now) next = now + 0.06;
-    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
-  }
-  window.MUSIC = {
-    // Call after the first key or tap. Safe to call often.
-    start(context, piece) {
-      if (ctx || !context) return; ctx = context; score = piece;
-      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
-      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
-      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
-    },
-    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
-    set level(v) { level = v; apply(); }, get level() { return level; },
-    set on(v) { if (v !== on) { on = v; apply(); } },
-    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
-    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
-    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
-    async render(piece, plan) {
-      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
-      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
-      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
-      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
-      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
-      return off.startRendering();
-    },
-  };
-})();
-</script>
-<!-- MUSIC END -->
 <script type="module">
 
 // =============================================================================
@@ -336,7 +339,7 @@ const PALETTE = themed({
   red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
 });
 const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
-const formatScore = value => Math.floor(value).toLocaleString();
+const formatScore = value => Math.floor(value).toLocaleString(lang);
 const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
 
 // =============================================================================
@@ -1259,22 +1262,94 @@ function enter3d(id, w, l) {
   sun.color.set(open ? mix('blue', '#ffffff', 0.6) : mix('yellow', '#ffffff', 0.55)); const up = id === 'corridor' ? 1.9 : 2.7; candles[0].position.set(id === 'corridor' ? 0 : -w * 0.24, up, -l * 0.22); candles[1].position.set(id === 'corridor' ? 0 : w * 0.24, up, l * 0.2);
 }
 
+const GAME_TITLE = 'Flash Mourning';
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment.
+function speak() {
+  document.documentElement.lang = lang; document.title = tr(GAME_TITLE); const touch = INPUT.device === 'touch';
+  for (const el of document.querySelectorAll('[data-t]')) { el.source ??= el.innerHTML.trim(); let html = tr(el.source); if (touch && lang === 'nl') html = html.replace(/Druk op (<span class="key" data-key="Space">)/g, '$1').replace(/Druk op (<span class="key" data-key)/g, 'Tik $1'); if (touch && lang !== 'en') html = html.replace(/<span class="key" data-key="Space">[^<]*<\/span>/g, `<span class="key">${tr('Tap here')}</span>`).replace(/<span class="key" data-key="(Escape|q|k)">[^<]*<\/span>/g, (_, k) => `<span class="key" data-key="${k}">${tr('here')}</span>`); el.innerHTML = html; }
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+WORDS.nl = {
+  'Tap here': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag', 'off': 'uit', 'soft': 'zacht', 'normal': 'gewoon', 'loud': 'hard',
+};
+// The Dutch. Words: guest = gast, chain = rij, fame = roem, quirk = trekje, double = verdubbeling, tower = uittorenen, plate = plaat, print = afdruk, commission = opdracht, prop = hulpstuk, frame = kader.
+Object.assign(WORDS.nl, {
+  'Flash Mourning': 'De gevoelige plaat', 'FLASH MOURNING': 'DE GEVOELIGE PLAAT', 'Space': 'Spatie', 'Press': 'Druk op',
+  'You are the society photographer at a party for the dead. Where you stand decides who lines up. They come closer whenever you move.': 'Jij bent de societyfotograaf op een feest voor de doden. Waar jij staat, bepaalt wie er op een rij staat. Ze komen dichterbij zodra jij beweegt.',
+  'Walk <span class="key">W A S D</span> or left stick · turn <span class="key">← →</span>, drag or right stick': 'Lopen: <span class="key">W A S D</span> of linkerstick · draaien: <span class="key">←\u00a0→</span>, slepen of rechterstick',
+  '<span class="key" data-key="?">?</span> for all controls': '<span class="key" data-key="?">?</span> voor alle knoppen', '{0} to arrive': '{0} om je entree te maken', '{0} to go on in {1}': '{0} om verder te gaan vanaf {1}', '{0} for a new party': '{0} voor een nieuw feest',
+  'PAUSED': 'PAUZE', 'Press <span class="key" data-key="Escape">Esc</span> to resume': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan', 'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen', 'The party is saved as you go. The guests will wait.': 'Het feest wordt onderweg bewaard. De gasten wachten wel.',
+  'Press <span class="key" data-key="Space">Space</span> for another party': 'Druk op <span class="key" data-key="Space">Spatie</span> voor nog een feest',
+  'CONTROLS': 'KNOPPEN', 'W A S D · left stick': 'W A S D · linkerstick', 'Walk. Guests come closer while you do': 'Lopen. Ondertussen komen de gasten dichterbij', '← → · drag · right stick': '← → · slepen · rechterstick', 'Turn, which costs nothing': 'Draaien, en dat kost niets', '<span class="key" data-key="Space">Space</span>': '<span class="key" data-key="Space">Spatie</span>', 'Take the picture, choose, hurry along': 'De foto nemen, kiezen, opschieten', 'Stand your best print in front of you': 'Je beste afdruk voor je neerzetten', 'Use a prop': 'Een hulpstuk gebruiken', 'Leave once the commission is met': 'Vertrekken zodra de opdracht is gehaald', 'Book: guests, lenses, links': 'Boek: gasten, lenzen, schakels', 'Pause · sound on or off · language on the title page': 'Pauze · geluid aan of uit · taal op het titelscherm',
+  'Overlapping guests chain from nearest to farthest. Same height on film: total doubles.<br>Towering over the one in front: copies that quirk. Head hidden: adds nothing, and lunges.': 'Gasten die elkaar overlappen, vormen een rij, van dichtbij naar veraf. Even hoog op de foto: het totaal verdubbelt.<br>Wie ver boven zijn voorganger uittorent, neemt diens trekje over. Hoofd verborgen: levert niets op, en valt uit.', 'Press any key to close': 'Druk op een toets om te sluiten', 'of': 'van', 'guineas': 'guinea’s',
+  // The guests
+  'The Widow': 'De weduwe', 'The next guest behind her counts fame twice': 'Bij de volgende gast achter haar telt de roem dubbel', 'The Vicar': 'De dominee', '+10 for each guest ahead of him': '+10 voor elke gast vóór hem', 'The Twins': 'De tweeling', 'Count as two guests': 'Telt als twee gasten', 'The Butler': 'De butler', '+30 within 3 steps of you. Comes faster': '+30 binnen 3 stappen van jou. Komt sneller', 'Lord Stag': 'Baron Van Hert', '+20 when he towers over the guest in front': '+20 als hij boven de gast vóór hem uittorent',
+  'Little Agnes': 'Kleine Agnes', '+25 when she is nearest': '+25 als ze het dichtstbij staat', 'The Cat': 'De kat', '+6 for each guest in the picture': '+6 voor elke gast op de foto', 'The Duchess': 'De hertogin', '−12 for each guest ahead of her': '−12 voor elke gast vóór haar', 'The General': 'De generaal', '+25 for each double so far': '+25 voor elke verdubbeling tot dusver', 'The Soprano': 'De sopraan', '+40 when she is farthest': '+40 als ze het verst weg staat', 'The Undertaker': 'De lijkbezorger', '+30 for each hidden head in the frame': '+30 voor elk verborgen hoofd in het kader',
+  'The Poet': 'De dichter', 'Gains 5 fame for good whenever he is in a print': 'Krijgt blijvend 5 roem erbij als hij op de foto staat', 'The Hound': 'De jachthond', 'Adds the fame of the guest in front': 'Telt de roem van de gast vóór hem erbij op', 'The Governess': 'De gouvernante', 'Nobody in her picture dares to lunge. +10': 'Op haar foto durft niemand uit te vallen. +10', 'The Gravedigger': 'De grafdelver', '+8 for each plate gone this room': '+8 voor elke plaat die in deze kamer op is', 'The Long Cousin': 'De lange neef', '+5 for each step between you': '+5 voor elke stap tussen jullie',
+  'The Late Count': 'Wijlen de graaf', 'Has no head, so it cannot be hidden': 'Heeft geen hoofd, dus dat kan niet verborgen zijn', 'Aunt Vesper': 'Tante Vesper', 'When she doubles, it is times three instead': 'Als zij verdubbelt, is het meteen keer drie', 'The Banker': 'De bankier', 'Pays 1 guinea for each picture he is in': 'Betaalt 1 guinea voor elke foto waar hij op staat', 'The Fencer': 'De schermer', '+30 when left of the guest in front': '+30 als hij links van de gast vóór hem staat',
+  'The Dowager': 'De douairière', 'A picture counts half unless she is nearest in it': 'Een foto telt half, tenzij zij er het dichtstbij op staat', 'The Bride': 'De bruid', 'Moves only while out of your frame. Doubles the total when farthest': 'Beweegt alleen buiten je kader. Verdubbelt het totaal als ze het verst weg staat', 'The Host': 'De gastheer', 'Keeps the farthest guest of every picture, unless that is himself': 'Houdt van elke foto de verste gast, behalve als hij dat zelf is', 'Your print': 'Je afdruk', 'Your best picture, standing in the next one': 'Je beste foto, te gast op de volgende',
+  // The rooms
+  'The Entrance Hall': 'De entreehal', 'Light the guests from nearest to farthest.': 'Belicht de gasten van dichtbij naar veraf.', 'The Drawing Room': 'De salon', 'Seat of honour: the nearest guest counts fame twice.': 'Ereplaats: bij de dichtstbijzijnde gast telt de roem dubbel.', 'The Long Gallery': 'De lange galerij', 'A long room: guests over 5 steps away add 15.': 'Een lange kamer: gasten op meer dan 5 stappen leveren 15 extra op.', 'The Winter Parlour': 'De winterkamer', 'The Rose Garden': 'De rozentuin', 'Fog: your flash only reaches 6 steps.': 'Mist: je flits komt maar 6 stappen ver.', 'The Dining Room': 'De eetkamer', 'The table is in your way. It is not in theirs.': 'De tafel staat jou in de weg. Hun niet.',
+  'The Chapel': 'De kapel', 'The Family Crypt': 'De familiecrypte', 'They know this place: guests come half again as fast.': 'Ze zijn hier thuis: gasten komen anderhalf keer zo snel.', 'The Ballroom': 'De balzaal', 'They waltz: guests circle you while you walk, and close in slowly.': 'Ze walsen: gasten draaien om je heen terwijl je loopt, en komen langzaam dichterbij.', 'The Last Terrace': 'Het laatste terras',
+  // Lenses and props
+  'Strong Powder': 'Sterk flitspoeder', 'Your flash reaches 3 steps further': 'Je flits komt 3 stappen verder', 'Soft Focus': 'Zachte focus', 'Same height is twice as forgiving': 'Even hoog luistert half zo nauw', 'Stereo Plate': 'Stereoplaat', "The nearest guest's quirk fires three times": 'Het trekje van de dichtstbijzijnde gast telt drie keer', 'Silver Bath': 'Zilverbad', 'Every guest adds 8 more fame': 'Elke gast levert 8 roem extra op', 'Double Exposure': 'Dubbele belichting', 'The first double is times three': 'Eerste verdubbeling telt keer drie',
+  'Pier Glass': 'Penantspiegel', 'The chain reads back: every quirk fires again with everyone ahead': 'De rij telt ook terug: elk trekje nog eens, met iedereen ervoor', 'Black Veil': 'Zwarte sluier', 'Each hidden head adds 25': 'Elk verborgen hoofd levert 25 op', 'Wide Plate': 'Brede plaat', 'The frame is a third wider': 'Het kader is een derde breder', 'Magnesium Ribbon': 'Magnesiumlint', 'The fourth guest in a chain doubles the total': 'De vierde gast in een rij verdubbelt het totaal', 'Cabinet Card': 'Kabinetfoto', 'Your print keeps half as much fame again': 'Je afdruk houdt anderhalf keer zoveel roem', 'Felt Slippers': 'Viltpantoffels', 'Guests come a third slower': 'Gasten komen een derde langzamer',
+  'Retouching Brush': 'Retoucheerpenseel', 'The first hidden head is painted back in': 'Het eerste verborgen hoofd wordt er weer bij geschilderd', 'Rule of Thirds': 'Regel van derden', 'A chain of exactly three doubles at the end': 'Een rij van precies drie verdubbelt aan het eind', 'Memento Mori': 'Memento mori', 'A towering guest also copies the fame in front': 'Wie uittorent, neemt ook de roem van zijn voorganger over', 'Seventh Plate': 'Zevende plaat', 'One more plate in every room': 'In elke kamer één plaat extra', 'Sinister Lens': 'Linkse lens', 'A guest left of the one in front adds 15': 'Wie links van zijn voorganger staat, levert 15 op',
+  'Stilts': 'Stelten', 'The guest mid-frame grows or shrinks to match the one in front': 'De middelste gast wordt even hoog als zijn voorganger', 'Smelling Salts': 'Reukzout', 'Every guest near you goes back where they belong': 'Elke gast in je buurt gaat terug naar zijn plaats', 'Dinner Bell': 'Etensbel', 'The guest mid-frame comes 1.5 steps nearer': 'De gast in het midden komt 1,5 stap dichterbij', 'Dust Sheet': 'Stoflaken', 'The guest mid-frame is out of the way until the next picture': 'De gast in het midden is tot de volgende foto uit de weg',
+  // Dares
+  'Put four guests in one chain': 'Zet vier gasten in één rij', 'Two doubles in one picture': 'Twee verdubbelingen op één foto', 'Hide nobody’s head all room': 'Verberg geen enkel hoofd', 'Photograph somebody within 2 steps of you': 'Fotografeer iemand binnen 2 stappen van je', 'Let nobody touch you': 'Laat je door niemand aanraken', 'Meet the commission in three plates': 'Haal de opdracht met drie platen',
+  // Why it counts
+  'next fame counts twice': 'de volgende roem telt dubbel', 'fame, twice': 'roem, dubbel', 'fame': 'roem', 'far off': 'veraf', 'quirk': 'trekje', 'copies {0}': 'trekje van: {0}', 'SAME HEIGHT': 'EVEN HOOG', 'The Dowager is not nearest': 'De douairière staat niet vooraan',
+  // Buttons for fingers
+  'Choose': 'Kies', 'Close': 'Sluit', 'Hurry': 'Vlug', 'Look': 'Kijk', 'Book': 'Boek', 'Leave': 'Vertrek', 'Shoot': 'Flits', 'Print': 'Afdruk', 'Re-place': 'Verzet', 'Strike': 'Schrap', 'OK': 'Goed', 'Leave it': 'Dit moet weg', 'Invite': 'Uitnodigen', 'Buy': 'Kopen', 'Ring': 'Bellen', 'Read': 'Lezen', 'Accept': 'Aannemen', 'Refuse': 'Afslaan', 'Enter': 'Binnengaan',
+  // The flash
+  'Nobody in the light': 'Niemand in het licht', 'NOBODY MOVE': 'NIEMAND BEWEGEN', 'HEAD HIDDEN': 'HOOFD VERBORGEN', 'A masterpiece, by the client’s own low standards': 'Een meesterwerk, naar de lage maatstaven van de opdrachtgever', '{0} in the picture': '{0} op de foto', '{0} STAYS WITH THE HOST': '{0} BLIJFT BIJ DE GASTHEER', '+1 guinea': '+1 guinea', 'COMMISSION MET': 'OPDRACHT GEHAALD', '{0} TOUCHED YOU': '{0} RAAKTE JE AAN', 'One plate smashed': 'Eén plaat aan diggelen',
+  'Already used in this room': 'In deze kamer al gebruikt', 'Nobody is near enough to smell it': 'Niemand staat dichtbij genoeg om het te ruiken', 'Aim at a guest first': 'Richt eerst op een gast', 'That guest has nobody in front': 'Die gast heeft niemand voor zich', 'Any nearer and they would be wearing you': 'Nog dichterbij en je zit bij hem in zijn jas', 'No print yet. Your best picture becomes one': 'Nog geen afdruk. Je beste foto wordt er een', 'No room for it there': 'Daar is geen plaats voor', 'Not before the commission is met': 'Niet voordat de opdracht is gehaald',
+  // Leaving
+  '{0} paid {1} guineas': '{0} leverde {1} guinea’s op', '{0} of them for spare plates': 'waarvan {0} voor platen die over waren', 'the dare among them': 'de uitdaging meegerekend', 'less 2 for a broken promise': 'min 2 voor een gebroken belofte', '{0} was not amused. One more like that and you are finished': '{0} was geen succes. Nog zo een en je kunt het vak wel vergeten', 'your best print now has {0} fame': 'beste afdruk nu {0} roem',
+  'Your best picture made {0}.': 'Je beste foto leverde {0} op.', 'THE LAST GUEST LEAVES': 'DE LAATSTE GAST VERTREKT', 'The Host is delighted, and lets you go. This once.': 'De gastheer is verrukt, en laat je gaan. Voor deze keer.', 'YOU ARE IN THE PICTURE NOW': 'NU STA JIJ EROP', '{0} went badly, and the party is one guest short. You will do nicely.': '{0} ging niet goed, en het feest komt één gast tekort. Jij kunt er best mee door.', 'New best!': 'Nieuw record!',
+  // The hallway
+  'Fame {0} · {1} m tall · joins for free, one of three': 'Roem {0} · {1} m lang · komt gratis mee, één van de drie', 'Lens, works on every picture': 'Lens, werkt bij elke foto', 'Prop, once a room': 'Hulpstuk, één keer per kamer', '{0} guineas': '{0} guinea’s', 'The bell pull': 'Het schellekoord', 'The maid takes these wares away and brings others.': 'Het dienstmeisje haalt deze waren weg en brengt andere.', 'The guest list': 'De gastenlijst', 'Strike a name off, and that guest never comes again.': 'Schrap een naam, en die gast komt nooit meer terug.', '{0} guineas · {1} names on it': '{0} guinea’s · er staan {1} namen op',
+  'A dare, accepted': 'Een uitdaging, aangenomen', 'A sealed dare': 'Een verzegelde uitdaging', '{0} in the next room.': 'In de volgende kamer: {0}.', 'Pays 5 guineas more. Break your word and it costs 2': 'Levert 5 guinea’s extra op. Breek je je woord, dan kost het er 2', '{0} receives you.': '{0} ontvangt je.', 'Commission {0} · room {1} of {2}': 'Opdracht {0} · kamer {1} van {2}',
+  '{0} is coming': '{0} komt mee', '{0} is yours': '{0}: van jou', 'Not enough guineas': 'Niet genoeg guinea’s', 'Other wares arrive': 'Er komen andere waren', 'You gave your word': 'Je hebt je woord gegeven', 'You thought better of it': 'Je ziet er toch maar van af', 'Your case is full. What makes room for {0}?': 'Je koffer is vol. Wat maakt plaats voor {0}?',
+  // The book
+  'Tap a line to pick it, tap again to choose it': 'Tik op een regel, en tik nog eens om die te kiezen', '{0} to close': '{0} om te sluiten', 'fame {0}': 'roem {0}', 'fame {0} · {1} m': 'roem {0} · {1} m', '{0} is struck off': '{0} is geschrapt', 'One name a room': 'Eén naam per kamer', 'Too few guests left': 'Er blijven te weinig gasten over', 'lens': 'lens', 'prop': 'hulpstuk', 'link': 'schakel', 'Same height': 'Even hoog', 'Within {0}% on film of the guest right in front: the total doubles': 'Op de foto binnen {0}% van de gast vlak ervoor: het totaal verdubbelt', 'Towering': 'Uittorenen', 'Much taller on film than the guest in front (1.75 times): copies that guest’s quirk': 'Op de foto veel hoger dan de gast ervoor (1,75 keer): neemt diens trekje over', 'Head hidden': 'Hoofd verborgen', 'Adds nothing, and lunges at you': 'Levert niets op, en valt naar je uit',
+  'Whom do you strike off?': 'Wie schrap je?', 'The party so far': 'Het gezelschap tot nu toe', 'Costs {0} guineas. One name a room.': 'Kost {0} guinea’s. Eén naam per kamer.', 'Each guest in a chain, nearest first, adds fame, then the quirk, then the link.': 'Elke gast in een rij, de dichtstbijzijnde eerst, telt zijn roem, dan zijn trekje, dan de schakel.',
+  // The panels
+  'The Hallway': 'De gang', 'Next: {0}': 'Hierna: {0}', 'Kept': 'Gehaald', 'Broken': 'Gebroken', 'Dare': 'Uitdaging', 'Good name': 'Geliefd', 'Last chance': 'Eén kans', 'Best print': 'Beste afdruk', '{0} fame': '{0} roem', '{0} stands it here': '{0} zet hem hier neer', 'used': 'gebruikt',
+  'Walk down the hallway and stop by whatever catches your eye. The door at the end leads on.': 'Loop de gang door en blijf staan bij wat je opvalt. De deur aan het eind leidt verder.', 'Out of plates, but the client is content.': 'De platen zijn op, maar de opdrachtgever is tevreden.', '{0} to leave': '{0} om te vertrekken', 'Out of plates, and the client is not content.': 'De platen zijn op, en de opdrachtgever is niet tevreden.', '{0} to face the hallway': '{0} om de gang onder ogen te komen',
+  'Commission met. Go now and each spare plate pays a guinea, or stay for a better print.': 'Opdracht gehaald. Ga nu en elke plaat die over is, levert een guinea op, of blijf voor een betere afdruk.', 'Commission met. Go now with {0} and each spare plate pays a guinea, or stay for a better print.': 'Opdracht gehaald. Ga nu met {0} en elke plaat die over is, levert een guinea op, of blijf voor een betere afdruk.',
+  '<b>Same height</b> on film: the total doubles. {0} takes the picture.': '<b>Even hoog</b> op de foto: het totaal verdubbelt. {0} neemt de foto.', 'Two guests overlap: that is a chain. Step back a little with {0} until they are the same height.': 'Twee gasten overlappen: dat is een rij. Stap wat achteruit met {0} tot ze even hoog zijn.', 'Two guests overlap: that is a chain. Step back a little until they are the same height.': 'Twee gasten overlappen: dat is een rij. Stap wat achteruit tot ze even hoog zijn.', 'Line up overlapping guests, then press {0} to take the picture.': 'Zorg dat gasten elkaar overlappen, en neem dan de foto met {0}.',
+  'They come closer only while you walk. {0}, and that is free.': 'Ze komen alleen dichterbij als jij loopt. {0}, en dat is gratis.', '{0} {1} or dragging turns you': 'Draaien gaat met {0} {1} of door te slepen', 'Dragging turns you': 'Draaien doe je door te slepen', 'The right stick turns you': 'Draaien gaat met de rechterstick', 'A guest whose head is hidden adds nothing, takes offence, and lunges at you.': 'Een gast met een verborgen hoofd levert niets op, is beledigd, en valt naar je uit.', 'Whoever is in the picture moves away afterwards. Whoever is not, keeps coming.': 'Wie op de foto staat, gaat daarna ergens anders staan. Wie er niet op staat, komt steeds dichterbij.', 'Your best picture counts as a guest, with a fame of its own. {0} stands it in front of you.': 'Je beste foto telt als gast, met eigen roem. {0} zet hem voor je neer.',
+  '{0} in the chain': '{0} in de rij', '{0} doubles': '{0} verdubbelingen', '{0} double': '{0} verdubbeling', 'meets the commission': 'genoeg voor de opdracht', '{0} needed': 'nog {0} nodig', 'Too far for your flash': 'Te ver voor je flits', 'Nobody in the frame': 'Niemand in het kader', 'SAME HEIGHT ×{0}': 'EVEN HOOG ×{0}', 'TOWERS: COPIES': 'TORENT UIT: NEEMT OVER', '{0}% · step back': '{0}% · stap achteruit', '{0}% · step closer': '{0}% · stap dichterbij', 'behind you': 'achter je', 'right': 'rechts', 'left': 'links',
+});
 // ---- THE VIEW. Rules settle at once in G; what is below acts them out, step by step, through the queue.
 PEOPLE.print = (g, H) => { for (const s of [-1, 1]) line(g, [[s * 0.1, 1.1], [s * 0.42, 0]], 0.028, WOOD, -0.1); line(g, [[0, 1.1], [0.02, 0.1]], 0.02, shade(WOOD, 0.3), -0.2); bit(g, box(1.15, 0.98, 0.28), BONE, [0, 0, 0]); bit(g, box(1.02, 0.84, 0.35), INK, [0, 0, 0.06], { ink: 0 }); H.position.y = 1.22; bit(H, oval(0.04, 0.07, 14), 'yellow', [0, 0, 0.2]); };
-const PITCH = -0.045, LIGHT = { hemi: DARK ? 0.3 : 0.34, sun: 0.34, candle: 13 }, say = n => Math.round(n).toLocaleString('en');
-const k_ = (key, text) => `<span class="key" data-key="${key}">${text}</span>`;
+const PITCH = -0.045, LIGHT = { hemi: DARK ? 0.3 : 0.34, sun: 0.34, candle: 13 }, say = n => Math.round(n).toLocaleString(lang), metres = n => n.toLocaleString(lang), times = metres;
+// On a phone in another language a key with no button of its own reads as a tap.
+const k_ = (key, text) => key === 'Space' && lang !== 'en' && INPUT.device === 'touch' && !(state === 'playing' && CONTROLS().touch?.some(([k]) => k === key)) ? `<span class="key">${tr('Tap here')}</span>` : `<span class="key" data-key="${key}">${tr(text)}</span>`;
+const nameOf = k => tr(GUESTS[k].name), quirkOf = k => tr(GUESTS[k].text), reason = why => why.startsWith('copies ') ? tr('copies {0}', tr(why.slice(7))) : tr(why);
 const views = new Map(), hall3d = { group: null, stations: [], near: null, turn: [] }, shown = {};
 let frozen = false, dimNow = 1, dimTo = 1, flashNow = 0, pic = null, shownGot = 0, showTotal = null, linked = [], photoImages = [], bestShot = null, menu = null, walking = false, stepped = 0, tune = 0, beat = 0, still = 0, seqAge = 0, time = 0;
-let hintText = '', whoText = '', tallyText = '', hudText = '', deckText = '', notice = null, frameBox = { x: 0, y: 0, w: 100, h: 100 };
+let hintText = '', whoText = '', tallyText = '', hudText = '', deckText = '', notice = null, frameBox = { x: 0, y: 0, w: 100, h: 100 }, spokenTo = '';
 
 window.CONTROLS = () => {
-  const base = { menu: { x: 'n' } }, inRoomPad = { x: 'e', y: 'r', rb: 'f', b: 'x', back: 'v', lb: 'v' };
-  if (menu) return { ...base, walk: false, pad: { b: 'v', back: 'v', y: 'v' }, touch: [['Space', menu.verb ?? 'Choose'], ['v', 'Close']] };
-  if (busy()) return { ...base, walk: true, pad: inRoomPad, touch: [['Space', 'Hurry']] };
-  if (G?.phase === 'hall') return { ...base, walk: true, pad: { y: 'v', back: 'v' }, touch: [['Space', hall3d.near?.verb ?? 'Look'], ['v', 'Book']] };
+  const base = { menu: { x: 'n', lb: 'l' } }, inRoomPad = { x: 'e', y: 'r', rb: 'f', b: 'x', back: 'v', lb: 'v' };
+  if (menu) return { ...base, walk: false, pad: { b: 'v', back: 'v', y: 'v' }, touch: [['Space', tr(menu.verb ?? 'Choose')], ['v', tr('Close')]] };
+  if (busy()) return { ...base, walk: true, pad: inRoomPad, touch: [['Space', tr('Hurry')]] };
+  if (G?.phase === 'hall') return { ...base, walk: true, pad: { y: 'v', back: 'v' }, touch: [['Space', tr(hall3d.near?.verb ?? 'Look')], ['v', tr('Book')]] };
   if (!G?.r) return base;
-  const free = G.props.map((id, i) => [['r', 'f'][i], PROPS_[id].name.split(' ').at(-1), id]).filter(([, , id]) => !G.r.used.includes(id)).map(([key, label]) => [key, label]);
-  const touch = G.phase === 'done' ? [['Space', 'Leave']] : [['Space', 'Shoot'], ...(G.print ? [['e', G.r.print ? 'Re-place' : 'Print']] : []), ...(G.r.met ? [['x', 'Leave'], ...free.slice(0, 1)] : free.length ? free : [['v', 'Book']])];
+  const free = G.props.map((id, i) => [['r', 'f'][i], tr(PROPS_[id].name).split(' ').at(-1), id]).filter(([, , id]) => !G.r.used.includes(id)).map(([key, label]) => [key, label]);
+  const touch = G.phase === 'done' ? [['Space', tr('Leave')]] : [['Space', tr('Shoot')], ...(G.print ? [['e', tr(G.r.print ? 'Re-place' : 'Print')]] : []), ...(G.r.met ? [['x', tr('Leave')], ...free.slice(0, 1)] : free.length ? free : [['v', tr('Book')]])];
   return { ...base, walk: true, pad: inRoomPad, touch };
 };
 
@@ -1292,6 +1367,7 @@ function build() {
   Object.assign(shown, { gold: mix('yellow', BONE, 0.2), red: mix('red', BONE, 0.1), cool: mix('cyan', BONE, 0.3), planBack: mix(NIGHT, BONE, 0.1), planEdge: mix(BONE, NIGHT, 0.35) });
   $('menu').addEventListener('pointerdown', e => { const row = e.target.closest('[data-row]'); if (!row || !menu || state !== 'playing') return; const i = Number(row.dataset.row); if (menu.cursor === i) menuAct(); else { menu.cursor = i; paintMenu(); } });
   $('props').addEventListener('pointerdown', e => { const b = e.target.closest('[data-prop]'); if (b && !e.target.closest('[data-key]') && G.phase === 'room' && state === 'playing' && !busy()) tryProp(b.dataset.prop); });
+  $('tongue').addEventListener('pointerdown', () => { _unlockSound(); screenInput('l'); });
 }
 function resized() {
   U = innerHeight <= 500 ? 12 : Math.min(innerWidth / 80, innerHeight / 50, 26); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight);
@@ -1311,8 +1387,13 @@ function unpack(url) { const c = document.createElement('canvas'); c.width = 360
 const textureOf = c => c.tex ??= Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
 function clearSaved() { if (FIXED_SEED) return; for (const key of ['state', 'photos', 'shot']) saved.remove(key); }
 
-function titleLine() { const s = FIXED_SEED ? null : saved.get('state', null); $('begin').innerHTML = readable(s) ? `${k_('Space', 'Space')} to go on in ${PLACES[s.room].name.replace(/^The/, 'the')} · ${k_('n', 'N')} for a new party` : `${k_('Space', 'Space')} to arrive`; }
-function screenInput(key) { if (key === 'n' && state === 'title') { clearSaved(); startRound(); return true; } return false; }
+function titleLine() { const s = FIXED_SEED ? null : saved.get('state', null); $('begin').innerHTML = readable(s) ? `${tr('{0} to go on in {1}', k_('Space', 'Space'), tr(PLACES[s.room].name).replace(/^(The|De|Het)/, m => m.toLowerCase()))} · ${tr('{0} for a new party', k_('n', 'N'))}` : tr('{0} to arrive', k_('Space', 'Space')); $('tongue').innerHTML = `${INPUT.device === 'touch' ? '' : `${k_('l', 'L')} `}${Object.entries(LANGUAGES).map(([l, name]) => l === lang ? `<b>${name}</b>` : name).join(' \u00b7 ')}`; }
+// After a change of language: every text written before is forgotten, and written again.
+function relabel() {
+  spokenTo = INPUT.device; if (INPUT.device === 'touch' && lang !== 'en') for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = el.innerHTML.replace(`${tr('Press')} <span class="key">`, '<span class="key">').replace(new RegExp(`${tr('Press')} (<span class="key" data-key="\\w+">)[^<]*`), (_, a) => `${tr('Tap here')} ${a}${tr('here')}`);   // fingers do not press keys
+  hintText = whoText = tallyText = hudText = deckText = '\u0000'; titleLine(); BAND.relabel();
+}
+function screenInput(key) { if (key === 'l' && state === 'title') { setLang(nextLang()); sound(392, 0.1, 'triangle', 523, 0.08); return true; } if (key === 'n' && state === 'title') { clearSaved(); startRound(); return true; } return false; }
 
 function reset() {
   clearQueue(); frozen = false; dimNow = dimTo = 1; flashNow = 0; menu = null; notice = null; showTotal = null; linked = []; walking = false; shake = 0; $('floats').innerHTML = ''; $('fade').style.opacity = 0; $('flash').style.opacity = 0; $('flash').style.background = ''; $('photo').className = ''; $('menu').classList.remove('show'); $('stamp').textContent = '';
@@ -1342,10 +1423,10 @@ const guestAt = (v, y) => tmp.set(v.x, y, v.z);
 const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31, 34, 36];
 // The flash: everybody freezes, the room goes dark, and the chain lights up one guest at a time.
 function takePhoto() {
-  const was = readPicture(); if (!was.chain.length) { floatText('Nobody in the light', 'var(--blood)'); sound(130, 0.15, 'square', 100, 0.06); return; }
+  const was = readPicture(); if (!was.chain.length) { floatText(tr('Nobody in the light'), 'var(--blood)'); sound(130, 0.15, 'square', 100, 0.06); return; }
   const r = G.r, before = r.got, target = r.target, wasMet = r.met, steps = was.steps; frozen = true; pic = null; linked = []; showTotal = { n: 0, sub: '' };
   const done = shoot(), isBest = done.photo === r.best; let shot = null; saveGame();
-  then(0.42, () => { stampText('NOBODY MOVE', 0.55); sound(900, 0.04, 'square', 900, 0.05); });
+  then(0.42, () => { stampText(tr('NOBODY MOVE'), 0.55); sound(900, 0.04, 'square', 900, 0.05); });
   then(0.55, () => { shot = capture(); if (isBest) { bestShot = shot; savePhotos(); } flashNow = 1; noise(0.35, 0.35, 6000); sound(1800, 0.25, 'sine', 300, 0.08); shake = 0.15; INPUT.rumble(0.7, 120); dimNow = dimTo = 0.09; });
   const pace = Math.max(0.17, 0.46 - steps.length * 0.012), met = new Map(); let rise = 0;
   for (const s of steps) {
@@ -1353,17 +1434,17 @@ function takePhoto() {
     then(s.kind === 'times' ? pace * 1.75 : s.kind === 'note' ? pace * 0.7 : pace, () => {
       const v = p ? views.get(p.id) : null, pitch = BAND.rung(rise, 14); rise++;
       if (v) { v.want = 2.1; v.pop = 1; if (isNew) { linked.push(p); noise(0.08, 0.2, 5000); if (p.front) sound(pitch * 2, 0.08, 'sine', pitch * 2.2, 0.05); } }
-      showTotal = { n: s.total, pop: time, sub: s.kind === 'times' ? `${s.why} ×${s.times}` : `${s.n ? (s.n > 0 ? '+' : '−') + say(Math.abs(s.n)) + ' ' : ''}${s.why}` };
+      showTotal = { n: s.total, pop: time, sub: s.kind === 'times' ? `${reason(s.why)} ×${times(s.times)}` : `${s.n ? (s.n > 0 ? '+' : '−') + say(Math.abs(s.n)) + ' ' : ''}${reason(s.why)}` };
       const at = v ? screenAt(guestAt(v, p.h + 0.12)) : { x: innerWidth / 2, y: innerHeight * 0.4 }; at.y = Math.max(innerHeight * 0.13, at.y); at.x = clampX(at.x + [0, 5.5, -5.5][nth % 3] * U);
-      if (s.kind === 'times') { floatHtml(`×${s.times}<small>${s.why}</small>`, at, s.times < 1 ? 'var(--blood)' : 'var(--gold)', 4.4, 1.5); shake = 0.22 + Math.min(0.3, rise * 0.02); for (const [i, d] of [0, 4, 7].entries()) sound(pitch * 2 ** (d / 12), 0.35 + i * 0.05, 'triangle', pitch * 2 ** (d / 12), 0.12); noise(0.18, 0.2, 900); INPUT.rumble(0.5, 110); if (v) burst(v.x, p.h * 0.8, v.z, mix('yellow', BONE, 0.3), 36, 3); flashNow = Math.max(flashNow, 0.22); }
-      else if (s.kind === 'note') { floatHtml(`<small>${s.why}</small>`, at, 'var(--paper)', 2, 1); sound(pitch, 0.12, 'triangle', pitch * 1.3, 0.06); }
-      else { floatHtml(`${s.n > 0 ? '+' : '−'}${say(Math.abs(s.n))}${s.kind === 'fame' ? '' : `<small>${s.why}</small>`}`, at, s.n < 0 ? 'var(--blood)' : s.kind === 'lens' ? 'var(--gold)' : 'var(--paper)', s.kind === 'fame' ? 2.2 : 2.6, 1.15); sound(pitch, 0.14, 'triangle', pitch, 0.13); if (v && s.kind !== 'fame') burst(v.x, p.h * 0.8, v.z, 'orange', 10, 2); }
+      if (s.kind === 'times') { floatHtml(`×${times(s.times)}<small>${reason(s.why)}</small>`, at, s.times < 1 ? 'var(--blood)' : 'var(--gold)', 4.4, 1.5); shake = 0.22 + Math.min(0.3, rise * 0.02); for (const [i, d] of [0, 4, 7].entries()) sound(pitch * 2 ** (d / 12), 0.35 + i * 0.05, 'triangle', pitch * 2 ** (d / 12), 0.12); noise(0.18, 0.2, 900); INPUT.rumble(0.5, 110); if (v) burst(v.x, p.h * 0.8, v.z, mix('yellow', BONE, 0.3), 36, 3); flashNow = Math.max(flashNow, 0.22); }
+      else if (s.kind === 'note') { floatHtml(`<small>${reason(s.why)}</small>`, at, 'var(--paper)', 2, 1); sound(pitch, 0.12, 'triangle', pitch * 1.3, 0.06); }
+      else { floatHtml(`${s.n > 0 ? '+' : '−'}${say(Math.abs(s.n))}${s.kind === 'fame' ? '' : `<small>${reason(s.why)}</small>`}`, at, s.n < 0 ? 'var(--blood)' : s.kind === 'lens' ? 'var(--gold)' : 'var(--paper)', s.kind === 'fame' ? 2.2 : 2.6, 1.15); sound(pitch, 0.14, 'triangle', pitch, 0.13); if (v && s.kind !== 'fame') burst(v.x, p.h * 0.8, v.z, 'orange', 10, 2); }
     });
   }
-  for (const p of was.insults) then(0.3, () => { const v = views.get(p.id); if (!v) return; v.want = 1.1; v.hurt = 1; floatAt('HEAD HIDDEN', guestAt(v, p.h), 'var(--blood)', 1.5, 1); sound(110, 0.25, 'sawtooth', 70, 0.08); });
-  then(0.5, () => { showTotal = { n: was.total, pop: time, sub: was.total >= target ? 'A masterpiece, by the client’s own low standards' : `${was.chain.length} in the picture` }; sound(392, 0.5, 'triangle', 392, 0.1); sound(523, 0.6, 'triangle', 523, 0.08); });
+  for (const p of was.insults) then(0.3, () => { const v = views.get(p.id); if (!v) return; v.want = 1.1; v.hurt = 1; floatAt(tr('HEAD HIDDEN'), guestAt(v, p.h), 'var(--blood)', 1.5, 1); sound(110, 0.25, 'sawtooth', 70, 0.08); });
+  then(0.5, () => { showTotal = { n: was.total, pop: time, sub: was.total >= target ? tr('A masterpiece, by the client’s own low standards') : tr('{0} in the picture', was.chain.length) }; sound(392, 0.5, 'triangle', 392, 0.1); sound(523, 0.6, 'triangle', 523, 0.08); });
   // The print comes up out of the bath.
-  then(1.25, () => { const el = $('photo'), cap = document.createElement('p'); cap.innerHTML = `<b>${say(was.total)}</b> ${was.chain.map(p => GUESTS[p.k].name.replace(/^The /, '')).join(', ')}`; el.replaceChildren(shot, cap); el.className = 'in'; noise(0.5, 0.04, 1200); });
+  then(1.25, () => { const el = $('photo'), cap = document.createElement('p'); cap.innerHTML = `<b>${say(was.total)}</b> ${was.chain.map(p => nameOf(p.k).replace(/^(The|De|Het) /, '')).join(', ')}`; el.replaceChildren(shot, cap); el.className = 'in'; noise(0.5, 0.04, 1200); });
   then(0.45, () => { $('photo').className = 'in off'; tween(0.38, t => { shownGot = before + was.total * t; }); score = G.total; sound(330, 0.3, 'triangle', 660, 0.08); });
   // Dark; and when the candles recover, people are elsewhere.
   then(0.4, () => { dimTo = 0; noise(0.4, 0.06, 400); });
@@ -1372,18 +1453,18 @@ function takePhoto() {
     const moved = new Set(done.events.filter(e => e.t === 'move').map(e => e.id));
     for (const [id, v] of [...views]) { const g = G.r.guests.find(o => o.id === id) ?? (id === 999 ? G.r.print : null); v.want = 1; v.hurt = 0; if (!g) { scene.remove(v.g); views.delete(id); } else if (moved.has(id)) { v.x = g.x; v.z = g.z; v.tall = g.s; } }
     for (const e of done.events) {
-      if (e.t === 'taken') { const p = was.chain.find(q => q.id === e.id); stampText(`${GUESTS[p.k].name.toUpperCase()} STAYS WITH THE HOST`, 1.6); sound(98, 0.9, 'sawtooth', 60, 0.1); }
+      if (e.t === 'taken') { const p = was.chain.find(q => q.id === e.id); stampText(tr('{0} STAYS WITH THE HOST', nameOf(p.k).toUpperCase()), 1.6); sound(98, 0.9, 'sawtooth', 60, 0.1); }
       if (e.t === 'lunge') { const v = views.get(e.id); if (v) v.hurt = 1; sound(700, 0.35, 'sawtooth', 160, 0.09); shake = 0.3; INPUT.rumble(0.8, 160); }
-      if (e.t === 'coin') floatText('+1 guinea', 'var(--gold)');
+      if (e.t === 'coin') floatText(tr('+1 guinea'), 'var(--gold)');
     }
     touched(done.events);
   });
-  if (!wasMet && done.events.some(e => e.t === 'met')) then(0.9, () => { stampText('COMMISSION MET', 1.5); for (const [i, n] of [262, 330, 392, 523].entries()) sound(n, 0.5 + i * 0.1, 'triangle', n, 0.1); INPUT.rumble(0.6, 250); });
+  if (!wasMet && done.events.some(e => e.t === 'met')) then(0.9, () => { stampText(tr('COMMISSION MET'), 1.5); for (const [i, n] of [262, 330, 392, 523].entries()) sound(n, 0.5 + i * 0.1, 'triangle', n, 0.1); INPUT.rumble(0.6, 250); });
 }
 function touched(events) {
   for (const e of events) if (e.t === 'touch') {
     const v = views.get(e.id), g = G.r.guests.find(o => o.id === e.id); if (v && g) { v.x = g.x; v.z = g.z; }
-    noise(0.5, 0.4, 7000); sound(180, 0.5, 'sawtooth', 50, 0.16); shake = 0.6; INPUT.rumble(1, 350); stampText(`${GUESTS[g.k].name.toUpperCase()} TOUCHED YOU`, 1.4); floatText('One plate smashed', 'var(--blood)');
+    noise(0.5, 0.4, 7000); sound(180, 0.5, 'sawtooth', 50, 0.16); shake = 0.6; INPUT.rumble(1, 350); stampText(tr('{0} TOUCHED YOU', nameOf(g.k).toUpperCase()), 1.4); floatText(tr('One plate smashed'), 'var(--blood)');
     $('flash').style.background = 'var(--hot)'; tween(0.7, t => { $('flash').style.opacity = 0.75 * (1 - t); if (t >= 1) $('flash').style.background = ''; }); burst(me.x - Math.sin(me.yaw), 1.2, me.z - Math.cos(me.yaw), BONE, 50, 5);
   }
 }
@@ -1406,25 +1487,25 @@ const floatText = (text, color) => float(text, innerWidth / 2, innerHeight * 0.6
 function stampText(text, seconds) { const el = $('stamp'); el.textContent = text; el.className = ''; void el.offsetWidth; el.style.setProperty('--t', `${seconds}s`); el.className = 'go'; }
 
 function tryProp(id) {
-  const was = useProp(id); if (was.no) { floatText(was.no, 'var(--blood)'); sound(130, 0.12, 'square', 100, 0.05); return; }
+  const was = useProp(id); if (was.no) { floatText(tr(was.no), 'var(--blood)'); sound(130, 0.12, 'square', 100, 0.05); return; }
   const P = { stilts: [300, 700], salts: [900, 200], bell: [1300, 1280], sheet: [400, 150] }[id]; sound(P[0], 0.5, 'triangle', P[1], 0.12); noise(0.2, 0.1, 2500);
-  for (const i of was.ids) { const v = views.get(i), g = G.r.guests.find(o => o.id === i); if (!v) continue; burst(v.x, 1.2, v.z, 'yellow', 26, 3); if (id === 'salts') { v.x = g.x; v.z = g.z; } } floatText(PROPS_[id].name, 'var(--gold)'); saveGame();
+  for (const i of was.ids) { const v = views.get(i), g = G.r.guests.find(o => o.id === i); if (!v) continue; burst(v.x, 1.2, v.z, 'yellow', 26, 3); if (id === 'salts') { v.x = g.x; v.z = g.z; } } floatText(tr(PROPS_[id].name), 'var(--gold)'); saveGame();
 }
 function putPrint() {
-  if (!G.print) { floatText('No print yet. Your best picture becomes one', 'var(--paper)'); return; }
-  if (!placePrint()) { floatText('No room for it there', 'var(--blood)'); return; }
+  if (!G.print) { floatText(tr('No print yet. Your best picture becomes one'), 'var(--paper)'); return; }
+  if (!placePrint()) { floatText(tr('No room for it there'), 'var(--blood)'); return; }
   const r = G.r, v = viewOf(r.print); v.x = r.print.x; v.z = r.print.z; v.pop = 1; noise(0.15, 0.25, 600); sound(160, 0.15, 'triangle', 90, 0.15); saveGame();
 }
 function leaveNow() {
-  const name = placeOf().name, met = G.r.met, shot = bestShot, had = !!G.r.best, out = leaveRoom(); if (had) photoImages.push(shot ?? unpack(null)); bestShot = null; savePhotos(); score = G.total;
+  const name = tr(placeOf().name), met = G.r.met, shot = bestShot, had = !!G.r.best, out = leaveRoom(); if (had) photoImages.push(shot ?? unpack(null)); bestShot = null; savePhotos(); score = G.total;
   if (out.over) { clearSaved(); go(() => finish(out, name)); return; }
   saveGame();
-  go(() => { showHall(); const bits = met ? [`${name} paid ${out.pay} guineas`, out.spare ? `${out.spare} of them for spare plates` : '', out.dare === true ? 'the dare among them' : out.dare === false ? 'less 2 for a broken promise' : ''] : [`${name} was not amused. One more like that and you are finished`]; if (out.print) bits.push(`your best print now has ${say(G.print.fame)} fame`); notice = bits.filter(Boolean).join(', ') + '.'; });
+  go(() => { showHall(); const bits = met ? [tr('{0} paid {1} guineas', name, out.pay), out.spare ? tr('{0} of them for spare plates', out.spare) : '', out.dare === true ? tr('the dare among them') : out.dare === false ? tr('less 2 for a broken promise') : ''] : [tr('{0} was not amused. One more like that and you are finished', name)]; if (out.print) bits.push(tr('your best print now has {0} fame', say(G.print.fame))); notice = bits.filter(Boolean).join(', ') + '.'; });
 }
 function finish(out, name) {
   const best = G.photos.reduce((a, p, i) => !a || p.score > a.p.score ? { p, i } : a, null); $('over-photo').replaceChildren(); if (best && photoImages[best.i]) $('over-photo').append(photoImages[best.i]);
-  const tail = best ? ` Your best picture made ${say(best.p.score)}.` : ''; $('fade').style.opacity = 0;
-  endRound(out.won, out.won ? { title: 'THE LAST GUEST LEAVES', detail: `The Host is delighted, and lets you go. This once.${tail}` } : { title: 'YOU ARE IN THE PICTURE NOW', detail: `${name} went badly, and the party is one guest short. You will do nicely.${tail}` });
+  const tail = best ? ` ${tr('Your best picture made {0}.', say(best.p.score))}` : ''; $('fade').style.opacity = 0;
+  endRound(out.won, out.won ? { title: tr('THE LAST GUEST LEAVES'), detail: `${tr('The Host is delighted, and lets you go. This once.')}${tail}` } : { title: tr('YOU ARE IN THE PICTURE NOW'), detail: `${tr('{0} went badly, and the party is one guest short. You will do nicely.', name)}${tail}` }); $('over-best').textContent = tr($('over-best').textContent);
 }
 
 // ---- The hallway: your pictures on the wall, people who would like to come along, and things to buy.
@@ -1444,26 +1525,26 @@ function showHall(keep = false) {
   const h = G.hall, g = hall3d.group = new THREE.Group(), at = hall3d.stations, turnTo = hall3d.turn; cards = new Map();
   const add = (x, z, o) => { at.push({ x, z, r: 1.7, ...o }); }, last = photoImages.length - 1;
   photoImages.forEach((c, i) => { const age = last - i, left = age % 2 === 0, row = Math.floor(age / 2); framed(g, c, age ? 1.05 : 1.75, left ? -2.5 : 2.5, 1.8, age ? (left ? 6.3 : 6.4) - row * 2.1 : 6.3, left ? Math.PI / 2 : -Math.PI / 2); });
-  h.invites.forEach((k, i) => { if (h.invited) return; const s = standee(k), z = 4.2 - i * 1.9; s.position.set(1.6, 0, z); g.add(s); turnTo.push(s); add(1.6, z, { verb: 'Invite', kind: 'invite', i, thing: s, title: GUESTS[k].name, text: `${GUESTS[k].text}.`, tag: `Fame ${GUESTS[k].fame} · ${GUESTS[k].h} m tall · joins for free, one of three` }); });
-  h.wares.forEach((w, i) => { if (w.sold) return; const z = 3.2 - i * 1.9, s = new THREE.Group(), c = new THREE.Group(), base = new THREE.Group(), d = w.t === 'lens' ? LENSES[w.id] : PROPS_[w.id]; s.position.set(-1.65, 0, z); base.scale.z = c.scale.z = 0.4; bit(base, box(0.62, 0.85), WOOD); bit(base, box(0.78, 0.09, 0.84), pale(WOOD, 0.15), [0, 0, 0.06]); s.add(melted(base)); wareArt(c, w); const m = melted(c); m.position.y = 0.95; s.add(m); s.userData.spin = m; g.add(s); turnTo.push(s); add(-1.65, z, { verb: 'Buy', kind: 'ware', i, title: d.name, text: `${d.text}.`, tag: `${w.t === 'lens' ? 'Lens, works on every picture' : 'Prop, once a room'} · ${w.cost} guineas`, cost: w.cost }); });
+  h.invites.forEach((k, i) => { if (h.invited) return; const s = standee(k), z = 4.2 - i * 1.9; s.position.set(1.6, 0, z); g.add(s); turnTo.push(s); add(1.6, z, { verb: 'Invite', kind: 'invite', i, thing: s, title: nameOf(k), text: `${quirkOf(k)}.`, tag: tr('Fame {0} · {1} m tall · joins for free, one of three', GUESTS[k].fame, metres(GUESTS[k].h)) }); });
+  h.wares.forEach((w, i) => { if (w.sold) return; const z = 3.2 - i * 1.9, s = new THREE.Group(), c = new THREE.Group(), base = new THREE.Group(), d = w.t === 'lens' ? LENSES[w.id] : PROPS_[w.id]; s.position.set(-1.65, 0, z); base.scale.z = c.scale.z = 0.4; bit(base, box(0.62, 0.85), WOOD); bit(base, box(0.78, 0.09, 0.84), pale(WOOD, 0.15), [0, 0, 0.06]); s.add(melted(base)); wareArt(c, w); const m = melted(c); m.position.y = 0.95; s.add(m); s.userData.spin = m; g.add(s); turnTo.push(s); add(-1.65, z, { verb: 'Buy', kind: 'ware', i, title: tr(d.name), text: `${tr(d.text)}.`, tag: `${tr(w.t === 'lens' ? 'Lens, works on every picture' : 'Prop, once a room')} · ${tr('{0} guineas', w.cost)}`, cost: w.cost }); });
   const card = (x, z, draw, o) => { const s = new THREE.Group(), c = new THREE.Group(); s.position.set(x, 0, z); c.scale.z = 0.4; draw(c); s.add(melted(c)); g.add(s); turnTo.push(s); add(x, z, o); };
-  card(1.7, -2.2, c => { line(c, [[0, 3], [0, 1.15]], 0.02, mix('yellow', NIGHT, 0.3), 0); bit(c, blob([[-0.1, 1.15], [-0.14, 0.85], [0, 0.7], [0.14, 0.85], [0.1, 1.15]]), 'red', [0, 0, 0.05]); }, { verb: 'Ring', kind: 'restock', title: 'The bell pull', text: 'The maid takes these wares away and brings others.', tag: '2 guineas', cost: 2 });
-  card(-1.7, -4.8, c => { bit(c, poly([[-0.24, 0], [0.24, 0], [0.08, 0.2], [0.08, 0.9], [-0.08, 0.9], [-0.08, 0.2]]), WOOD); bit(c, poly([[-0.42, 0.92], [0.42, 0.92], [0.36, 1.32], [-0.36, 1.32]]), BONE, [0, 0, 0.1]); for (let i = 0; i < 4; i++) line(c, [[-0.28, 1.0 + i * 0.08], [0.2, 1.0 + i * 0.08]], 0.01, INK, 0.2); line(c, [[0.1, 1.1], [0.34, 1.5]], 0.014, PALETTE.red, 0.25); }, { verb: 'Read', kind: 'list', title: 'The guest list', text: 'Strike a name off, and that guest never comes again.', tag: `${strikeCost} guineas · ${G.roster.length} names on it` });
-  card(1.7, -5.8, c => { bit(c, box(0.5, 0.8), WOOD); bit(c, box(0.66, 0.08, 0.8), pale(WOOD, 0.15), [0, 0, 0.05]); bit(c, box(0.5, 0.34, 0.95), BONE, [0, 0, 0.1]); line(c, [[-0.25, 1.28], [0, 1.1], [0.25, 1.28]], 0.012, INK, 0.2); bit(c, petal(7, 0.07, 0.15), h.taken ? 'green' : 'red', [0, 1.1, 0.25]); }, { verb: h.taken ? 'Refuse' : 'Accept', kind: 'dare', title: h.taken ? 'A dare, accepted' : 'A sealed dare', text: `${DARES[h.dare].text} in the next room.`, tag: 'Pays 5 guineas more. Break your word and it costs 2' });
+  card(1.7, -2.2, c => { line(c, [[0, 3], [0, 1.15]], 0.02, mix('yellow', NIGHT, 0.3), 0); bit(c, blob([[-0.1, 1.15], [-0.14, 0.85], [0, 0.7], [0.14, 0.85], [0.1, 1.15]]), 'red', [0, 0, 0.05]); }, { verb: 'Ring', kind: 'restock', title: tr('The bell pull'), text: tr('The maid takes these wares away and brings others.'), tag: tr('{0} guineas', 2), cost: 2 });
+  card(-1.7, -4.8, c => { bit(c, poly([[-0.24, 0], [0.24, 0], [0.08, 0.2], [0.08, 0.9], [-0.08, 0.9], [-0.08, 0.2]]), WOOD); bit(c, poly([[-0.42, 0.92], [0.42, 0.92], [0.36, 1.32], [-0.36, 1.32]]), BONE, [0, 0, 0.1]); for (let i = 0; i < 4; i++) line(c, [[-0.28, 1.0 + i * 0.08], [0.2, 1.0 + i * 0.08]], 0.01, INK, 0.2); line(c, [[0.1, 1.1], [0.34, 1.5]], 0.014, PALETTE.red, 0.25); }, { verb: 'Read', kind: 'list', title: tr('The guest list'), text: tr('Strike a name off, and that guest never comes again.'), tag: tr('{0} guineas · {1} names on it', strikeCost, G.roster.length) });
+  card(1.7, -5.8, c => { bit(c, box(0.5, 0.8), WOOD); bit(c, box(0.66, 0.08, 0.8), pale(WOOD, 0.15), [0, 0, 0.05]); bit(c, box(0.5, 0.34, 0.95), BONE, [0, 0, 0.1]); line(c, [[-0.25, 1.28], [0, 1.1], [0.25, 1.28]], 0.012, INK, 0.2); bit(c, petal(7, 0.07, 0.15), h.taken ? 'green' : 'red', [0, 1.1, 0.25]); }, { verb: h.taken ? 'Refuse' : 'Accept', kind: 'dare', title: tr(h.taken ? 'A dare, accepted' : 'A sealed dare'), text: tr('{0} in the next room.', tr(DARES[h.dare].text)), tag: tr('Pays 5 guineas more. Break your word and it costs 2') });
   const next = placeOf(), door = new THREE.Group(); door.position.set(0, 0, -10.1); door.scale.z = 0.4; bit(door, arch(2.1, 3.1), WOOD); bit(door, arch(1.8, 2.9), next.boss ? dim('red', 0.45) : dim(LOOKS[next.id].hue, 0.5), [0, 0, 0.08]); line(door, [[0, 0], [0, 2.85]], 0.015, INK, 0.2);
   for (const s of [-1, 1]) { bit(door, oval(0.06), 'yellow', [s * 0.14, 1.25, 0.2]); bit(door, box(0.6, 0.8, 0.3), shade(WOOD, 0.1), [s * 0.45, 0, 0.14]); bit(door, box(0.6, 0.9, 1.5), shade(WOOD, 0.1), [s * 0.45, 0, 0.14]); candle(door, s * 1.35, 1.9, 0.2, 0.25, 1.8); } if (next.boss) mask(door, 0.2, { y: 2.45, mouth: 'teeth', eyes: 'red', brow: 0.6, z: 0.2 }); g.add(melted(door));
-  add(0, -9.3, { r: 2.4, verb: 'Enter', kind: 'door', title: next.name, text: next.boss ? `${GUESTS[next.boss].name} receives you. ${GUESTS[next.boss].text}.` : next.note, tag: `Commission ${say(next.target)} · room ${G.room + 1} of ${ROOMS}` });
+  add(0, -9.3, { r: 2.4, verb: 'Enter', kind: 'door', title: tr(next.name), text: next.boss ? `${tr('{0} receives you.', nameOf(next.boss))} ${quirkOf(next.boss)}.` : tr(next.note), tag: tr('Commission {0} · room {1} of {2}', say(next.target), G.room + 1, ROOMS) });
   scene.add(g); hudText = deckText = whoText = ''; setFrame(); paintHud();
 }
 function hallAct() {
   const s = hall3d.near, h = G.hall; if (!s) return; const no = t => { floatText(t, 'var(--blood)'); sound(130, 0.12, 'square', 100, 0.05); }, yes = t => { floatText(t, 'var(--gold)'); sound(523, 0.2, 'triangle', 784, 0.12); INPUT.rumble(0.3, 80); showHall(true); saveGame(); };
-  if (s.kind === 'invite') { if (invite(s.i)) yes(`${s.title} is coming`); }
+  if (s.kind === 'invite') { if (invite(s.i)) yes(tr('{0} is coming', s.title)); }
   else if (s.kind === 'ware') {
-    const w = h.wares[s.i], list = w.t === 'lens' ? G.lenses : G.props, all = w.t === 'lens' ? LENSES : PROPS_; if (G.coins < w.cost) return no('Not enough guineas'); if (!shelfFull(w)) { buy(s.i); return yes(`${s.title} is yours`); }
-    openMenu({ title: `Your case is full. What makes room for ${s.title}?`, verb: 'Leave it', rows: list.map(id => ({ name: all[id].name, text: all[id].text, act: () => { buy(s.i, id); closeMenu(); yes(`${s.title} is yours`); } })) });
+    const w = h.wares[s.i], list = w.t === 'lens' ? G.lenses : G.props, all = w.t === 'lens' ? LENSES : PROPS_; if (G.coins < w.cost) return no(tr('Not enough guineas')); if (!shelfFull(w)) { buy(s.i); return yes(tr('{0} is yours', s.title)); }
+    openMenu({ title: tr('Your case is full. What makes room for {0}?', s.title), verb: 'Leave it', rows: list.map(id => ({ name: tr(all[id].name), text: tr(all[id].text), act: () => { buy(s.i, id); closeMenu(); yes(tr('{0} is yours', s.title)); } })) });
   }
-  else if (s.kind === 'restock') { if (restock()) yes('Other wares arrive'); else no('Not enough guineas'); }
-  else if (s.kind === 'dare') { h.taken = !h.taken; yes(h.taken ? 'You gave your word' : 'You thought better of it'); }
+  else if (s.kind === 'restock') { if (restock()) yes(tr('Other wares arrive')); else no(tr('Not enough guineas')); }
+  else if (s.kind === 'dare') { h.taken = !h.taken; yes(tr(h.taken ? 'You gave your word' : 'You thought better of it')); }
   else if (s.kind === 'list') openBook(true);
   else if (s.kind === 'door') { notice = null; sound(90, 0.6, 'sawtooth', 70, 0.06); go(() => { nextRoom(!!h.taken); showRoom(); }); }
 }
@@ -1471,50 +1552,50 @@ function hallAct() {
 // ---- The book, and any other list to choose from.
 function openMenu(m) { menu = { cursor: 0, ...m }; $('menu').classList.add('show'); sound(500, 0.06, 'triangle', 700, 0.06); paintMenu(); }
 function closeMenu() { menu = null; $('menu').classList.remove('show'); sound(400, 0.06, 'triangle', 300, 0.06); }
-function paintMenu() { $('menu-title').textContent = menu.title; $('menu-note').innerHTML = menu.note ?? ''; $('menu-rows').innerHTML = menu.rows.map((r, i) => `<div class="row${i === menu.cursor ? ' on' : ''}" data-row="${i}"><b>${r.name}</b><span>${r.text}</span><i>${r.tag ?? ''}</i></div>`).join(''); $('menu-rows').children[menu.cursor]?.scrollIntoView({ block: 'nearest' }); $('menu-close').innerHTML = INPUT.device === 'touch' ? 'Tap a line to pick it, tap again to choose it' : `${k_('v', 'V')} to close`; }
+function paintMenu() { $('menu-title').textContent = menu.title; $('menu-note').innerHTML = menu.note ?? ''; $('menu-rows').innerHTML = menu.rows.map((r, i) => `<div class="row${i === menu.cursor ? ' on' : ''}" data-row="${i}"><b>${r.name}</b><span>${r.text}</span><i>${r.tag ?? ''}</i></div>`).join(''); $('menu-rows').children[menu.cursor]?.scrollIntoView({ block: 'nearest' }); $('menu-close').innerHTML = INPUT.device === 'touch' ? tr('Tap a line to pick it, tap again to choose it') : tr('{0} to close', k_('v', 'V')); }
 function menuAct() { const r = menu?.rows[menu.cursor]; if (r?.act) r.act(); else if (menu) closeMenu(); }
 function openBook(striking = false) {
-  const people = [...G.roster].sort((a, b) => GUESTS[b.k].h - GUESTS[a.k].h).map(m => ({ name: GUESTS[m.k].name, text: GUESTS[m.k].text, tag: `fame ${GUESTS[m.k].fame + m.plus} · ${GUESTS[m.k].h} m`, act: striking ? () => { if (strike(m.id)) { closeMenu(); floatText(`${GUESTS[m.k].name} is struck off`, 'var(--gold)'); noise(0.2, 0.2, 3000); showHall(true); saveGame(); } else { closeMenu(); floatText(G.coins < strikeCost ? 'Not enough guineas' : G.hall.struck ? 'One name a room' : 'Too few guests left', 'var(--blood)'); } } : null }));
-  const kit = striking ? [] : [...G.lenses.map(id => ({ name: LENSES[id].name, text: LENSES[id].text, tag: 'lens' })), ...G.props.map(id => ({ name: PROPS_[id].name, text: PROPS_[id].text, tag: 'prop' }))];
-  const rules = striking ? [] : [['Same height', `Within ${Math.round(tolerance() * 100)}% on film of the guest right in front: the total doubles`], ['Towering', 'Much taller on film than the guest in front (1.75 times): copies that guest’s quirk'], ['Head hidden', 'Adds nothing, and lunges at you']].map(([name, text]) => ({ name, text, tag: 'link' }));
-  openMenu({ title: striking ? 'Whom do you strike off?' : 'The party so far', verb: striking ? 'Strike' : 'OK', note: striking ? `Costs ${strikeCost} guineas. One name a room.` : 'Each guest in a chain, nearest first, adds fame, then the quirk, then the link.', rows: [...rules, ...kit, ...people] });
+  const people = [...G.roster].sort((a, b) => GUESTS[b.k].h - GUESTS[a.k].h).map(m => ({ name: nameOf(m.k), text: quirkOf(m.k), tag: tr('fame {0} · {1} m', GUESTS[m.k].fame + m.plus, metres(GUESTS[m.k].h)), act: striking ? () => { if (strike(m.id)) { closeMenu(); floatText(tr('{0} is struck off', nameOf(m.k)), 'var(--gold)'); noise(0.2, 0.2, 3000); showHall(true); saveGame(); } else { closeMenu(); floatText(tr(G.coins < strikeCost ? 'Not enough guineas' : G.hall.struck ? 'One name a room' : 'Too few guests left'), 'var(--blood)'); } } : null }));
+  const kit = striking ? [] : [...G.lenses.map(id => ({ name: tr(LENSES[id].name), text: tr(LENSES[id].text), tag: tr('lens') })), ...G.props.map(id => ({ name: tr(PROPS_[id].name), text: tr(PROPS_[id].text), tag: tr('prop') }))];
+  const rules = striking ? [] : [[tr('Same height'), tr('Within {0}% on film of the guest right in front: the total doubles', Math.round(tolerance() * 100))], [tr('Towering'), tr('Much taller on film than the guest in front (1.75 times): copies that guest’s quirk')], [tr('Head hidden'), tr('Adds nothing, and lunges at you')]].map(([name, text]) => ({ name, text, tag: tr('link') }));
+  openMenu({ title: tr(striking ? 'Whom do you strike off?' : 'The party so far'), verb: striking ? 'Strike' : 'OK', note: striking ? tr('Costs {0} guineas. One name a room.', strikeCost) : tr('Each guest in a chain, nearest first, adds fame, then the quirk, then the link.'), rows: [...rules, ...kit, ...people] });
 }
 
 // ---- What the panels say. They are only written when something changed.
 function paintHud() {
   const r = G.r, hallway = G.phase === 'hall', p = placeOf(), got = Math.round(shownGot), text = JSON.stringify([hallway, got, r?.plates, G.coins, G.rep, G.room, G.dare, r?.dareDone, r?.target, r?.insults, r?.touches]);
   if (text !== hudText) { hudText = text;
-    $('room').textContent = hallway ? 'The Hallway' : p.name; $('job').classList.toggle('hallway', hallway);
+    $('room').textContent = tr(hallway ? 'The Hallway' : p.name); $('job').classList.toggle('hallway', hallway);
     if (!hallway) { $('got').textContent = say(got); $('target').textContent = say(r.target); $('bar').style.transform = `scaleX(${Math.min(1, got / r.target)})`; $('bar').parentElement.classList.toggle('full', got >= r.target); $('plates').innerHTML = Array.from({ length: maxPlates() }, (_, i) => `<i class="${i < r.plates ? '' : 'gone'}"></i>`).join(''); }
-    const broke = G.dare === 'polite' && r?.insults || G.dare === 'untouched' && r?.touches; $('note').textContent = hallway ? `Next: ${p.name}` : p.boss ? `${GUESTS[p.boss].name}: ${GUESTS[p.boss].text}.` : p.note; $('dare').textContent = !hallway && G.dare ? `${r.dareDone ? 'Kept' : broke ? 'Broken' : 'Dare'}: ${DARES[G.dare].text}` : ''; $('dare').className = r?.dareDone ? 'kept' : broke ? 'broke' : '';
-    $('coins').textContent = G.coins; $('rep').textContent = G.rep > 1 ? 'Good name' : 'Last chance'; $('rep').className = G.rep > 1 ? '' : 'low';
+    const broke = G.dare === 'polite' && r?.insults || G.dare === 'untouched' && r?.touches; $('note').textContent = hallway ? tr('Next: {0}', tr(p.name)) : p.boss ? `${nameOf(p.boss)}: ${quirkOf(p.boss)}.` : tr(p.note); $('dare').textContent = !hallway && G.dare ? `${tr(r.dareDone ? 'Kept' : broke ? 'Broken' : 'Dare')}: ${tr(DARES[G.dare].text)}` : ''; $('dare').className = r?.dareDone ? 'kept' : broke ? 'broke' : '';
+    $('coins').textContent = G.coins; $('rep').textContent = tr(G.rep > 1 ? 'Good name' : 'Last chance'); $('rep').className = G.rep > 1 ? '' : 'low';
   }
   const kit = JSON.stringify([G.lenses, G.props, r?.used, G.print?.fame, hallway]);
-  if (kit !== deckText) { deckText = kit; $('props').innerHTML = `${G.print ? `<div><b>Best print</b><span>${say(G.print.fame)} fame${hallway ? '' : ` · ${k_('e', 'E')} stands it here`}</span></div>` : ''}${G.props.map((id, i) => `<div data-prop="${id}" class="${r?.used.includes(id) && !hallway ? 'used' : ''}"><b>${PROPS_[id].name}</b><span>${hallway ? '' : r.used.includes(id) ? 'used · ' : `${k_(['r', 'f'][i], ['R', 'F'][i])} `}${PROPS_[id].text}</span></div>`).join('')}${G.lenses.map(id => `<div class="lens"><b>${LENSES[id].name}</b>${hallway ? `<span>${LENSES[id].text}</span>` : ''}</div>`).join('')}`; }
+  if (kit !== deckText) { deckText = kit; $('props').innerHTML = `${G.print ? `<div><b>${tr('Best print')}</b><span>${tr('{0} fame', say(G.print.fame))}${hallway ? '' : ` · ${tr('{0} stands it here', k_('e', 'E'))}`}</span></div>` : ''}${G.props.map((id, i) => `<div data-prop="${id}" class="${r?.used.includes(id) && !hallway ? 'used' : ''}"><b>${tr(PROPS_[id].name)}</b><span>${hallway ? '' : r.used.includes(id) ? `${tr('used')} · ` : `${k_(['r', 'f'][i], ['R', 'F'][i])} `}${tr(PROPS_[id].text)}</span></div>`).join('')}${G.lenses.map(id => `<div class="lens"><b>${tr(LENSES[id].name)}</b>${hallway ? `<span>${tr(LENSES[id].text)}</span>` : ''}</div>`).join('')}`; }
 }
 function hintNow() {
   if (busy() || menu) return ''; const r = G.r, keys = INPUT.device === 'keys', touch = INPUT.device === 'touch';
-  if (G.phase === 'hall') return notice ?? (!hall3d.near && G.room === 1 ? 'Walk down the hallway and stop by whatever catches your eye. The door at the end leads on.' : '');
-  if (G.phase === 'done') return r.met ? `Out of plates, but the client is content.${touch ? '' : ` ${k_('Space', 'Space')} to leave`}` : `Out of plates, and the client is not content.${touch ? '' : ` ${k_('Space', 'Space')} to face the hallway`}`;
-  if (r.met) return `Commission met. Go now${touch ? '' : ` with ${k_('x', 'X')}`} and each spare plate pays a guinea, or stay for a better print.`;
+  if (G.phase === 'hall') return notice ?? (!hall3d.near && G.room === 1 ? tr('Walk down the hallway and stop by whatever catches your eye. The door at the end leads on.') : '');
+  if (G.phase === 'done') return r.met ? `${tr('Out of plates, but the client is content.')}${touch ? '' : ` ${tr('{0} to leave', k_('Space', 'Space'))}`}` : `${tr('Out of plates, and the client is not content.')}${touch ? '' : ` ${tr('{0} to face the hallway', k_('Space', 'Space'))}`}`;
+  if (r.met) return touch ? tr('Commission met. Go now and each spare plate pays a guinea, or stay for a better print.') : tr('Commission met. Go now with {0} and each spare plate pays a guinea, or stay for a better print.', k_('x', 'X'));
   if (G.room === 0) {
-    if (r.shots === 0) return pic?.doubles ? `<b>Same height</b> on film: the total doubles. ${k_('Space', 'Space')} takes the picture.` : r.walked < 1.5 ? `Two guests overlap: that is a chain. Step back a little${keys ? ` with ${k_('s', 'S')}` : ''} until they are the same height.` : `Line up overlapping guests, then press ${k_('Space', 'Space')} to take the picture.`;
-    if (r.shots === 1) return `They come closer only while you walk. ${keys ? `${k_('ArrowLeft', '←')} ${k_('ArrowRight', '→')} or dragging turns you` : touch ? 'Dragging turns you' : 'The right stick turns you'}, and that is free.`;
-    if (r.shots === 2) return 'A guest whose head is hidden adds nothing, takes offence, and lunges at you.';
-    return 'Whoever is in the picture moves away afterwards. Whoever is not, keeps coming.';
+    if (r.shots === 0) return pic?.doubles ? tr('<b>Same height</b> on film: the total doubles. {0} takes the picture.', k_('Space', 'Space')) : r.walked < 1.5 ? (keys ? tr('Two guests overlap: that is a chain. Step back a little with {0} until they are the same height.', k_('s', 'S')) : tr('Two guests overlap: that is a chain. Step back a little until they are the same height.')) : tr('Line up overlapping guests, then press {0} to take the picture.', k_('Space', 'Space'));
+    if (r.shots === 1) return tr('They come closer only while you walk. {0}, and that is free.', keys ? tr('{0} {1} or dragging turns you', k_('ArrowLeft', '←'), k_('ArrowRight', '→')) : tr(touch ? 'Dragging turns you' : 'The right stick turns you'));
+    if (r.shots === 2) return tr('A guest whose head is hidden adds nothing, takes offence, and lunges at you.');
+    return tr('Whoever is in the picture moves away afterwards. Whoever is not, keeps coming.');
   }
-  if (G.room === 1 && !r.print) return `Your best picture counts as a guest, with a fame of its own. ${k_('e', 'E')} stands it in front of you.`;
-  if (r.shots === 0) { const p = placeOf(); return p.boss ? `<b>${GUESTS[p.boss].name}.</b> ${GUESTS[p.boss].text}.` : p.note; }
+  if (G.room === 1 && !r.print) return tr('Your best picture counts as a guest, with a fame of its own. {0} stands it in front of you.', k_('e', 'E'));
+  if (r.shots === 0) { const p = placeOf(); return p.boss ? `<b>${nameOf(p.boss)}.</b> ${quirkOf(p.boss)}.` : tr(p.note); }
   return '';
 }
 function paintWords() {
   const hint = hintNow(); if (hint !== hintText) { hintText = hint; $('hint').innerHTML = hint; $('hint').classList.toggle('show', !!hint); } hintEnd = hint ? $('hint').offsetTop + $('hint').offsetHeight : 0;
   let who = '', tally = '';
-  if (G.phase === 'hall') { const s = hall3d.near; if (s && !menu && !busy()) who = `<b>${s.title}</b><span>${s.text}</span><i class="${s.cost > G.coins ? 'dear' : ''}">${s.tag}</i>${INPUT.device === 'touch' ? '' : `<em>${k_('Space', 'Space')} ${s.verb.toLowerCase()}</em>`}`; }
+  if (G.phase === 'hall') { const s = hall3d.near; if (s && !menu && !busy()) who = `<b>${s.title}</b><span>${s.text}</span><i class="${s.cost > G.coins ? 'dear' : ''}">${s.tag}</i>${INPUT.device === 'touch' ? '' : `<em>${k_('Space', 'Space')} ${tr(s.verb).toLowerCase()}</em>`}`; }
   else if (showTotal) tally = `<b class="${time - (showTotal.pop ?? 0) < 0.12 ? 'pop' : ''}" style="font-size:${Math.min(5.4, 3 + Math.log10(Math.max(1, showTotal.n)) * 0.5)}em">${showTotal.n ? say(showTotal.n) : ''}</b><span>${showTotal.sub}</span>`;
   else if (pic) {
-    const mid = [...pic.all].sort((a, b) => Math.abs(a.a) - Math.abs(b.a))[0]; if (mid) who = `<span><b>${GUESTS[mid.k].name}</b> <i>fame ${say(mid.fame)}</i> ${GUESTS[mid.k].text}</span>`;
-    const left = G.r.target - G.r.got, n = pic.chain.length; tally = n ? `<b class="${left > 0 && pic.total >= left ? 'enough' : ''}">${say(pic.total)}</b><span>${n} in the chain${pic.doubles ? ` · ${pic.doubles} double${pic.doubles > 1 ? 's' : ''}` : ''}${left > 0 ? pic.total >= left ? ' · meets the commission' : ` · ${say(left)} needed` : ''}</span>` : `<span>${pic.dark.length ? 'Too far for your flash' : 'Nobody in the frame'}</span>`;
+    const mid = [...pic.all].sort((a, b) => Math.abs(a.a) - Math.abs(b.a))[0]; if (mid) who = `<span><b>${nameOf(mid.k)}</b> <i>${tr('fame {0}', say(mid.fame))}</i> ${quirkOf(mid.k)}</span>`;
+    const left = G.r.target - G.r.got, n = pic.chain.length; tally = n ? `<b class="${left > 0 && pic.total >= left ? 'enough' : ''}">${say(pic.total)}</b><span>${tr('{0} in the chain', n)}${pic.doubles ? ` · ${tr(pic.doubles > 1 ? '{0} doubles' : '{0} double', pic.doubles)}` : ''}${left > 0 ? ` · ${pic.total >= left ? tr('meets the commission') : tr('{0} needed', say(left))}` : ''}</span>` : `<span>${tr(pic.dark.length ? 'Too far for your flash' : 'Nobody in the frame')}</span>`;
   }
   if (who !== whoText) { whoText = who; $('who').innerHTML = who; $('who').classList.toggle('show', !!who); } if (tally !== tallyText) { tallyText = tally; $('tally').innerHTML = tally; }
 }
@@ -1530,13 +1611,13 @@ function paintLens() {
   const corners = (b, color, w) => { const s = Math.min(14, (b.x1 - b.x0) * 0.25); for (const [lw, st] of [[w + 3, INK], [w, color]]) { x.lineWidth = lw; x.strokeStyle = st; x.beginPath(); for (const [X, Y, sx, sy] of [[b.x0, b.y0, 1, 1], [b.x1, b.y0, -1, 1], [b.x0, b.y1, 1, -1], [b.x1, b.y1, -1, -1]]) { x.moveTo(X + sx * s, Y); x.lineTo(X, Y); x.lineTo(X, Y + sy * s); } x.stroke(); } };
   const chain = showTotal ? linked : pic?.chain ?? [], boxes = new Map(chain.map(p => [p.id, boxOf(p)])), tint = p => p.link === 'same' ? gold : p.link === 'tower' ? cool : PAPER;
   for (const p of chain) { const A = boxes.get(p.front?.id), B = boxes.get(p.id); if (!A) continue; const thin = p.link === 'plain', w = thin ? 1.5 : 4; x.setLineDash(thin ? [5, 6] : []); for (const [lw, st] of [[w + 3, INK], [w, tint(p)]]) { x.lineWidth = lw; x.strokeStyle = st; x.beginPath(); x.moveTo((A.x0 + A.x1) / 2, headY(A)); x.lineTo((B.x0 + B.x1) / 2, headY(B)); x.stroke(); } x.setLineDash([]); }
-  if (!showTotal) for (const p of pic?.insults ?? []) { const b = boxOf(p); corners(b, red, 2); label('HEAD HIDDEN', (b.x0 + b.x1) / 2, Math.max(top + small, Math.min(F.y + F.h - small * 3.4, b.y0 - small)), red); }
+  if (!showTotal) for (const p of pic?.insults ?? []) { const b = boxOf(p); corners(b, red, 2); label(tr('HEAD HIDDEN'), (b.x0 + b.x1) / 2, Math.max(top + small, Math.min(F.y + F.h - small * 3.4, b.y0 - small)), red); }
   // The pair nearest to a double says which way to step.
   let nearest = null; if (!showTotal) for (const p of chain) if (p.front && p.link === 'plain' && p.ratio > 0.6 && p.ratio < 1.5 && (!nearest || Math.abs(Math.log(p.ratio)) < Math.abs(Math.log(nearest.ratio)))) nearest = p;
   chain.forEach((p, i) => { const b = boxes.get(p.id), X = (b.x0 + b.x1) / 2, Y = headY(b), above = Y - small * 1.9 < top + small ? Y + small * 1.9 : Y - small * 1.9; corners(b, tint(p), 2.5); for (const [R2, st] of [[0.95, INK], [0.78, p.link === 'same' ? gold : PAPER]]) { x.fillStyle = st; x.beginPath(); x.arc(X, Y, small * R2, 0, 7); x.fill(); } x.fillStyle = INK; x.font = `800 ${small}px ui-monospace, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i + 1, X, Y + 1);
-    if (showTotal) return; if (p.link === 'same') label(`SAME HEIGHT ×${(p.k === 'aunt' ? 3 : 2) + (holds('exposure') && chain.find(q => q.link === 'same') === p ? 1 : 0)}`, X, above, gold); else if (p.link === 'tower') label('TOWERS: COPIES', X, above, cool); else if (p === nearest) label(`${Math.round(p.ratio * 100)}% · step ${p.ratio < 1 ? 'back' : 'closer'}`, X, above, INK, PAPER); });
+    if (showTotal) return; if (p.link === 'same') label(tr('SAME HEIGHT ×{0}', (p.k === 'aunt' ? 3 : 2) + (holds('exposure') && chain.find(q => q.link === 'same') === p ? 1 : 0)), X, above, gold); else if (p.link === 'tower') label(tr('TOWERS: COPIES'), X, above, cool); else if (p === nearest) label(tr(p.ratio < 1 ? '{0}% · step back' : '{0}% · step closer', Math.round(p.ratio * 100)), X, above, INK, PAPER); });
   // Breath on your neck: whoever is close and out of the frame.
-  if (G.phase === 'room' && !busy()) for (const p of project()) if (p.d < 2.6 && p.k !== 'print' && Math.abs(p.a) > frameHalf()) { const k = (2.6 - p.d) / 1.8, side = p.a > 0 ? 1 : -1, back = Math.abs(p.a) > 2.2, X = innerWidth / 2 + side * (back ? F.w * 0.3 : F.w / 2 - small * 2.4), Y = F.y + F.h * (back ? 0.72 : 0.45); x.globalAlpha = Math.min(1, 0.85 + Math.sin(time * 9) * 0.15 * k); for (const s of [-1, 1]) { x.fillStyle = INK; x.beginPath(); x.ellipse(X + s * small * 0.75, Y, small * 0.62, small * 0.5, 0, 0, 7); x.fill(); x.fillStyle = red; x.beginPath(); x.arc(X + s * small * 0.75, Y, small * 0.24, 0, 7); x.fill(); } label(back ? 'behind you' : side > 0 ? 'right' : 'left', X, Y + small * 1.5, red); x.globalAlpha = 1; }
+  if (G.phase === 'room' && !busy()) for (const p of project()) if (p.d < 2.6 && p.k !== 'print' && Math.abs(p.a) > frameHalf()) { const k = (2.6 - p.d) / 1.8, side = p.a > 0 ? 1 : -1, back = Math.abs(p.a) > 2.2, X = innerWidth / 2 + side * (back ? F.w * 0.3 : F.w / 2 - small * 2.4), Y = F.y + F.h * (back ? 0.72 : 0.45); x.globalAlpha = Math.min(1, 0.85 + Math.sin(time * 9) * 0.15 * k); for (const s of [-1, 1]) { x.fillStyle = INK; x.beginPath(); x.ellipse(X + s * small * 0.75, Y, small * 0.62, small * 0.5, 0, 0, 7); x.fill(); x.fillStyle = red; x.beginPath(); x.arc(X + s * small * 0.75, Y, small * 0.24, 0, 7); x.fill(); } label(tr(back ? 'behind you' : side > 0 ? 'right' : 'left'), X, Y + small * 1.5, red); x.globalAlpha = 1; }
 }
 function paintPlan() {
   const c = $('plan'); if (G.phase === 'hall') { c.style.visibility = 'hidden'; return; } c.style.visibility = ''; const S = Math.round(c.clientWidth * Math.min(2, devicePixelRatio)); if (c.width !== S) c.width = c.height = S;
@@ -1563,7 +1644,7 @@ function update(dt) {
   else if (walking && (still += dt) > 0.06) { walking = false; saveGame(); const s = snap(); if (s) glide(s); }
   wait(dt, events); if (events.length) { touched(events); saveGame(); } if (G.phase === 'done') return;
   if (wasPressed('action')) takePhoto(); else if (wasPressed('print')) putPrint(); else if (wasPressed('prop1') && G.props[0]) tryProp(G.props[0]); else if (wasPressed('prop2') && G.props[1]) tryProp(G.props[1]);
-  else if (wasPressed('done')) { if (canLeave()) leaveNow(); else floatText('Not before the commission is met', 'var(--blood)'); }
+  else if (wasPressed('done')) { if (canLeave()) leaveNow(); else floatText(tr('Not before the commission is met'), 'var(--blood)'); }
 }
 // The soft snap: your feet find the spot where the two line up.
 function glide(s) { const r = G.r, fx = r.me.x, fz = r.me.z; then(0.26, () => { sound(740, 0.06, 'triangle', 1100, 0.07); tween(0.2, t => { if (G.phase !== 'room' || G.r !== r) return; const ev = []; moveTo(fx + (s.x - fx) * ease(t), fz + (s.z - fz) * ease(t), ev); me.x = r.me.x; me.z = r.me.z; touched(ev); }); }); then(0, saveGame); }
@@ -1571,7 +1652,7 @@ function footstep(moved) { stepped += moved; if (stepped > 0.62) { stepped = 0; 
 
 function draw(dt) {
   BAND.conduct();
-  const onTitle = state === 'title' || (state === 'help' && _helpFrom === 'title'), damp = THREE.MathUtils.damp; $('ui').classList.toggle('off', onTitle); $('ui').classList.toggle('inert', state !== 'playing'); if (state === 'paused') return; time += dt;
+  const onTitle = state === 'title' || (state === 'help' && _helpFrom === 'title'), damp = THREE.MathUtils.damp; $('ui').classList.toggle('off', onTitle); $('ui').classList.toggle('inert', state !== 'playing'); if (spokenTo !== INPUT.device) speak(); if (state === 'paused') return; time += dt;
   if (!dragging && !INPUT.look.y) me.pitch = damp(me.pitch, PITCH, 1.2, dt); me.pitch = THREE.MathUtils.clamp(me.pitch, -0.22, 0.2); placeEye(); if (onTitle && innerWidth > innerHeight) { camera.position.x += (G.phase === 'hall' ? 0 : -1.15) + Math.sin(time * 0.3) * 0.2; } camera.updateMatrixWorld();
   dimNow = damp(dimNow, dimTo, dimTo < dimNow ? 12 : 4, dt); flashNow = damp(flashNow, 0, 5.5, dt); if (!$('flash').style.background) $('flash').style.opacity = flashNow * 0.95;
   const d = dimNow; scene.backgroundIntensity = 0.25 + 0.75 * d; shineStock.color.setScalar(0.4 + 0.6 * d); const open = room3d?.userData.open; hemi.intensity = LIGHT.hemi * d; sun.intensity = LIGHT.sun * d * (open ? 1.5 : 1); candles.forEach((l, i) => { l.intensity = LIGHT.candle * d * (0.9 + Math.sin(time * 7 + i * 2) * 0.05 + Math.sin(time * 12.7 + i) * 0.05) * (open ? 0.5 : 1); });
@@ -1592,6 +1673,7 @@ function draw(dt) {
 }
 
 // ---- THE MUSIC
+Object.assign(WORDS.nl, { Music: 'Muziek', off: 'uit', soft: 'zacht', normal: 'gewoon', loud: 'hard', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter' });
 const BAND = (() => {
 let heard = null; const onScreen = () => G.phase === 'hall' ? 'calm' : placeOf().boss ? 'boss' : 'fight';
 // Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
@@ -1732,6 +1814,7 @@ function frame() {
 }
 
 build();
+speak();
 if (typeof resized === 'function') resized();
 reset();
 renderer.setAnimationLoop(frame);

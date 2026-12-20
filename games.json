@@ -1,4 +1,9 @@
 [
+  { "id": "every-side-of-the-family", "title": "Every Side of the Family", "line": "Five dice on a dinner table, and every relative reads them from a different chair. Pour, dear, and mind who dies." },
+  { "id": "quiet-enjoyment", "title": "Quiet Enjoyment", "line": "You let haunted houses. Arrange the ghosts so that each tenant runs the longest possible way out." },
+  { "id": "sin-eaters-round", "title": "The Sin-Eater's Round", "line": "Eat the sins of the dead off the coffin lid, then confess one to somebody who hasn't died yet." },
+  { "id": "taking-the-waters", "title": "Taking the Waters", "line": "A health spa below a cemetery. Every guest it disagrees with improves the recipe." },
+  { "id": "short-lease", "title": "Short Lease", "line": "Five graves and an entire town to put in them. Bury them three deep, and dig them up again before the rent." },
   { "id": "of-sound-mind", "title": "Of Sound Mind", "line": "Swap the family heirlooms. Anyone holding three alike dies content, and the rest tumbles down the stairs to the heirs." },
   { "id": "right-of-way", "title": "Right of Way", "line": "Any land a coffin crosses becomes a public road. Steal the squire's estate, one funeral at a time." },
   { "id": "flash-mourning", "title": "Flash Mourning", "line": "Photograph a party for the dead. Line the guests up by depth, before they reach you." },
