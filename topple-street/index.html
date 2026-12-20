@@ -18,6 +18,7 @@
   .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
   #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
   /* Everything in the round is sized in em of #ui, which follows the window. */
+  #tongue { display: inline-flex; align-items: center; gap: .4em; min-height: 46px; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 0 18px; margin: 0 auto !important; }
   #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; --panel: color-mix(in srgb, var(--background) 86%, transparent); --line: color-mix(in srgb, var(--foreground) 22%, transparent); } #ui.off { display: none; }
   .panel { position: absolute; background: var(--panel); border: .08em solid var(--line); border-radius: .7em; box-sizing: border-box; }
   #side { left: 1em; top: 1em; width: 13.5em; padding: .7em .9em; } #side .row { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; } #side .big { font-size: 1.5em; }
@@ -73,12 +74,12 @@
 <div id="ui" class="off">
   <div id="tags"></div>
   <div id="side" class="panel" data-do="bag">
-    <div class="row"><span class="dim">STREET</span><span><b class="big" id="street">1</b><span class="dim"> of 12</span></span></div>
+    <div class="row"><span class="dim" data-t>STREET</span><span><b class="big" id="street">1</b> <span class="dim" data-t>of 12</span></span></div>
     <div id="path"></div>
-    <div class="row"><span class="dim">WARNINGS</span><span id="lives"></span></div>
-    <div class="row"><span class="dim">BEST PUSH</span><b id="top">0</b></div>
-    <div class="row"><span class="dim">TOPPLED</span><b id="score">0</b></div>
-    <div class="row"><span class="dim">RECORD</span><span id="best">—</span></div>
+    <div class="row"><span class="dim" data-t>WARNINGS</span><span id="lives"></span></div>
+    <div class="row"><span class="dim" data-t>BEST PUSH</span><b id="top">0</b></div>
+    <div class="row"><span class="dim" data-t>TOPPLED</span><b id="score">0</b></div>
+    <div class="row"><span class="dim" data-t>RECORD</span><span id="best">—</span></div>
   </div>
   <div id="foe" class="panel"><h2></h2><p></p><div class="bar"><i></i><span></span></div></div>
   <div id="total"></div>
@@ -94,46 +95,126 @@
 </div>
 
 <div id="title" class="screen show"><div>
-  <h1>TOPPLE STREET</h1>
-  <p>The town is condemned, and everything in it is flat. Stand cats, doors and<br>wardrobes in a row, and knock them over into whatever walks towards you.</p>
-  <p class="for-touch">Tap a thing, tap a space on the road, then Push. Drag to look round.</p>
-  <p class="for-pad">D-pad chooses, the four buttons stand, push, wait and undo, the sticks walk.</p>
-  <p class="for-keys"><span class="key">← →</span> choose · <span class="key" data-key="Space">Space</span> stand it up · <span class="key" data-key="f">F</span> push · <span class="key" data-key="r">R</span> wait</p>
+  <h1 data-t>TOPPLE STREET</h1>
+  <p data-t>The town is condemned, and everything in it is flat. Stand cats, doors and<br>wardrobes in a row, and knock them over into whatever walks towards you.</p>
+  <p class="for-touch" data-t>Tap a thing, tap a space on the road, then Push. Drag to look round.</p>
+  <p class="for-pad" data-t>D-pad chooses, the four buttons stand, push, wait and undo, the sticks walk.</p>
+  <p class="for-keys" data-t><span class="key">← →</span> choose · <span class="key" data-key="Space">Space</span> stand it up · <span class="key" data-key="f">F</span> push · <span class="key" data-key="r">R</span> wait</p>
   <p id="begin"></p>
-  <p class="dim"><span class="key" data-key="?">?</span> for all controls</p>
+  <p class="dim" data-t><span class="key" data-key="?">?</span> for all controls</p>
+  <p id="tongue"></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
-  <h1>PAUSED</h1>
-  <p>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
-  <p class="leave">Press <span class="key" data-key="q">Q</span> to go back to all games</p>
-  <p>Music <b id="music-level">normal</b> · Press <span class="key" data-key="k">K</span> to change</p>
-  <p class="dim">Your walk is saved as you go.</p>
+  <h1 data-t>PAUSED</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level">normal</b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
+  <p class="dim" data-t>Your walk is saved as you go.</p>
 </div></div>
 
 <div id="over" class="screen"><div>
   <h1 id="over-title">GAME OVER</h1>
   <p id="over-detail"></p>
   <p id="over-best" class="key"></p>
-  <p>Press <span class="key" data-key="Space">Space</span> to play again</p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> to play again</p>
 </div></div>
 
 <div id="help" class="screen"><div>
-  <h1>CONTROLS</h1>
+  <h1 data-t>CONTROLS</h1>
   <table>
-    <tr><td class="key">← → / 1 – 9</td><td>Choose a thing / stand or take it at once</td></tr>
-    <tr><td class="key">↑ ↓</td><td>Choose the space on the road</td></tr>
-    <tr><td class="key">Space / Enter</td><td>Stand it there, carry it off (hold to hurry)</td></tr>
-    <tr><td class="key">F · R</td><td>Push the row, or wait a turn</td></tr>
-    <tr><td class="key">X · V</td><td>Undo · look in your bag</td></tr>
-    <tr><td class="key">W A S D, Z C</td><td>Walk and turn; the space you look at is marked</td></tr>
-    <tr><td class="key">Mouse, finger</td><td>Click or tap the road, drag to look round</td></tr>
-    <tr><td class="key">Controller</td><td>Sticks walk and look, d-pad chooses, A X Y B act</td></tr>
-    <tr><td class="key">Esc · M</td><td>Pause · sound on or off</td></tr>
+    <tr><td class="key">← → / 1 – 9</td><td data-t>Choose a thing / stand or take it at once</td></tr>
+    <tr><td class="key">↑ ↓</td><td data-t>Choose the space on the road</td></tr>
+    <tr><td class="key" data-t>Space / Enter</td><td data-t>Stand it there, carry it off (hold to hurry)</td></tr>
+    <tr><td class="key">F · R</td><td data-t>Push the row, or wait a turn</td></tr>
+    <tr><td class="key">X · V</td><td data-t>Undo · look in your bag</td></tr>
+    <tr><td class="key">W A S D, Z C</td><td data-t>Walk and turn; the space you look at is marked</td></tr>
+    <tr><td class="key" data-t>Mouse, finger</td><td data-t>Click or tap the road, drag to look round</td></tr>
+    <tr><td class="key" data-t>Controller</td><td data-t>Sticks walk and look, d-pad chooses, A X Y B act</td></tr>
+    <tr><td class="key">Esc · M · L</td><td data-t>Pause · sound on or off · language on the title page</td></tr>
   </table>
-  <p class="dim">Press any key to close</p>
+  <p class="dim" data-t>Press any key to close</p>
 </div></div>
+<script>for (const el of document.querySelectorAll('[data-t]')) el.source = el.innerHTML.trim();   /* the English, before anything rewrites it */</script>
 
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
 <!-- CONTROLS START -->
 <script>
 // CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
@@ -176,7 +257,8 @@
     if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? 'Tap' : keys);
     return LABELS[INPUT.device][button] ?? keys;
   }
-  function relabel() { for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
 
   // Gamepad.
   let pad = null, stepAt = 0, stepWay = '';
@@ -258,84 +340,6 @@
 })();
 </script>
 <!-- CONTROLS END -->
-<!-- MUSIC START -->
-<script>
-// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
-// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
-(() => {
-  const hz = m => 440 * 2 ** ((m - 69) / 12);
-  function band(ctx, out, lite) {
-    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
-    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
-    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
-    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
-    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
-    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
-      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
-      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
-      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
-      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
-    }
-    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
-    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
-    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
-    const I = {
-      // a squeezebox: two reeds a little apart, and some breath
-      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
-      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
-      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
-      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
-      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
-      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
-      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
-      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
-      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
-      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
-      // a harpsichord: thin, quick, no body
-      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
-      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
-      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
-      // a pipe organ, or with short notes a fairground one
-      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
-      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
-    };
-    return { I, bus, mix: v => { mix = v; } };
-  }
-
-  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
-  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
-  function tick() {
-    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
-    const now = ctx.currentTime; if (next < now) next = now + 0.06;
-    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
-  }
-  window.MUSIC = {
-    // Call after the first key or tap. Safe to call often.
-    start(context, piece) {
-      if (ctx || !context) return; ctx = context; score = piece;
-      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
-      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
-      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
-    },
-    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
-    set level(v) { level = v; apply(); }, get level() { return level; },
-    set on(v) { if (v !== on) { on = v; apply(); } },
-    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
-    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
-    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
-    async render(piece, plan) {
-      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
-      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
-      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
-      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
-      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
-      return off.startRendering();
-    },
-  };
-})();
-</script>
-<!-- MUSIC END -->
 <script type="module">
 
 // =============================================================================
@@ -351,7 +355,7 @@ const PALETTE = themed({
   red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
 });
 const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
-const formatScore = value => Math.floor(value).toLocaleString();
+const formatScore = value => Math.floor(value).toLocaleString(lang);
 const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
 
 // =============================================================================
@@ -962,6 +966,86 @@ function leaveStreet() {
 function takeRoad(i) { const r = G.roads[i]; if (!r) return false; G.run.met.push(r.kind); startFight(r.kind, r.spots); return true; }
 // ---- END OF RULES
 
+const GAME_TITLE = 'Topple Street';
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment, and again when another device is taken in hand.
+let spokenTo = '';
+function speak() {
+  spokenTo = INPUT.device; document.documentElement.lang = lang; document.title = tr(GAME_TITLE);
+  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = forFinger(tr(el.source));
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+// English is put right for a finger by the controls ("Press Esc" becomes "Tap here"); any other language here.
+function forFinger(html) {
+  if (INPUT.device !== 'touch' || lang === 'en') return html; const press = tr('Press'), tap = tr('Tap');
+  return html.replace(new RegExp(`(${press} )?<span class="key" data-key="(Space|Escape|q|k)">[^<]*</span>`, 'gi'), (_, p, k) => { const t = p && p[0] !== press[0] ? tap.toLowerCase() : tap; return k === 'Space' ? `<span class="key">${t}</span>` : `${t} <span class="key" data-key="${k}">${tr('here')}</span>`; });
+}
+WORDS.nl = {
+  'Topple Street': 'Kukelstraat', 'TOPPLE STREET': 'KUKELSTRAAT', 'Press': 'Druk op', 'Tap': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag',
+  // The fixed pages
+  'The town is condemned, and everything in it is flat. Stand cats, doors and<br>wardrobes in a row, and knock them over into whatever walks towards you.': 'De stad is afgekeurd, en alles erin is plat. Zet katten, deuren en kleerkasten<br>op een rij en duw ze omver, tegen alles wat er op je af komt.',
+  'Tap a thing, tap a space on the road, then Push. Drag to look round.': 'Tik een ding aan, dan een plek op de weg, dan Duw. Sleep om rond te kijken.',
+  'D-pad chooses, the four buttons stand, push, wait and undo, the sticks walk.': 'De d-pad kiest, de vier knoppen zetten neer, duwen, wachten en nemen terug, met de sticks loop je.',
+  '<span class="key">← →</span> choose · <span class="key" data-key="Space">Space</span> stand it up · <span class="key" data-key="f">F</span> push · <span class="key" data-key="r">R</span> wait': '<span class="key">← →</span> kies · <span class="key" data-key="Space">Spatie</span> zet neer · <span class="key" data-key="f">F</span> duw · <span class="key" data-key="r">R</span> wacht',
+  '<span class="key" data-key="?">?</span> for all controls': '<span class="key" data-key="?">?</span> voor alle knoppen',
+  'PAUSED': 'PAUZE', 'Press <span class="key" data-key="Escape">Esc</span> to resume': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan', 'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen',
+  'Your walk is saved as you go.': 'Je wandeling wordt onderweg bewaard.', 'Press <span class="key" data-key="Space">Space</span> to play again': 'Druk op <span class="key" data-key="Space">Spatie</span> om nog eens te spelen',
+  'CONTROLS': 'KNOPPEN', 'Choose a thing / stand or take it at once': 'Kies een ding / zet of pak het meteen', 'Choose the space on the road': 'Kies de plek op de weg', 'Space / Enter': 'Spatie / Enter', 'Stand it there, carry it off (hold to hurry)': 'Zet het daar neer, neem het mee (vasthouden: vlugger)',
+  'Push the row, or wait a turn': 'Duw de rij om, of wacht een beurt', 'Undo · look in your bag': 'Neem terug · kijk in je tas', 'Walk and turn; the space you look at is marked': 'Loop en draai; de plek waar je naar kijkt is gemarkeerd', 'Mouse, finger': 'Muis, vinger', 'Click or tap the road, drag to look round': 'Klik of tik op de weg, sleep om rond te kijken', 'Controller': 'Controller', 'Sticks walk and look, d-pad chooses, A X Y B act': 'Sticks: lopen en kijken, d-pad: kiezen, A X Y B: doen', 'Pause · sound on or off · language on the title page': 'Pauze · geluid aan of uit · taal op het titelscherm', 'Press any key to close': 'Druk op een toets om te sluiten',
+  '{0} to go on from street {1}': '{0} om verder te gaan in straat {1}', '{0} to start afresh': '{0} om opnieuw te beginnen', '{0} to begin': '{0} om te beginnen', 'Space': 'Spatie',
+  // The corner of the screen
+  'STREET': 'STRAAT', 'of 12': 'van 12', 'WARNINGS': 'KANSEN', 'BEST PUSH': 'BESTE DUW', 'TOPPLED': 'OMGEDUWD', 'RECORD': 'RECORD',
+  // Things
+  'Chair': 'Stoel', 'Cat': 'Kat', 'Postbox': 'Brievenbus', 'Dustbin': 'Vuilnisbak', 'Door': 'Deur', 'Wardrobe': 'Kleerkast', 'Safe': 'Brandkast', 'Piano': 'Piano', 'Pigeon coop': 'Duiventil', 'Crate of gin': 'Krat jenever', 'See-saw': 'Wip', 'Potted palm': 'Kamerpalm', 'Goose': 'Gans', 'Ladder': 'Ladder', 'Skittle': 'Kegel', 'Gramophone': 'Grammofoon', 'Pram': 'Kinderwagen', 'Bollard': 'Paaltje', 'Boiler': 'Geiser', 'Lamp post': 'Lantaarn', 'Mattress': 'Matras', 'Long clock': 'Staande klok', 'Church organ': 'Kerkorgel', 'Filing cabinet': 'Archiefkast',
+  'Just falls over.': 'Valt gewoon om.', 'Gets back on its feet: stays standing after a push.': 'Komt op zijn pootjes terecht: blijft na een duw gewoon staan.', 'Just falls over. Loudly.': 'Valt gewoon om. Hoorbaar.', 'Just falls over, given a very good reason.': 'Valt gewoon om, mits daar een zeer goede reden voor is.', 'Just falls over. Ends in C.': 'Valt gewoon om. Eindigt in C groot.',
+  'Free to plant.': 'Neerzetten is gratis.', 'The piece after it adds double.': 'Het ding erna telt dubbel.', 'Also adds the weight of whatever knocked it.': 'Telt ook het gewicht mee van wat ertegenaan viel.', 'Grows 3 for good every turn it is left standing.': 'Wordt voorgoed 3 zwaarder, elke beurt dat hij blijft staan.', 'Knocked by something lighter, it grows 3 for good.': 'Omgeduwd door iets lichters wordt de gans voorgoed 3 zwaarder. Van woede.',
+  'Reaches across two empty spaces, and adds 6 for each.': 'Reikt over twee lege plekken heen en telt voor elke plek 6 extra.', 'Wobbles: falls twice over.': 'Wiebelt: valt twee keer om.', 'Encore: the piece before it stands up and falls again.': 'Bis! Het ding ervoor komt overeind en valt nog eens om.', 'Puts a copy of whatever knocked it in your hand, for this fight.': 'Baart een kopie van wat ertegenaan viel: in je hand, voor dit gevecht.', 'Walking into it costs a creature its step.': 'Een figuur die ertegenaan loopt, verliest die stap.',
+  'Trodden on, it bursts: the creature loses six times its weight.': 'Vertrapt ontploft hij: de figuur verliest zes keer het gewicht van de geiser.', 'Adds triple if it is the one that hits the creature.': 'Telt driedubbel als juist de lantaarn de figuur raakt.', 'Springs back: the three pieces before it stand up and fall again.': 'Veert terug: de drie dingen ervoor komen overeind en vallen nog eens om.', 'Adds 2 more for every fall so far in this push.': 'Telt 2 extra voor elke keer dat er in deze duw al iets omviel.', 'Everything that fell before it grows 2 for good.': 'Alles wat ervoor is omgevallen, wordt voorgoed 2 zwaarder.', 'Left by the postman. Just falls over.': 'Bezorgd door de postbode. Valt gewoon om.',
+  // Creatures, in your bag and in your way
+  'The Bailiff': 'De deurwaarder', 'The Gull': 'De meeuw', 'The Dog': 'De hond', 'The Movers': 'De verhuizers', 'The Postman': 'De postbode', 'The Donkey': 'De ezel', 'The Attendant': 'De stoelenman', 'The Landlady': 'De hospita', 'The Crab': 'De krab', 'The Carousel': 'De draaimolen', 'The Mayor': 'De burgemeester', 'The Grand Hotel': 'Het Grand Hotel',
+  'Repossesses: the last thing crushed comes back to your hand.': 'Legt beslag: het laatst vertrapte ding komt terug in je hand.', 'Comes back: straight to your hand after a push.': 'Komt altijd terug: na een duw meteen weer in je hand.', 'Fetches: the piece that knocked it returns to your hand.': 'Apporteert: het ding dat ertegenaan viel, komt terug in je hand.', 'Extra hands: plant two more next turn.': 'Extra handjes: volgende beurt mag je twee dingen meer neerzetten.', 'Delivers: draw two more next turn.': 'Bezorgt: volgende beurt krijg je twee dingen meer in je hand.',
+  'Kicks back: the two pieces before it fall again.': 'Trapt na: de twee dingen ervoor vallen nog eens om.', 'Holds the door: the piece after it needs no push at all.': 'Houdt de deur open: het ding erna heeft helemaal geen duw nodig.', 'Raises the rent: grows 4 for good every time she falls.': 'Verhoogt de huur: wordt voorgoed 4 zwaarder, elke keer dat ze omvalt.', 'Sidles: needs only half its weight to fall.': 'Schuifelt zijwaarts: valt al om bij de helft van zijn gewicht.', 'Round again: everything before it stands up and falls again.': 'Nog een rondje: alles ervoor komt overeind en valt nog eens om.', 'Adds his weight again for every other creature in the row.': 'Telt zijn gewicht nog eens voor elke andere figuur in de rij.',
+  'Walks one space a turn and treads on what is in the way.': 'Loopt elke beurt één plek verder en vertrapt wat er in de weg staat.', 'Every turn it flies off with the lightest thing standing.': 'Vliegt elke beurt weg met het lichtste ding dat er staat.', 'Runs: two spaces on every second turn.': 'Rent: elke tweede beurt twee plekken.', 'Every turn they swap the first and last things standing.': 'Verwisselen elke beurt het eerste en het laatste ding dat er staat.', 'Every turn he leaves a filing cabinet in the space nearest you.': 'Laat elke beurt een archiefkast achter op de vrije plek die het dichtst bij jou is.', 'Every turn it kicks away the thing standing nearest to it.': 'Trapt elke beurt het ding weg dat er het dichtst bij staat.',
+  'Every turn he folds the heaviest thing standing down to weight 1.': 'Vouwt elke beurt het zwaarste ding dat er staat op tot gewicht 1.', 'Every turn she puts her weight up by a tenth.': 'Verhoogt elke beurt haar gewicht met een tiende.', 'Hard shell: ignores any push under a third of its weight.': 'Hard pantser: merkt niets van een duw onder een derde van zijn gewicht.', 'Every turn it spins the whole row end for end.': 'Draait elke beurt de hele rij achterstevoren.', 'Only listens to a push bigger than the last one that hit him.': 'Luistert alleen naar een duw die groter is dan de vorige die hem raakte.', 'Every turn it takes in your heaviest standing piece and puts on its weight.': 'Neemt elke beurt het zwaarste ding dat er staat op als gast, en komt dat gewicht aan.',
+  // Spaces
+  'Puddle': 'Plas', 'Kerb': 'Stoeprand', 'Wet tar': 'Natte teer', 'Loose cover': 'Losse putdeksel', 'Drain': 'Rooster',
+  'What stands here slips: it needs no push.': 'Wat hier staat, glijdt uit: het heeft geen duw nodig.', 'What stands here weighs double, to fall and to add.': 'Wat hier staat, weegt dubbel: bij het omvallen én bij het tellen.', 'What stands here adds only half.': 'Wat hier staat, telt maar half.', 'What stands here falls twice.': 'Wat hier staat, valt twee keer om.', 'Nothing stands here. The fall carries over it.': 'Hier kan niets staan. Het omvallen gaat er gewoon overheen.',
+  // Tools
+  'Bricks': 'Bakstenen', 'Carbon paper': 'Carbonpapier', 'Boxing glove': 'Bokshandschoen', 'Big coat': 'Ruime jas', 'Skip': 'Afvalcontainer',
+  'Put them in one piece: it grows 5 for good.': 'Stop ze in één ding: dat wordt voorgoed 5 zwaarder.', 'Copy one piece. Not a creature.': 'Kopieer één ding. Geen figuur.', 'Your finger pushes 1 harder for good.': 'Je vinger duwt voorgoed 1 harder.', 'Hold one more piece in your hand for good.': 'Houd voorgoed één ding meer in je hand.', 'Throw one piece out of your bag. Free.': 'Gooi één ding uit je tas. Gratis.',
+  // What a push would do
+  'Push now: {0}': 'Nu duwen: {0}', 'With {0}: {1}': 'Met {0}: {1}', '{0} left to plant': 'nog {0} neer te zetten', 'Nothing to push yet': 'nog niets om te duwen', '{0} flattens it': '{0}, en het ligt plat', '{0} of {1}': '{0} van {1}', '{0} bounces off the shell': '{0} ketst af op het pantser', '{0} is not bigger than the last': '{0} is niet groter dan de vorige', '{0} stops short of it': '{0} haalt het niet', 'stops short of it': 'haalt het niet', '{0} at {1}, needs {2}': '{0} op {1}, nodig is {2}', 'Stuck': 'Blijft steken',
+  'weighs {0}': 'weegt {0}', '{0} in bag, {1} used, {2} crushed': '{0} in tas, {1} gebruikt, {2} vertrapt', 'Nothing in hand.': 'Niets in je hand.',
+  'Push': 'Duw', 'Wait': 'Wacht', 'Undo': 'Terug', 'Bag': 'Tas', 'Walk on': 'Loop door', 'Take this road': 'Neem deze weg', 'Hurry': 'Vlugger', 'Choose': 'Kies', 'Never mind': 'Laat maar', 'Close': 'Sluit', 'Stand': 'Zet neer', 'Take': 'Pak', 'Go': 'Ga',
+  // Between fights
+  '<b>{0}, weight {1}, folds up nicely and joins your bag.</b>': '<b>{0}, gewicht {1}: netjes opgevouwen, en mee in je tas.</b>', '{0} carries a thing off. Your arms hold <b>{1}</b> more.': 'Met {0} neem je iets mee. Je armen kunnen nog <b>{1}</b> dragen.', 'Uses {0} of the {1} you can carry.': 'Kost {0} van de {1} die je nog kunt dragen.', 'Costs nothing.': 'Kost niets.', 'Too heavy to carry now.': 'Nu te zwaar om mee te nemen.', 'Gone. The gulls saw nothing.': 'Weg. De meeuwen hebben niets gezien.', 'free': 'gratis',
+  'Two ways on. Whatever you flatten, you keep.': 'Je kunt twee kanten op. Wat je plat krijgt, mag je houden.', 'Only one way on, and it is occupied.': 'Je kunt maar één kant op, en die is bezet.', '<b>In your bag:</b> {0}': '<b>In je tas:</b> {0}', 'Not portable.': 'Past niet in een tas.', 'On that road: {0}': 'Op die weg: {0}', 'A clear road': 'Een vrije weg',
+  'Your bag': 'Je tas', '{0} things. Your finger pushes {1}.': '{0} dingen. Je vinger duwt {1}.', '{0} choose · {1} never mind': '{0}: dit ding · {1}: geen van alle', 'A thing falls if the push is at least its weight, then adds its weight. Falling again in the same push counts double, then triple.': 'Een ding valt om als de duw minstens zijn gewicht is, en telt dat gewicht er dan bij op. Nog eens omvallen in dezelfde duw telt dubbel, daarna driedubbel.', '{0} to close': '{0} om te sluiten',
+  // The first lesson
+  'Every creature has its own bad habit. It is written under its name.': 'Elke figuur heeft een eigen slechte gewoonte. Die staat onder de naam.',
+  'A push topples anything that weighs no more than it does. Your finger is worth 1, so start with the <b>Cat</b>: {0} stands it on the marked space.': 'Een duw krijgt alles om wat niet zwaarder is dan de duw zelf. Je vinger is 1 waard, dus begin met de <b>kat</b>: zet die met {0} op de gemarkeerde plek.',
+  'What falls adds its weight to the push: 1 and a Cat make 2. So a <b>Postbox</b> of 2 will go over next.': 'Wat omvalt, telt zijn gewicht bij de duw op: 1 plus een kat is 2. Een <b>brievenbus</b> van 2 gaat dus als volgende om.', 'That makes 4, just enough for a <b>Door</b>. The last thing must stand right in front of the creature.': 'Dat maakt 4, net genoeg voor een <b>deur</b>. Het laatste ding moet vlak voor de figuur staan.',
+  'Now {0} pushes the row over.': 'Duw de rij nu om met {0}.', 'The push stops on the way. {0} takes a thing back.': 'De duw strandt onderweg. Met {0} neem je een ding terug.', 'It comes a space closer every turn and treads on what is nearest. Push every turn, or wait with {0} and build something longer.': 'Elke beurt komt hij een plek dichterbij en vertrapt hij wat daar staat. Duw elke beurt, of wacht met {0} en bouw iets langers.', 'Falling twice in one push counts double. Some things see to that.': 'Twee keer omvallen in één duw telt dubbel. Sommige dingen regelen dat voor je.',
+  // Said over the road
+  'folded': 'opgevouwen', 'for you': 'voor u', 'held up': 'opgehouden', 'crushed': 'vertrapt', '{0} walks right over you': '{0}: zo over je heen', 'again!': 'nog eens!', 'grows {0}': '{0} zwaarder', 'shrugs it off': 'geeft geen krimp', 'needs {0}': 'nodig: {0}', 'falls short': 'haalt het niet',
+  'Nothing stands on a drain': 'Op een rooster blijft niets staan', 'Taken': 'Bezet', 'No more this turn': 'Deze beurt niet meer', 'Nothing in hand': 'Niets in je hand', 'Nothing to take back': 'Niets om terug te nemen', 'Nothing to push over': 'Er staat niets om te duwen', 'Too heavy for a finger worth {0}': 'Te zwaar voor een vinger van {0}', 'Not that one': 'Die niet', 'Already gone': 'Al weg', 'Your arms are full': 'Je armen zijn vol', 'All planted: F pushes, R waits': 'Alles staat: F duwt, R wacht', 'All planted: push or wait': 'Alles staat: duw of wacht',
+  // The end
+  'ALL FLAT': 'ALLES PLAT', 'Nothing is left standing in Topple Street, so nothing is left to inspect. Your best push was {0}.': 'In de Kukelstraat staat niets meer overeind, dus valt er ook niets meer te keuren. Je beste duw was {0}.', 'FLATTENED': 'GEPLET', '{0} got past you on street {1} of {2}. Your best push was {3}.': 'In straat {1} van {2} liet je {0} door. Je beste duw was {3}.', 'New best!': 'Nieuw record!',
+};
+// A name in the middle of a sentence, and a name without its article.
+// English keeps its capital; Dutch writes a thing in small letters inside a sentence.
+const inName = name => lang === 'nl' ? within(name).toLowerCase() : tr(name);
+const within = name => tr(name).replace(/^(De|Het) /, a => a.toLowerCase()), bare = name => tr(name).replace(/^(The|De|Het) (.)/, (_, a, c) => c.toUpperCase()).replace(/(?<=[a-z])(?=(meester|waarder|huizers|molen|bus|bak|kast|palm|wagen|foon)$)/, '\u00ad');   // a long Dutch word may break where its parts meet
+function relabel() { titleLine(); BAND.relabel(); $('best').textContent = best === null ? '—' : formatScore(best); if (demo === null && G) paint(); }
+
 // ---- DRAWINGS. Everything is a flat: drawn on the front, a wooden prop behind.
 const WOOD = shade(PALETTE.orange, 0.38), WOOD2 = shade(PALETTE.orange, 0.55), GREEN = mix('green', '#000000', 0.2), IRON = mix('muted', DARK ? '#ffffff' : '#000000', 0.22), BRASS = mix('yellow', 'orange', 0.35), COAL = mix('muted', '#000000', DARK ? 0.45 : 0.6), SKIN = mix(mix('orange', BONE, 0.62), 'red', 0.08);
 const box = (x0, y0, x1, y1) => poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
@@ -1128,13 +1212,15 @@ function build() {
   renderer.domElement.addEventListener('pointerdown', e => { aimAt(e); press = state === 'playing' ? [e.clientX, e.clientY, e.pointerId] : null; });
   addEventListener('pointerup', e => { if (press && press[2] === e.pointerId && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10 && state === 'playing') { aimAt(e); taps.push({ do: 'world' }); } press = null; });
   renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && state === 'playing' && !e.buttons) hover = true; });
-  titleLine();
+  $('tongue').addEventListener('pointerdown', e => { if (e.target.closest('[data-key]')) return; _unlockSound(); screenInput('l'); });
+  speak();
 }
 function titleLine() {
   const s = FIXED_SEED ? null : saved.get('state', null), key = (k, t) => `<span class="key" data-key="${k}">${t}</span>`;
-  $('begin').innerHTML = s?.v === 1 ? `${key('Space', 'Space')} to go on from street ${s.run.street} · ${key('n', 'N')} to start afresh` : `${key('Space', 'Space')} to begin`;
+  $('begin').innerHTML = forFinger(s?.v === 1 ? `${tr('{0} to go on from street {1}', key('Space', tr('Space')), s.run.street)} · ${tr('{0} to start afresh', key('n', 'N'))}` : tr('{0} to begin', key('Space', tr('Space'))));
+  $('tongue').innerHTML = `${INPUT.device === 'touch' ? '' : key('l', 'L')} <span>${Object.entries(LANGUAGES).map(([l, name]) => l === lang ? `<b>${name}</b>` : name).join(' · ')}</span>`;
 }
-function screenInput(key) { if (key === 'n' && state === 'title') { if (!FIXED_SEED) saved.remove('state'); startRound(); return true; } return false; }
+function screenInput(key) { if (key === 'l' && state === 'title') { setLang(nextLang()); sound(392, 0.1, 'triangle', 523, 0.08); return true; } if (key === 'n' && state === 'title') { if (!FIXED_SEED) saved.remove('state'); startRound(); return true; } return false; }
 
 // ---- THE TABLE. What you see follows the rules step by step, through the queue.
 let actors, views = new Map(), foe = null, ghost = null, taps = [], hover = false, sel = null, mark = 0, cursor = 0, bagOpen = false, booted = false, demo = null, seen = {}, stall = [], signs = [], glide = null, joined = null, castNow = null, castWith = null;
@@ -1192,8 +1278,7 @@ function nextMark(from) { for (let i = from + 1; i < G.fight.at; i++) if (open(i
 function putView(id, slot, fresh = false) { const p = pieceOf(id), g = model(p.k); g.rotation.order = 'YXZ'; g.rotation.y = LEAN; g.position.set(ROWX, 0, slotZ(slot)); actors.add(g); const v = { id, g, k: p.k, slot, tip: 0, up: fresh ? 0 : 1, tall: g.userData.tall, w: p.fold ? 1 : p.w, fold: !!p.fold }; views.set(id, v); if (fresh) tween(0.28, t => { v.up = t; }); return v; }
 function dropView(id) { const v = views.get(id); if (v) { actors.remove(v.g); views.delete(id); } }
 function syncRow() { const f = G.fight; for (const id of [...views.keys()]) if (!f.row.includes(id)) dropView(id); f.row.forEach((id, i) => { if (id === null) return; const v = views.get(id) ?? putView(id, i), p = pieceOf(id); v.slot = i; v.tip = 0; v.up = 1; v.w = p.fold ? 1 : p.w; v.fold = !!p.fold; v.g.position.z = slotZ(i); }); }
-const num = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : Math.round(n).toLocaleString();
-const the = k => FOES[k].name.replace('The', 'the');
+const num = n => n >= 1e6 ? `${(n / 1e6).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })}M` : Math.round(n).toLocaleString(lang);
 function refresh() {
   const f = G.fight, run = G.run; if (!f) return;
   seen = { lives: run.lives, top: run.top, hp: f.hp, max: f.max, at: f.at, total: null };
@@ -1207,11 +1292,11 @@ function foresee() {
   if (ghost && ghost.k !== k) { actors.remove(ghost.g); ghost = null; } if (k && !ghost) { ghost = { k, g: ghostOf(k) }; ghost.g.rotation.y = LEAN; actors.add(ghost.g); } if (ghost) ghost.g.position.set(ROWX, 0, slotZ(mark));
 }
 function verdict(t) {
-  if (!t) return 'Nothing to push yet'; const f = G.fight;
-  if (t.dmg) return `<b class="good">${num(t.dmg)}</b>${t.dmg >= f.hp ? ' flattens it' : ` of ${num(f.hp)}`}`;
-  if (t.hit) return `<b class="bad">${num(t.push)}</b> ${f.kind === 'crab' ? 'bounces off the shell' : 'is not bigger than the last'}`;
-  if (t.stop?.gap) return t.steps.length ? `<b class="bad">${num(t.push)}</b> stops short of it` : 'stops short of it';
-  return `<b class="bad">Stuck</b> at ${num(t.stop.push)}, needs ${num(t.stop.need)}`;
+  if (!t) return tr('Nothing to push yet'); const f = G.fight;
+  if (t.dmg) { const n = `<b class="good">${num(t.dmg)}</b>`; return t.dmg >= f.hp ? tr('{0} flattens it', n) : tr('{0} of {1}', n, num(f.hp)); } const short = `<b class="bad">${num(t.push)}</b>`;
+  if (t.hit) return tr(f.kind === 'crab' ? '{0} bounces off the shell' : '{0} is not bigger than the last', short);
+  if (t.stop?.gap) return t.steps.length ? tr('{0} stops short of it', short) : tr('stops short of it');
+  return tr('{0} at {1}, needs {2}', `<b class="bad">${tr('Stuck')}</b>`, num(t.stop.push), num(t.stop.need));
 }
 const keyTag = (k, t) => `<span class="key" data-key="${k}">${t}</span>`;
 const picked = () => G.phase === 'street' && G.stall.pick !== null;
@@ -1222,44 +1307,44 @@ function paint() {
   $('street').textContent = run.street; [...$('path').children].forEach((el, i) => { el.classList.toggle('done', i + 1 < run.street); el.classList.toggle('now', i + 1 === run.street); });
   html('lives', Array.from({ length: LIVES }, (_, i) => `<i class="${i < (seen.lives ?? run.lives) ? '' : 'gone'}"></i>`).join('')); $('top').textContent = num(seen.top ?? run.top);
   const kind = foe?.kind ?? f?.kind;
-  if (kind && seen.max) { $('foe').querySelector('h2').textContent = FOES[kind].name; $('foe').querySelector('p').textContent = FOES[kind].text; $('foe').querySelector('.bar i').style.transform = `scaleX(${Math.max(0, Math.min(1, seen.hp / seen.max))})`; $('foe').querySelector('.bar span').textContent = `weighs ${num(seen.hp)}`; }
+  if (kind && seen.max) { $('foe').querySelector('h2').textContent = tr(FOES[kind].name); $('foe').querySelector('p').textContent = tr(FOES[kind].text); $('foe').querySelector('.bar i').style.transform = `scaleX(${Math.max(0, Math.min(1, seen.hp / seen.max))})`; $('foe').querySelector('.bar span').textContent = tr('weighs {0}', num(seen.hp)); }
   html('total', seen.total === null || seen.total === undefined ? '' : `<b style="font-size:${Math.min(5.5, 2.2 + Math.log10(Math.max(1, seen.total)) * 1.1)}em">${num(seen.total)}</b>`);
   if (f) {
     const left = Math.max(0, f.plant - planted(f));
-    html('hand', [...f.hand].sort(byWeight).map((id, i) => { const p = pieceOf(id); return `<div class="card ${id === sel ? 'on' : ''} ${left || p.k === 'coop' ? '' : 'spent'} ${PIECES[p.k].foe ? 'beast' : ''}" data-do="card" data-id="${id}"><u>${i + 1}</u><strong>${num(p.w)}</strong>${picture(p.k)}<span>${PIECES[p.k].name.replace('The ', '')}</span></div>`; }).join(''));
+    html('hand', [...f.hand].sort(byWeight).map((id, i) => { const p = pieceOf(id); return `<div class="card ${id === sel ? 'on' : ''} ${left || p.k === 'coop' ? '' : 'spent'} ${PIECES[p.k].foe ? 'beast' : ''}" data-do="card" data-id="${id}"><u>${i + 1}</u><strong>${num(p.w)}</strong>${picture(p.k)}<span>${bare(PIECES[p.k].name)}</span></div>`; }).join(''));
     const p = sel !== null ? pieceOf(sel) : null, spot = SPOTS[f.spots[mark]];
-    html('info', p ? `<b>${PIECES[p.k].name} ${num(p.w)}</b> ${PIECES[p.k].text}${spot && open(mark) ? ` <em>${spot.name}: ${spot.text}</em>` : ''}` : '<span class="dim">Nothing in hand.</span>');
-    html('cast', `<div>Push now: ${verdict(castNow)}</div>${castWith && left ? `<div class="with">With ${PIECES[p.k].name}: ${verdict(castWith)}</div>` : `<div class="with dim">${left} left to plant</div>`}${f.fresh.length && left ? `<div class="for-touch undo">${keyTag('x', 'Undo')}</div>` : ''}`);
-    html('legend', f.spots.map((s, i) => s && i < f.at ? `<div><b>${SPOTS[s].name}</b> ${SPOTS[s].text}</div>` : '').join('') + `<div class="dim">${f.pile.length} in bag, ${f.used.length} used, ${f.lost.length} crushed</div>`);
-    html('buttons', `<div class="btn go" data-do="push">${keyTag('f', 'F')} Push</div><div class="btn" data-do="wait">${keyTag('r', 'R')} Wait</div><div class="btn ${f.fresh.length ? '' : 'off'}" data-do="undo">${keyTag('x', 'X')} Undo</div><div class="btn" data-do="bag">${keyTag('v', 'V')} Bag</div>`);
+    html('info', p ? `<b>${tr(PIECES[p.k].name)} ${num(p.w)}</b> ${tr(PIECES[p.k].text)}${spot && open(mark) ? ` <em>${tr(spot.name)}: ${tr(spot.text)}</em>` : ''}` : `<span class="dim">${tr('Nothing in hand.')}</span>`);
+    html('cast', `<div>${tr('Push now: {0}', verdict(castNow))}</div>${castWith && left ? `<div class="with">${tr('With {0}: {1}', inName(PIECES[p.k].name), verdict(castWith))}</div>` : `<div class="with dim">${tr('{0} left to plant', left)}</div>`}${f.fresh.length && left ? `<div class="for-touch undo">${keyTag('x', tr('Undo'))}</div>` : ''}`);
+    html('legend', f.spots.map((s, i) => s && i < f.at ? `<div><b>${tr(SPOTS[s].name)}</b> ${tr(SPOTS[s].text)}</div>` : '').join('') + `<div class="dim">${tr('{0} in bag, {1} used, {2} crushed', f.pile.length, f.used.length, f.lost.length)}</div>`);
+    html('buttons', `<div class="btn go" data-do="push">${keyTag('f', 'F')} ${tr('Push')}</div><div class="btn" data-do="wait">${keyTag('r', 'R')} ${tr('Wait')}</div><div class="btn ${f.fresh.length ? '' : 'off'}" data-do="undo">${keyTag('x', 'X')} ${tr('Undo')}</div><div class="btn" data-do="bag">${keyTag('v', 'V')} ${tr('Bag')}</div>`);
     html('hint', hint());
   } else if (G.phase === 'street') {
     const it = G.stall.items[cursor];
-    html('hint', `${joined ? `<b>${PIECES[joined.k].name}, weight ${num(joined.w)}, folds up nicely and joins your bag.</b><br>` : ''}${keyTag('Space', 'Space')} carries a thing off. Your arms hold <b>${G.stall.room}</b> more.`);
+    html('hint', `${joined ? `${tr('<b>{0}, weight {1}, folds up nicely and joins your bag.</b>', tr(PIECES[joined.k].name), num(joined.w))}<br>` : ''}${tr('{0} carries a thing off. Your arms hold <b>{1}</b> more.', lang !== 'en' && INPUT.device === 'touch' ? `<span class="key">${tr('Take')}</span>` : keyTag('Space', tr('Space')), G.stall.room)}`);
     const D = it && (it.what === 'tool' ? TOOLS[it.k] : PIECES[it.k]);
-    html('info', it && !it.gone ? `<b>${D.name}${it.what === 'piece' ? ` ${num(it.w)}` : ''}</b> ${D.text} ${canTake(cursor) ? `<em>${it.c ? `Uses ${it.c} of the ${G.stall.room} you can carry.` : 'Costs nothing.'}</em>` : '<em>Too heavy to carry now.</em>'}` : '<span class="dim">Gone. The gulls saw nothing.</span>');
-    html('buttons', `<div class="btn go" data-do="walk">${keyTag('f', 'F')} Walk on</div><div class="btn" data-do="bag">${keyTag('v', 'V')} Bag</div>`);
+    html('info', it && !it.gone ? `<b>${tr(D.name)}${it.what === 'piece' ? ` ${num(it.w)}` : ''}</b> ${tr(D.text)} ${canTake(cursor) ? `<em>${it.c ? tr('Uses {0} of the {1} you can carry.', it.c, G.stall.room) : tr('Costs nothing.')}</em>` : `<em>${tr('Too heavy to carry now.')}</em>`}` : `<span class="dim">${tr('Gone. The gulls saw nothing.')}</span>`);
+    html('buttons', `<div class="btn go" data-do="walk">${keyTag('f', 'F')} ${tr('Walk on')}</div><div class="btn" data-do="bag">${keyTag('v', 'V')} ${tr('Bag')}</div>`);
   } else if (G.phase === 'roads') {
-    html('hint', G.roads.length > 1 ? 'Two ways on. Whatever you flatten, you keep.' : 'Only one way on, and it is occupied.');
-    html('roads', G.roads.map((r, i) => `<div class="panel road ${i === cursor ? 'on' : ''}" data-do="road" data-i="${i}"><h3>${FOES[r.kind].name} <small>weighs ${num(foeWeight(r.kind))}</small></h3><p>${FOES[r.kind].text}</p>${PIECES[r.kind] ? `<p class="keep"><b>In your bag:</b> ${PIECES[r.kind].text}</p>` : '<p class="keep"><b>Not portable.</b></p>'}<p class="dim">${r.spots.some(Boolean) ? `On that road: ${r.spots.filter(Boolean).map(s => SPOTS[s].name.toLowerCase()).join(', ')}` : 'A clear road'}</p></div>`).join(''));
-    html('buttons', `<div class="btn go" data-do="go">${keyTag('Space', 'Space')} Take this road</div><div class="btn" data-do="bag">${keyTag('v', 'V')} Bag</div>`);
+    html('hint', tr(G.roads.length > 1 ? 'Two ways on. Whatever you flatten, you keep.' : 'Only one way on, and it is occupied.'));
+    html('roads', G.roads.map((r, i) => `<div class="panel road ${i === cursor ? 'on' : ''}" data-do="road" data-i="${i}"><h3>${tr(FOES[r.kind].name)} <small>${tr('weighs {0}', num(foeWeight(r.kind)))}</small></h3><p>${tr(FOES[r.kind].text)}</p>${PIECES[r.kind] ? `<p class="keep">${tr('<b>In your bag:</b> {0}', tr(PIECES[r.kind].text))}</p>` : `<p class="keep"><b>${tr('Not portable.')}</b></p>`}<p class="dim">${r.spots.some(Boolean) ? tr('On that road: {0}', r.spots.filter(Boolean).map(s => tr(SPOTS[s].name).toLowerCase()).join(', ')) : tr('A clear road')}</p></div>`).join(''));
+    html('buttons', `<div class="btn go" data-do="go">${keyTag('Space', tr('Space'))} ${tr('Take this road')}</div><div class="btn" data-do="bag">${keyTag('v', 'V')} ${tr('Bag')}</div>`);
   }
   if (bagOpen || picked()) {
     const it = picked() ? G.stall.items[G.stall.pick] : null, list = bagList(), p = list[Math.min(cursor, list.length - 1)];
-    html('bag', `<h2>${it ? TOOLS[it.k].name : 'Your bag'} <small>${it ? TOOLS[it.k].text : `${list.length} things. Your finger pushes ${run.finger}.`}</small></h2><div class="own">${list.map((q, i) => `<div class="card ${i === cursor ? 'on' : ''} ${it && !canUse(q) ? 'spent' : ''} ${PIECES[q.k].foe ? 'beast' : ''}" data-do="own" data-i="${i}"><strong>${num(q.w)}</strong>${picture(q.k)}<span>${PIECES[q.k].name.replace('The ', '')}</span></div>`).join('')}</div><p><b>${PIECES[p.k].name} ${num(p.w)}</b> ${PIECES[p.k].text}</p><p class="dim">${it ? `${keyTag('Space', 'Space')} choose · ${keyTag('x', 'X')} never mind` : `A thing falls if the push is at least its weight, then adds its weight. Falling again in the same push counts double, then triple. <span class="not-touch">${keyTag('v', 'V')} to close</span>`}</p>`);
+    html('bag', `<h2>${tr(it ? TOOLS[it.k].name : 'Your bag')} <small>${it ? tr(TOOLS[it.k].text) : tr('{0} things. Your finger pushes {1}.', list.length, run.finger)}</small></h2><div class="own">${list.map((q, i) => `<div class="card ${i === cursor ? 'on' : ''} ${it && !canUse(q) ? 'spent' : ''} ${PIECES[q.k].foe ? 'beast' : ''}" data-do="own" data-i="${i}"><strong>${num(q.w)}</strong>${picture(q.k)}<span>${bare(PIECES[q.k].name)}</span></div>`).join('')}</div><p><b>${tr(PIECES[p.k].name)} ${num(p.w)}</b> ${tr(PIECES[p.k].text)}</p><p class="dim">${it ? tr('{0} choose · {1} never mind', keyTag('Space', tr('Space')), keyTag('x', 'X')) : `${tr('A thing falls if the push is at least its weight, then adds its weight. Falling again in the same push counts double, then triple.')} <span class="not-touch">${tr('{0} to close', keyTag('v', 'V'))}</span>`}</p>`);
     $('bag').classList.add('show');
   } else $('bag').classList.remove('show');
 }
 const foeWeight = k => Math.round(WEIGHT[G.run.street] * FOES[k].k);
 function hint() {
   const f = G.fight, n = planted(f), run = G.run; if (run.street > 2 || (run.street === 2 && f.turn > 1)) return '';
-  if (run.street === 2) return `Every creature has its own bad habit. It is written under its name.`;
-  if (f.turn === 1 && n === 0) return `A push topples anything that weighs no more than it does. Your finger is worth 1, so start with the <b>Cat</b>: ${keyTag('Space', 'Space')} stands it on the marked space.`;
-  if (f.turn === 1 && n === 1) return 'What falls adds its weight to the push: 1 and a Cat make 2. So a <b>Postbox</b> of 2 will go over next.';
-  if (f.turn === 1 && n === 2) return 'That makes 4, just enough for a <b>Door</b>. The last thing must stand right in front of the creature.';
-  if (f.turn === 1) return castNow?.dmg ? `Now ${keyTag('f', 'F')} pushes the row over.` : `The push stops on the way. ${keyTag('x', 'X')} takes a thing back.`;
-  if (f.turn === 2) return `It comes a space closer every turn and treads on what is nearest. Push every turn, or wait with ${keyTag('r', 'R')} and build something longer.`;
-  return 'Falling twice in one push counts double. Some things see to that.';
+  if (run.street === 2) return tr('Every creature has its own bad habit. It is written under its name.');
+  if (f.turn === 1 && n === 0) return tr('A push topples anything that weighs no more than it does. Your finger is worth 1, so start with the <b>Cat</b>: {0} stands it on the marked space.', keyTag('Space', tr('Space')));
+  if (f.turn === 1 && n === 1) return tr('What falls adds its weight to the push: 1 and a Cat make 2. So a <b>Postbox</b> of 2 will go over next.');
+  if (f.turn === 1 && n === 2) return tr('That makes 4, just enough for a <b>Door</b>. The last thing must stand right in front of the creature.');
+  if (f.turn === 1) return castNow?.dmg ? tr('Now {0} pushes the row over.', keyTag('f', 'F')) : tr('The push stops on the way. {0} takes a thing back.', keyTag('x', 'X'));
+  if (f.turn === 2) return tr('It comes a space closer every turn and treads on what is nearest. Push every turn, or wait with {0} and build something longer.', keyTag('r', 'R'));
+  return tr('Falling twice in one push counts double. Some things see to that.');
 }
 
 // ---- ACTING IT OUT
@@ -1273,18 +1358,18 @@ function act(events) {
     if (E === 'push') actPush(ev);
     if (E === 'steal' || E === 'kick' || E === 'swallow') then(0.55, () => { const v = views.get(ev.id); foe.lunge = 1; if (!v) return; const z0 = v.g.position.z, s = E === 'kick' ? 1 : -1; if (E === 'swallow') { seen.hp = ev.hp; seen.max = Math.max(seen.max, ev.hp); paint(); onFoe(`+${num(ev.n)}`, 'red', 2.2); sound(90, 0.4, 'sawtooth', 50, 0.08); } else { sound(E === 'steal' ? 900 : 200, 0.2, E === 'steal' ? 'triangle' : 'square', E === 'steal' ? 1500 : 70, 0.09); noise(0.15, 0.15, 1500); } tween(0.5, t => { v.g.position.set(ROWX + (E === 'swallow' ? 0 : t * 3.5 * s), (E === 'swallow' ? 0.4 : 3.2) * Math.sin(t * 2.4), E === 'swallow' ? THREE.MathUtils.lerp(z0, foe.g.position.z, t) : z0 - t * 1.5); v.g.rotation.z = t * 5 * s; v.g.scale.setScalar(Math.max(0.02, 1 - t * 0.9)); if (t >= 1) dropView(ev.id); }); });
     if (E === 'swap' || E === 'spin') then(0.7, () => { foe.lunge = 1; if (E === 'spin') foe.spin = 1; sound(300, 0.4, 'triangle', 620, 0.08); ev.row.forEach((id, i) => { const v = id !== null && views.get(id); if (!v || v.slot === i) return; const z0 = v.g.position.z, z1 = slotZ(i), side = v.slot < i ? 1 : -1; v.slot = i; tween(0.55, t => { const k = ease(t); v.g.position.set(ROWX + Math.sin(k * Math.PI) * 1.3 * side, Math.sin(k * Math.PI) * 0.3, THREE.MathUtils.lerp(z0, z1, k)); }); }); });
-    if (E === 'fold') then(0.5, () => { foe.lunge = 1; const v = views.get(ev.id); if (v) { v.fold = true; v.w = 1; floatAt('folded', over(v), bright('orange'), 1.6); } noise(0.12, 0.2, 2500); sound(500, 0.15, 'square', 160, 0.07); });
+    if (E === 'fold') then(0.5, () => { foe.lunge = 1; const v = views.get(ev.id); if (v) { v.fold = true; v.w = 1; floatAt(tr('folded'), over(v), bright('orange'), 1.6); } noise(0.12, 0.2, 2500); sound(500, 0.15, 'square', 160, 0.07); });
     if (E === 'heavier') then(0.5, () => { seen.hp = ev.hp; seen.max = Math.max(seen.max, ev.hp); foe.lunge = 0.6; paint(); onFoe(`+${num(ev.n)}`, 'red', 1.9); sound(200, 0.25, 'triangle', 320, 0.1); });
-    if (E === 'post') then(0.5, () => { foe.lunge = 1; const v = putView(ev.id, ev.slot, true); dust(slotZ(ev.slot), 12); noise(0.2, 0.25, 500); floatAt('for you', over(v), bright('orange'), 1.5); });
+    if (E === 'post') then(0.5, () => { foe.lunge = 1; const v = putView(ev.id, ev.slot, true); dust(slotZ(ev.slot), 12); noise(0.2, 0.25, 500); floatAt(tr('for you'), over(v), bright('orange'), 1.5); });
     if (E === 'burst') then(0.7, () => { const v = views.get(ev.id); seen.hp = ev.hp; score = ev.score; paint(); burst(ROWX, 1, slotZ(ev.slot), 'orange', 90, 7); shake = 0.5; INPUT.rumble(0.9, 220); noise(0.7, 0.35, 600); onFoe(num(ev.n), 'yellow', 3); foe.hurt = 1; if (v) dropView(ev.id); });
-    if (E === 'held') then(0.6, () => { const v = views.get(ev.id); foe.lunge = 0.8; floatAt('held up', foe.g.position.clone().setY(2.4), bright('cyan'), 1.7); noise(0.15, 0.3, 400); sound(150, 0.2, 'square', 80, 0.1); if (v) { v.crush = 0; tween(0.3, t => { v.crush = t; if (t >= 1) dropView(ev.id); }); } });
-    if (E === 'advance') then(0.55, () => { seen.at = ev.at; const z0 = foe.g.position.z, z1 = slotZ(ev.at) - 0.35, v = ev.id !== null && views.get(ev.id); tween(0.45, t => { foe.g.position.z = THREE.MathUtils.lerp(z0, z1, ease(t)); foe.g.position.y = Math.sin(t * Math.PI) * 0.35; if (t >= 1) { shake = Math.max(shake, v ? 0.3 : 0.12); noise(0.2, v ? 0.35 : 0.18, v ? 900 : 300); dust(z1, v ? 25 : 10); } }); if (v) { v.crush = 0; tween(0.45, t => { v.crush = Math.max(0, t * 2 - 1); if (t >= 1) dropView(ev.id); }); floatAt('crushed', over(v), bright('red'), 1.6); } });
+    if (E === 'held') then(0.6, () => { const v = views.get(ev.id); foe.lunge = 0.8; floatAt(tr('held up'), foe.g.position.clone().setY(2.4), bright('cyan'), 1.7); noise(0.15, 0.3, 400); sound(150, 0.2, 'square', 80, 0.1); if (v) { v.crush = 0; tween(0.3, t => { v.crush = t; if (t >= 1) dropView(ev.id); }); } });
+    if (E === 'advance') then(0.55, () => { seen.at = ev.at; const z0 = foe.g.position.z, z1 = slotZ(ev.at) - 0.35, v = ev.id !== null && views.get(ev.id); tween(0.45, t => { foe.g.position.z = THREE.MathUtils.lerp(z0, z1, ease(t)); foe.g.position.y = Math.sin(t * Math.PI) * 0.35; if (t >= 1) { shake = Math.max(shake, v ? 0.3 : 0.12); noise(0.2, v ? 0.35 : 0.18, v ? 900 : 300); dust(z1, v ? 25 : 10); } }); if (v) { v.crush = 0; tween(0.45, t => { v.crush = Math.max(0, t * 2 - 1); if (t >= 1) dropView(ev.id); }); floatAt(tr('crushed'), over(v), bright('red'), 1.6); } });
     if (E === 'grow') then(0.25, () => { const v = views.get(ev.id); if (v) { v.w = pieceOf(ev.id)?.w ?? v.w; floatAt(`+${ev.n}`, over(v), bright('green'), 1.6); sound(500, 0.15, 'triangle', 750, 0.08); } });
     if (E === 'beaten') then(foe && FOES[ev.kind].boss ? 3 : 1.3, () => { joined = ev.piece; fellFoe(ev.kind); });
     if (E === 'won') then(5.2, () => { fellFoe('hotel', true); });
-    if (E === 'won') then(0.1, () => endRound(true, { title: 'ALL FLAT', detail: `Nothing is left standing in Topple Street, so nothing is left to inspect. Your best push was ${num(G.run.top)}.` }));
-    if (E === 'past') then(1.2, () => { seen.lives = ev.lives; paint(); const z0 = foe.g.position.z; sound(160, 0.7, 'sawtooth', 50, 0.12); INPUT.rumble(0.8, 260); shake = 0.6; float(`${FOES[kind].name} walks right over you`, innerWidth / 2, innerHeight * 0.42, bright('red'), 2, 1.8); $('fade').style.background = mix('red', 'background', 0.4); tween(1.1, t => { foe.g.position.z = THREE.MathUtils.lerp(z0, 4.5, t); foe.g.position.x = THREE.MathUtils.lerp(ROWX, me.x, Math.min(1, t * 1.4)); foe.g.position.y = Math.abs(Math.sin(t * 9)) * 0.3; $('fade').style.opacity = Math.sin(t * Math.PI) * 0.5; if (t >= 1) $('fade').style.background = ''; }); });
-    if (E === 'lost') then(0.3, () => endRound(false, { title: 'FLATTENED', detail: `${FOES[ev.kind].name} got past you on street ${G.run.street} of ${STREETS}. Your best push was ${num(G.run.top)}.` }));
+    if (E === 'won') then(0.1, () => endRound(true, { title: tr('ALL FLAT'), detail: tr('Nothing is left standing in Topple Street, so nothing is left to inspect. Your best push was {0}.', num(G.run.top)) }));
+    if (E === 'past') then(1.2, () => { seen.lives = ev.lives; paint(); const z0 = foe.g.position.z; sound(160, 0.7, 'sawtooth', 50, 0.12); INPUT.rumble(0.8, 260); shake = 0.6; float(tr('{0} walks right over you', tr(FOES[kind].name)), innerWidth / 2, innerHeight * 0.42, bright('red'), 2, 1.8); $('fade').style.background = mix('red', 'background', 0.4); tween(1.1, t => { foe.g.position.z = THREE.MathUtils.lerp(z0, 4.5, t); foe.g.position.x = THREE.MathUtils.lerp(ROWX, me.x, Math.min(1, t * 1.4)); foe.g.position.y = Math.abs(Math.sin(t * 9)) * 0.3; $('fade').style.opacity = Math.sin(t * Math.PI) * 0.5; if (t >= 1) $('fade').style.background = ''; }); });
+    if (E === 'lost') then(0.3, () => endRound(false, { title: tr('FLATTENED'), detail: tr('{0} got past you on street {1} of {2}. Your best push was {3}.', within(FOES[ev.kind].name), G.run.street, STREETS, num(G.run.top)) }));
     if (E === 'onward') onward();
     if (E === 'draw') then(0.05, () => { syncRow(); sel = lightest(); mark = firstMark(); refresh(); noise(0.08, 0.08, 3500); strolled = false; sendMe(homeAt(), 0.7); });
   }
@@ -1297,23 +1382,23 @@ function actPush(ev) {
   let i = 0;
   for (const s of t.steps) {
     const pace = Math.max(least, 0.34 - i * 0.02), pitch = BAND.rung(i, 20); i++;
-    if (s.spring !== undefined) { then(Math.max(0.12, pace * 1.2), () => { const m = views.get(ids[s.spring]); sound(180, 0.22, 'sine', 720, 0.14); if (m) floatAt('again!', over(m, 0.6), bright('cyan'), 1.9, 0.9); for (const q of s.stood) { const v = views.get(ids[q]); if (v) tween(0.16, k => { v.tip = (1 - k) * (1 - k * 0.2); }); } me.z = me.z; sendMe({ z: slotZ(s.stood.at(-1)) + 3.3 }, 0.25); }); continue; }
+    if (s.spring !== undefined) { then(Math.max(0.12, pace * 1.2), () => { const m = views.get(ids[s.spring]); sound(180, 0.22, 'sine', 720, 0.14); if (m) floatAt(tr('again!'), over(m, 0.6), bright('cyan'), 1.9, 0.9); for (const q of s.stood) { const v = views.get(ids[q]); if (v) tween(0.16, k => { v.tip = (1 - k) * (1 - k * 0.2); }); } me.z = me.z; sendMe({ z: slotZ(s.stood.at(-1)) + 3.3 }, 0.25); }); continue; }
     then(pace, () => {
       const v = views.get(ids[s.slot]); if (!v) return;
       fallView(v, Math.min(0.24, pace * 0.8)); seen.total = s.push; paint(); if (v.slot > 1) sendMe({ z: slotZ(s.slot) + 3.5 }, 0.4);
       const heft = Math.min(1, Math.log10(1 + s.add) / 2.4);
       tween(Math.min(0.2, pace * 0.75), k => { if (k < 1) return; noise(0.12 + heft * 0.35, 0.14 + heft * 0.22, 260 + pitch); sound(pitch, 0.1 + heft * 0.12, 'triangle', pitch * 0.7, 0.16); dust(slotZ(s.slot) - 0.9, 5 + heft * 22); shake = Math.max(shake, heft * 0.22); if (heft > 0.45) INPUT.rumble(heft * 0.7, 70); });
       floatAt(`+${num(s.add)}${s.n > 1 ? ` ×${s.n}` : ''}`, over(v), bright(s.n > 2 ? 'red' : s.n > 1 ? 'orange' : s.odd ? 'cyan' : 'yellow'), 1.4 + heft * 1.6, 0.95);
-      if (s.grew) { v.w += s.grew; floatAt(`grows ${s.grew}`, over(v, 0.9), bright('green'), 1.4, 1.1); sound(pitch * 2, 0.15, 'triangle', pitch * 3, 0.07); }
+      if (s.grew) { v.w += s.grew; floatAt(tr('grows {0}', s.grew), over(v, 0.9), bright('green'), 1.4, 1.1); sound(pitch * 2, 0.15, 'triangle', pitch * 3, 0.07); }
       if (s.choir) [1, 1.26, 1.5].forEach(q => sound(220 * q, 0.7, 'sine', 220 * q, 0.06));
     });
   }
   if (t.hit) then(t.dmg ? 0.75 : 0.7, () => {
     const share = Math.min(1, t.dmg / Math.max(1, seen.max)); seen.hp = ev.hp; seen.top = ev.top; score = ev.score; foe.hurt = t.dmg ? 1 : 0.25; paint();
     if (t.dmg) { onFoe(num(t.push), 'yellow', 3 + share * 2.6); shake = 0.25 + share * 0.5; INPUT.rumble(0.4 + share * 0.6, 120 + share * 160); burst(ROWX, 1.4, foe.g.position.z + 0.3, 'yellow', 25 + share * 80, 4 + share * 5); noise(0.35 + share * 0.4, 0.34, 500 + share * 500); sound(140, 0.35, 'square', 45, 0.12); }
-    else { onFoe('shrugs it off', 'cyan', 1.8); sound(900, 0.15, 'square', 700, 0.06); noise(0.06, 0.2, 6000); }
+    else { onFoe(tr('shrugs it off'), 'cyan', 1.8); sound(900, 0.15, 'square', 700, 0.06); noise(0.06, 0.2, 6000); }
   });
-  else then(0.8, () => { const s = t.stop, id = s && ids[s.slot], v = id !== null && id !== undefined && views.get(id); sound(120, 0.3, 'square', 70, 0.09); noise(0.1, 0.2, 400); if (v) { floatAt(`needs ${num(s.need)}`, over(v), bright('red'), 1.9); tween(0.4, k => { v.tip = Math.sin(k * Math.PI) * 0.12; }); } else floatAt('falls short', tmp.set(ROWX, 1, slotZ(s?.slot ?? 0)).clone(), bright('red'), 1.9); });
+  else then(0.8, () => { const s = t.stop, id = s && ids[s.slot], v = id !== null && id !== undefined && views.get(id); sound(120, 0.3, 'square', 70, 0.09); noise(0.1, 0.2, 400); if (v) { floatAt(tr('needs {0}', num(s.need)), over(v), bright('red'), 1.9); tween(0.4, k => { v.tip = Math.sin(k * Math.PI) * 0.12; }); } else floatAt(tr('falls short'), tmp.set(ROWX, 1, slotZ(s?.slot ?? 0)).clone(), bright('red'), 1.9); });
   // The fallen are folded away; what can get up does.
   then(0.3, () => { seen.total = null; for (const id of ids) { const v = id !== null && views.get(id); if (!v || v.tip < 0.5) continue; if (ev.row.includes(id)) tween(0.25, k => { v.tip = 1 - k; }); else tween(0.3, k => { v.up = 1 - k; if (k >= 1) dropView(id); }); } paint(); });
 }
@@ -1328,16 +1413,16 @@ function fellFoe(kind, all = false) {
 // ---- WHAT THE PLAYER DOES
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 window.CONTROLS = () => {
-  if (state !== 'playing') return { menu: { x: 'n' } };
+  if (state !== 'playing') return { menu: { x: 'n', lb: 'l' } };
   const pad = { x: 'f', y: 'r', b: 'x', back: 'v', lb: 'ArrowLeft', rb: 'ArrowRight', rt: 'f' };
-  if (acting) return { walk: false, pad, touch: [['Space', 'Hurry']] };
-  if (bagOpen || picked()) return { walk: false, pad, touch: picked() ? [['Space', 'Choose'], ['x', 'Never mind']] : [['v', 'Close']] };
-  if (G.phase === 'fight') { const f = G.fight, can = sel !== null && canPlant(sel, mark); return { walk: true, pad, touch: can ? [['Space', 'Stand'], ['f', 'Push'], ['r', 'Wait']] : [['f', 'Push'], ['r', 'Wait'], ...(f.fresh.length ? [['x', 'Undo']] : [['v', 'Bag']])] }; }
-  if (G.phase === 'street') return { walk: true, pad, touch: [['Space', 'Take'], ['f', 'Walk on'], ['v', 'Bag']] };
-  return { walk: false, pad, touch: [['Space', 'Go'], ['v', 'Bag']] };
+  if (acting) return { walk: false, pad, touch: [['Space', tr('Hurry')]] };
+  if (bagOpen || picked()) return { walk: false, pad, touch: picked() ? [['Space', tr('Choose')], ['x', tr('Never mind')]] : [['v', tr('Close')]] };
+  if (G.phase === 'fight') { const f = G.fight, can = sel !== null && canPlant(sel, mark); return { walk: true, pad, touch: can ? [['Space', tr('Stand')], ['f', tr('Push')], ['r', tr('Wait')]] : [['f', tr('Push')], ['r', tr('Wait')], ...(f.fresh.length ? [['x', tr('Undo')]] : [['v', tr('Bag')]])] }; }
+  if (G.phase === 'street') return { walk: true, pad, touch: [['Space', tr('Take')], ['f', tr('Walk on')], ['v', tr('Bag')]] };
+  return { walk: false, pad, touch: [['Space', tr('Go')], ['v', tr('Bag')]] };
 };
 const tick = (f = 520) => sound(f, 0.04, 'triangle', f * 1.1, 0.05);
-const nope = why => { sound(140, 0.1, 'square', 110, 0.06); float(why, innerWidth / 2, innerHeight * 0.6, bright('orange'), 1.4, 1.1); };
+const nope = (why, ...fill) => { sound(140, 0.1, 'square', 110, 0.06); float(tr(why, ...fill), innerWidth / 2, innerHeight * 0.6, bright('orange'), 1.4, 1.1); };
 function standUp(id, slot) {
   const f = G.fight; if (!canPlant(id, slot)) { nope(f.spots[slot] === 'drain' ? 'Nothing stands on a drain' : f.row[slot] !== null && slot < f.at ? 'Taken' : f.hand.includes(id) ? 'No more this turn' : 'Nothing in hand'); return; }
   const at = [...f.hand].sort(byWeight).indexOf(id); plant(id, slot); putView(id, slot, true); sound(260 + slot * 25, 0.08, 'triangle', 200, 0.12); noise(0.06, 0.16, 700); dust(slotZ(slot), 6);
@@ -1346,7 +1431,7 @@ function standUp(id, slot) {
 function takeBack(id) { const f = G.fight; id ??= f.fresh.at(-1); if (id === undefined || !f.fresh.includes(id)) return nope('Nothing to take back'); mark = f.row.indexOf(id); unplant(id); dropView(id); sel = id; tick(400); save(); refresh(); follow(); }
 function finish(push) {
   const f = G.fight; if (push && !f.row.some((id, i) => id !== null)) return nope('Nothing to push over');
-  if (push && !castNow?.steps.length) return nope(`Too heavy for a finger worth ${G.run.finger}`);
+  if (push && !castNow?.steps.length) return nope('Too heavy for a finger worth {0}', G.run.finger);
   const events = endTurn(push); if (!events) return; seen.hide = false; save(); act(events);
 }
 // The space or thing you are looking at: nearest to the middle of your view.
@@ -1416,7 +1501,7 @@ let time = 0;
 function draw(dt) {
   BAND.conduct();
   const hidden = state === 'title' || (state === 'help' && _helpFrom === 'title'); $('ui').classList.toggle('off', hidden);
-  if (state !== 'paused') time += dt; swell.value = time;
+  if (spokenTo !== INPUT.device) speak(); if (state !== 'paused') time += dt; swell.value = time;
   if (state === 'won' || state === 'over') stepQueue(dt);
   if (demo && state !== 'playing') drawDemo(dt);
   const damp = THREE.MathUtils.damp, windy = Math.sin(time * 1.7) * 0.5 + Math.sin(time * 2.9) * 0.3;
@@ -1445,12 +1530,13 @@ function draw(dt) {
     if (fight) {
       const cast = castNow, want = !busy() && cast ? new Map(cast.steps.filter(s => s.add).map(s => [s.slot, s.push])) : null;
       for (const v of views.values()) if (v.tip < 0.3 && v.crush === undefined) { const stop = want && cast.stop && !cast.stop.gap && cast.stop.slot === v.slot, go = want?.has(v.slot); list.push({ at: over(v, 0.12), cls: stop ? 'stop' : go ? 'go' : '', html: `<b>${num(v.w)}</b>${go ? `<i>${num(want.get(v.slot))}</i>` : ''}` }); }
-    } else if (G.phase === 'street' && G.stall) stall.forEach(s => { const it = G.stall.items[s.i]; if (it.gone || !s.g.visible) return; list.push({ at: s.g.position.clone().setY(s.tall + (s.i === 4 ? 0.65 : 0.15)), cls: `item ${s.i === cursor ? 'on' : ''} ${canTake(s.i) ? '' : 'spent'}`, html: `<u>${s.i + 1}</u> ${(it.what === 'tool' ? TOOLS : PIECES)[it.k].name} <b>${it.c || 'free'}</b>`, i: s.i }); });
+    } else if (G.phase === 'street' && G.stall) stall.forEach(s => { const it = G.stall.items[s.i]; if (it.gone || !s.g.visible) return; list.push({ at: s.g.position.clone().setY(s.tall + (s.i === 4 ? 0.65 : 0.15)), cls: `item ${s.i === cursor ? 'on' : ''} ${canTake(s.i) ? '' : 'spent'}`, html: `<u>${s.i + 1}</u> ${tr((it.what === 'tool' ? TOOLS : PIECES)[it.k].name)} <b>${it.c || tr('free')}</b>`, i: s.i }); });
   }
   tags(list); drawSparks(dt, time);
 }
 
 // ---- THE MUSIC
+Object.assign(WORDS.nl, { Music: 'Muziek', off: 'uit', soft: 'zacht', normal: 'gewoon', loud: 'hard', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter' });
 const BAND = (() => {
 let heard = null; const onScreen = () => !foe || demo || foe.fall > 0 ? 'calm' : FOES[foe.kind].boss ? 'boss' : 'fight';
 // Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
@@ -1542,7 +1628,7 @@ function endRound(won, { title, detail } = {}) {
   if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
   $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
   $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
-  $('over-best').textContent = isBest ? 'New best!' : '';
+  $('over-best').textContent = isBest ? tr('New best!') : '';
   show(won ? 'won' : 'over');
 }
 
