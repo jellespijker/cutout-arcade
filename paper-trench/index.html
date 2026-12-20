@@ -1468,7 +1468,8 @@ function choose(i) {
     sound(330, 0.15, 'triangle', 660, 0.1);
     enterRoom(G.doors[i]); save();
     $('choices').innerHTML = ''; $('say').style.display = 'none';
-    then(0.8, () => tween(0.8, t => { look.x = (i - 1) * 2.8 * ease(Math.min(1, t * 1.5)); look.z = -8.4 * ease(t); $('fade').style.opacity = Math.max(0, t * 2.2 - 1.2); }));
+    then(0.8, () => { const from = look; tween(0.8, t => { from.x = (i - 1) * 2.8 * ease(Math.min(1, t * 1.5)); from.z = -8.4 * ease(t);   // its own view, so a late last frame cannot shift the next room
+      $('fade').style.opacity = Math.max(0, t * 2.2 - 1.2); }); });
     then(0.05, () => { look = { x: 0, z: 0 }; refresh(); tween(0.4, t => { $('fade').style.opacity = 1 - t; }); arrive(8); });
     return;
   }
@@ -1487,7 +1488,7 @@ function walkOn(offer) {
 }
 // Walk past what stood here, then on to the next thing.
 function leaveStage() {
-  then(0.55, () => tween(0.55, t => { $('fade').style.opacity = t; look.z = -3 * ease(t); }));
+  then(0.55, () => { const from = look; tween(0.55, t => { $('fade').style.opacity = t; from.z = -3 * ease(t); }); });
   then(0.02, () => { look = { x: 0, z: 0 }; refresh(); tween(0.5, t => { $('fade').style.opacity = 1 - t; }); arrive(); });
 }
 
