@@ -91,6 +91,7 @@
   <h1>PAUSED</h1>
   <p>Press <span class="key">Esc</span> to resume</p>
   <p class="leave">Press <span class="key">Q</span> to go back to all games</p>
+  <p>Music <b id="music-level">normal</b> · Press <span class="key" data-key="k">K</span> to change</p>
   <p class="dim">The party is saved as you go. The guests will wait.</p>
 </div></div>
 
@@ -242,6 +243,84 @@
 })();
 </script>
 <!-- CONTROLS END -->
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
 <script type="module">
 
 // =============================================================================
@@ -411,7 +490,7 @@ function pickPlane(y = 0) {
 // Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
 let _audio = null, _muted = saved.get('muted', false);
 function _unlockSound() {
-  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+  try { _audio ??= new AudioContext(); _audio.resume(); MUSIC.start(_audio, BAND.PIECE); } catch {}
 }
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
   if (_muted || _audio?.state !== 'running') return;
@@ -1272,7 +1351,7 @@ function takePhoto() {
   for (const s of steps) {
     const p = was.chain.find(q => q.id === s.id), nth = met.get(s.id) ?? 0, isNew = p && !nth; met.set(s.id, nth + 1);
     then(s.kind === 'times' ? pace * 1.75 : s.kind === 'note' ? pace * 0.7 : pace, () => {
-      const v = p ? views.get(p.id) : null, pitch = 196 * 2 ** (SCALE[Math.min(SCALE.length - 1, rise)] / 12); rise++;
+      const v = p ? views.get(p.id) : null, pitch = BAND.rung(rise, 14); rise++;
       if (v) { v.want = 2.1; v.pop = 1; if (isNew) { linked.push(p); noise(0.08, 0.2, 5000); if (p.front) sound(pitch * 2, 0.08, 'sine', pitch * 2.2, 0.05); } }
       showTotal = { n: s.total, pop: time, sub: s.kind === 'times' ? `${s.why} ×${s.times}` : `${s.n ? (s.n > 0 ? '+' : '−') + say(Math.abs(s.n)) + ' ' : ''}${s.why}` };
       const at = v ? screenAt(guestAt(v, p.h + 0.12)) : { x: innerWidth / 2, y: innerHeight * 0.4 }; at.y = Math.max(innerHeight * 0.13, at.y); at.x = clampX(at.x + [0, 5.5, -5.5][nth % 3] * U);
@@ -1488,9 +1567,10 @@ function update(dt) {
 }
 // The soft snap: your feet find the spot where the two line up.
 function glide(s) { const r = G.r, fx = r.me.x, fz = r.me.z; then(0.26, () => { sound(740, 0.06, 'triangle', 1100, 0.07); tween(0.2, t => { if (G.phase !== 'room' || G.r !== r) return; const ev = []; moveTo(fx + (s.x - fx) * ease(t), fz + (s.z - fz) * ease(t), ev); me.x = r.me.x; me.z = r.me.z; touched(ev); }); }); then(0, saveGame); }
-function footstep(moved) { stepped += moved; if (stepped > 0.62) { stepped = 0; noise(0.07, 0.09, 420); if (G.phase === 'room') { const f = TUNE[tune++ % TUNE.length]; sound(f * 2, 0.5, 'sine', f * 2, 0.035); sound(f, 0.35, 'triangle', f, 0.025); } } }   // the music box only plays while you walk
+function footstep(moved) { stepped += moved; if (stepped > 0.62) { stepped = 0; noise(0.07, 0.09, 420); if (G.phase === 'room') { const f = BAND.tone([0, 1, 2, 1][tune++ % 4]); sound(f * 2, 0.5, 'sine', f * 2, 0.035); sound(f, 0.35, 'triangle', f, 0.025); } } }   // the music box only plays while you walk
 
 function draw(dt) {
+  BAND.conduct();
   const onTitle = state === 'title' || (state === 'help' && _helpFrom === 'title'), damp = THREE.MathUtils.damp; $('ui').classList.toggle('off', onTitle); $('ui').classList.toggle('inert', state !== 'playing'); if (state === 'paused') return; time += dt;
   if (!dragging && !INPUT.look.y) me.pitch = damp(me.pitch, PITCH, 1.2, dt); me.pitch = THREE.MathUtils.clamp(me.pitch, -0.22, 0.2); placeEye(); if (onTitle && innerWidth > innerHeight) { camera.position.x += (G.phase === 'hall' ? 0 : -1.15) + Math.sin(time * 0.3) * 0.2; } camera.updateMatrixWorld();
   dimNow = damp(dimNow, dimTo, dimTo < dimNow ? 12 : 4, dt); flashNow = damp(flashNow, 0, 5.5, dt); if (!$('flash').style.background) $('flash').style.opacity = flashNow * 0.95;
@@ -1510,6 +1590,65 @@ function draw(dt) {
   if (!onTitle) { $('frame').classList.toggle('off', G.phase === 'hall'); paintHud(); paintWords(); paintLens(); paintPlan(); }
   drawSparks(dt, time);
 }
+
+// ---- THE MUSIC
+const BAND = (() => {
+let heard = null; const onScreen = () => G.phase === 'hall' ? 'calm' : placeOf().boss ? 'boss' : 'fight';
+// Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
+const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, midi = n => LETTER[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * (+n.at(-1) + 1);
+const tune = bars => bars.map(b => { const w = b.split(' '), out = []; for (let i = 0; i < w.length; i += 2) out.push([w[i] === '-' ? null : midi(w[i]), +w[i + 1]]); return out; });
+const KIND = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], o: [0, 3, 6, 9] };
+const chord = name => { const [, r, k] = name.match(/^([A-G][#b]?)(.*)$/), at = midi(`${r}2`), tones = KIND[k].map(i => at + i); return { root: at > 45 ? at - 12 : at, fifth: (at > 45 ? at - 12 : at) + KIND[k][2], comp: tones.map(m => { while (m < 54) m += 12; return m; }).sort((a, b) => a - b) }; };
+const song = s => ({ chords: s.chords.split(' ').map(chord), bars: tune(s.bars) });
+const total = s => { s.bars.forEach((b, i) => { const n = b.reduce((a, [, l]) => a + l, 0); if (n !== s.meter) throw new Error(`bar ${i + 1} has ${n} eighths, not ${s.meter}`); }); if (s.bars.length !== s.chords.length) throw new Error('chords and bars differ in number'); return s; };
+// Plays one bar; at(k) says when eighth k falls, so a score may swing.
+const sing = (bar, at, play) => { let k = 0; for (const [m, len] of bar) { if (m !== null) play(at(k), m, at(k + len) - at(k), k); k += len; } };
+// Nobody Move: a waltz in E minor for a party of the dead. The music box is yours: it plays a note for every step you take.
+const WALTZ = total({ meter: 6, ...song({ chords: 'Em Em B7 B7 B7 B7 Em Em Am Am Em Em C B7 Em Em', bars: [
+  'B4 3 A#4 1 B4 2', 'G5 4 E5 2', 'D#5 3 C5 1 B4 2', 'A4 4 F#4 2', 'A4 2 B4 2 C5 2', 'D#5 4 F#5 2', 'E5 3 D#5 1 E5 2', 'B4 6', 'C5 3 B4 1 C5 2', 'E5 4 A5 2', 'G5 3 F#5 1 E5 2', 'B4 4 G4 2', 'C5 2 E5 2 G5 2', 'F#5 3 E5 1 D#5 2', 'E5 2 G4 2 B4 2', 'E4 6'] }) });
+const beat = { title: 0.31, calm: 0.36, fight: 0.265, boss: 0.196 }, base = 164.81, STEPS = [0, 3, 5, 7, 10];
+const PIECE = {
+  mix: { title: 1.2, calm: 1.35, fight: 1.65, boss: 0.8 },
+  length: b => (beat[b.mood] ?? 0) * 6,
+  bars(b, I) {
+    const e = beat[b.mood], at = k => b.t + e * k, i = b.n % 16, verse = Math.floor(b.n / 16), c = WALTZ.chords[i], bar = WALTZ.bars[i]; heard = c;
+    if (b.mood === 'boss') {
+      I.organ(at(0), c.root + 12, e * 5.4, 0.085, 0, 0.7); I.bass(at(0), c.root, e * 1.7, 0.26); I.drum(at(0), 95, 40, 0.48, 0.4); if (i % 2) I.drum(at(4), 88, 42, 0.28, 0.3);
+      for (const k of [2, 4]) c.comp.slice(0, 3).forEach((m, j) => I.spinet(at(k), m, 0.04, (j - 1) * 0.45, 0.4)); const run = [0, 1, 2, 3, 2, 1]; if (verse % 2 || i >= 8) run.forEach((r, k) => I.spinet(at(k), c.comp[r % c.comp.length] + (r >= c.comp.length ? 24 : 12), 0.028, 0.3, 0.35));
+      if (i % 4 === 3) I.swell(b.t, e * 6, 0.07, 1100); if (b.n < 2) return;
+      sing(bar, at, (t, m, len) => { I.fiddle(t, m, len * 0.9, 0.08, -0.15); if (verse % 2) I.organ(t, m + 12, len * 0.85, 0.03, 0.2, 0.5); }); return;
+    }
+    if (b.mood === 'fight') {                                                // in the room: polite, and watching you
+      I.pluck(at(0), c.root + 12, 0.15, 0, 0.7, 0.25); for (const k of [2, 4]) c.comp.slice(0, 3).forEach((m, j) => I.spinet(at(k), m, 0.03, (j - 1) * 0.4, 0.45)); I.pad(b.t, [c.comp[0], c.comp[2]], e * 5, 0.02, 560);
+      if (b.n < 4) return; const lead = verse % 3;
+      sing(bar, at, (t, m, len) => lead === 1 ? I.spinet(t, m, 0.075, -0.1, 1) : I.fiddle(t, m - (lead === 2 ? 12 : 0), len * 0.9, 0.06, -0.15)); if (lead === 2 && i % 2 === 0) I.bell(at(4), c.comp[1] + 24, 0.022, 0.4, 1.6); return;
+    }
+    // The hallway: a long-case clock, something large breathing, and a waltz from the next room.
+    I.tick(at(0), 1500, 0.05, 0.06, -0.3, 0.4); I.tick(at(3), 1150, 0.04, 0.06, 0.3, 0.4); I.pad(b.t, [c.root + 12, ...c.comp.slice(0, 3)], e * 5.3, b.mood === 'title' ? 0.042 : 0.036, 560); if (i % 8 === 7) I.bell(at(0), 40 + 12, 0.07, 0, 3.2);
+    if (b.mood === 'title') { for (const k of [2, 4]) c.comp.slice(0, 3).forEach((m, j) => I.spinet(at(k), m, 0.022, (j - 1) * 0.4, 0.5)); if (b.n >= 2) sing(bar, at, (t, m) => I.bell(t, m + 12, 0.07, -0.1, 1.2)); }
+    else if (i % 8 < 4 || verse % 2) sing(bar, at, (t, m) => I.bell(t, m, 0.065, verse % 2 ? 0.25 : -0.2, 1.5));
+  },
+  stings: {
+    won: (t, I) => { [['E4', 'G#4', 'B4'], ['A4', 'C#5', 'E5'], ['B4', 'D#5', 'F#5'], ['E5', 'G#5', 'B5']].forEach((c, i) => c.forEach((n, j) => { I.spinet(t + i * 0.36, midi(n), 0.07, (j - 1) * 0.4, 1.2); I.bell(t + i * 0.36 + j * 0.05, midi(n) + 12, 0.045, 0, 1.8); if (i === 3) I.fiddle(t + i * 0.36, midi(n), 1.5, 0.045, (j - 1) * 0.4); })); return 3.4; },
+    lost: (t, I) => { ['B4', 'A#4', 'A4', 'G4', 'E4'].forEach((n, i) => I.bell(t + i * (0.34 + i * 0.06), midi(n) + 12, 0.1 - i * 0.008, 0, 1.6)); [40, 47, 52, 55].forEach(m => I.organ(t + 2.4, m, 1.8, 0.05, 0, 0.5)); I.drum(t + 2.4, 80, 34, 0.45, 0.8, 0.3); return 5.4; },
+  },
+};
+// The band follows what is on screen, not what the rules already know. K changes the volume, outside play.
+const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title';
+const setLevel = i => { MUSIC.level = LEVELS[i]; $('music-level').textContent = NAMES[i]; };
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setLevel(i); if (!FIXED_SEED) saved.set('music', i); });
+setLevel(FIXED_SEED ? 2 : saved.get('music', 2));
+function conduct() {
+  MUSIC.on = !_muted; MUSIC.under = state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+  const ended = state === 'won' || state === 'over'; if (ended && was !== state) MUSIC.sting(state === 'won' ? 'won' : 'lost'); was = state;
+  if (state === 'playing') MUSIC.mood = onScreen(); else if (ended || state === 'title') MUSIC.mood = 'title';
+}
+// Scoring climbs the scale the band is playing in; tone(i) picks from the chord it is playing now.
+const rung = (i, top = 17) => { const k = Math.max(0, Math.min(i, top)), n = STEPS.length; return base * 2 ** ((STEPS[k % n] + 12 * Math.floor(k / n)) / 12); };
+const tone = i => { const c = heard?.comp ?? [55, 59, 64]; return 440 * 2 ** ((c[i % c.length] + 12 - 69) / 12); };
+return { PIECE, conduct, rung, tone };
+})();
+// ---- END OF THE MUSIC
 
 // =============================================================================
 // THE FRAME, PART TWO: screens, rounds and the loop. Keep it.

@@ -108,6 +108,7 @@
   <h1>PAUSED</h1>
   <p>Press <span class="key">Esc</span> to resume</p>
   <p class="leave">Press <span class="key">Q</span> to go back to all games</p>
+  <p>Music <b id="music-level">normal</b> · Press <span class="key" data-key="k">K</span> to change</p>
 </div></div>
 
 <div id="over" class="screen"><div>
@@ -259,6 +260,84 @@
 })();
 </script>
 <!-- CONTROLS END -->
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
 <script type="module">
 
 // =============================================================================
@@ -429,7 +508,7 @@ function pickPlane(y = 0) {
 // Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
 let _audio = null, _muted = saved.get('muted', false);
 function _unlockSound() {
-  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+  try { _audio ??= new AudioContext(); _audio.resume(); MUSIC.start(_audio, BAND.PIECE); } catch {}
 }
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
   if (_muted || _audio?.state !== 'running') return;
@@ -1118,7 +1197,7 @@ function introduce() {
 function travel(change) { then(0.5, () => { noise(0.4, 0.05, 700); tween(0.42, t => { $('fade').style.opacity = t; }); }); then(0.12, () => { change(); arrive(); $('fade').style.opacity = 1; save(); }); then(0.5, () => { tween(0.45, t => { $('fade').style.opacity = 1 - t; }); introduce(); }); }
 
 // ---- THE PHOTOGRAPH
-const SCALE = [0, 2, 4, 7, 9], note = i => 262 * 2 ** ((SCALE[i % 5] + 12 * Math.floor(i / 5)) / 12);
+const SCALE = [0, 2, 4, 7, 9], note = i => BAND.rung(i, 14);
 function takePicture() {   // what the lens sees this very moment, as a small print
   for (const a of actors.values()) a.g.rotation.y = Math.atan2(me.x - a.g.position.x, me.z - a.g.position.z);
   const off = [reachRing, tripod, ...marks].map(m => [m, m.visible]); for (const [m] of off) m.visible = false;
@@ -1141,7 +1220,7 @@ function photograph() {
     sound(note(i), 0.22, 'triangle', note(i), 0.2); sound(note(i) * 2, 0.1, 'sine', note(i) * 2, 0.07); if (s.pay >= 25) { shake = Math.min(0.25, s.pay / 400); INPUT.rumble(Math.min(1, s.pay / 100), 90); noise(0.08, 0.12, 900); }
     if (s.after) then(0.5, () => { reading.total = s.after.total; bump(s.after.total); float(s.after.text, film.cx, film.hy - U * 4, bright('magenta'), 2.8, 1.2); shake = 0.15; for (const q of [1, 1.26, 1.5]) sound(note(i) * q, 0.4, 'triangle', note(i) * q, 0.1); });
   }));
-  shot.ends.forEach((e, i) => then(0.65, () => { reading.total = e.total; bump(e.total); if (e.wish !== undefined) reading.wishes[e.wish] = true; float(e.wish !== undefined ? `Wish granted ${e.text}` : e.text, film.cx, film.t + film.h * 0.34, bright('green'), 2.6, 1.3); shake = 0.2; INPUT.rumble(0.7, 120); for (const q of [1, 1.25, 1.5, 2]) sound(392 * 1.12 ** i * q, 0.5, 'triangle', 392 * 1.12 ** i * q, 0.09); }));
+  shot.ends.forEach((e, i) => then(0.65, () => { reading.total = e.total; bump(e.total); if (e.wish !== undefined) reading.wishes[e.wish] = true; float(e.wish !== undefined ? `Wish granted ${e.text}` : e.text, film.cx, film.t + film.h * 0.34, bright('green'), 2.6, 1.3); shake = 0.2; INPUT.rumble(0.7, 120); for (const q of [1, 1.25, 1.5, 2]) sound(349 * 1.12 ** i * q, 0.5, 'triangle', 349 * 1.12 ** i * q, 0.09); }));
   then(0.2, () => {});
   then(1.9, () => {
     print = takePicture(); const last = pics[fam.name]; if (!last || last.got < shot.total) { pics[fam.name] = { img: print, got: shot.total }; if (!FIXED_SEED) saved.set('pics', pics); }
@@ -1158,7 +1237,7 @@ function photograph() {
   }
 }
 function farewell(fam) {
-  then(0.9, () => { for (const p of [...actors.values()]) if (p.id >= 100) dropActor(p.id); float('That is the one', film.cx, film.hy - U * 5, bright('green'), 3, 1.6); for (const [i, f] of [392, 494, 587, 784].entries()) setTimeout(() => sound(f, 0.5, 'triangle', f, 0.13), i * 110); for (const a of actors.values()) a.hop = 1; });
+  then(0.9, () => { for (const p of [...actors.values()]) if (p.id >= 100) dropActor(p.id); float('That is the one', film.cx, film.hy - U * 5, bright('green'), 3, 1.6); for (const [i, f] of [349, 440, 523, 698].entries()) setTimeout(() => sound(f, 0.5, 'triangle', f, 0.13), i * 110); for (const a of actors.values()) a.hop = 1; });
   const bye = [...BYES].sort(() => Math.random() - 0.5); fam.people.forEach((p, i) => then(0.34, () => { const a = actors.get(p.id); if (!a) return; fadeActor(a, 0.9); tweens[tweens.length - 1].free = true; if (!KIN[p.kind].thing) floatAt(p.kind === 'dog' ? 'Wuff.' : p.kind === 'baby' ? 'Ga.' : bye[i % bye.length], a.x, a.h + 0.35, a.z, '#ffffff', 1.35, 1.5); sound(note(9 - i), 0.5, 'sine', note(9 - i) * 1.5, 0.09); }));
   then(1.1, () => {}); travel(() => {});
 }
@@ -1290,6 +1369,7 @@ function paint() {
   } else put('card', '');
 }
 function draw(dt) {
+  BAND.conduct();
   const still = state === 'paused' || (state === 'help' && _helpFrom === 'paused'); if (!still) time += dt; const front = state === 'title' || (state === 'help' && _helpFrom === 'title'); $('ui').classList.toggle('off', front || state === 'over' || state === 'won'); $('ui').classList.toggle('inert', state !== 'playing');
   if (front && G.phase !== 'lane') { me.x = Math.sin(time * 0.15) * 2.2; me.z = 6.2; me.yaw = Math.atan2(me.x, me.z); reachRing.visible = tripod.visible = false; for (const m of marks) m.visible = false; }
   const damp = THREE.MathUtils.damp, lane = showing === 'lane'; camera.position.set(me.x, EYE + (lane ? 0.35 + Math.abs(Math.sin(me.bob * 1.6)) * 0.05 : 0), me.z); camera.rotation.set(0, me.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
@@ -1306,6 +1386,67 @@ function draw(dt) {
   if (leaves.visible) { const p = leaves.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i) + Math.sin(time * 1.1 + i) * dt * 0.5, y = p.getY(i) - dt * (0.3 + (i % 5) * 0.08), z = p.getZ(i); if (y < 0.03) y = 6; const ox = me.x, oz = me.z; if (x < ox - 12) x += 24; if (x > ox + 12) x -= 24; if (z < oz - 12) z += 24; if (z > oz + 12) z -= 24; p.setXYZ(i, x, y, z); } p.needsUpdate = true; }
   if (!front && !still && state !== 'over' && state !== 'won') paint();
 }
+
+// ---- THE MUSIC
+const BAND = (() => {
+let heard = null; const onScreen = () => showing === 'lane' ? 'calm' : onStage?.boss ?? 'fight';
+// Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
+const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, midi = n => LETTER[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * (+n.at(-1) + 1);
+const tune = bars => bars.map(b => { const w = b.split(' '), out = []; for (let i = 0; i < w.length; i += 2) out.push([w[i] === '-' ? null : midi(w[i]), +w[i + 1]]); return out; });
+const KIND = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], o: [0, 3, 6, 9] };
+const chord = name => { const [, r, k] = name.match(/^([A-G][#b]?)(.*)$/), at = midi(`${r}2`), tones = KIND[k].map(i => at + i); return { root: at > 45 ? at - 12 : at, fifth: (at > 45 ? at - 12 : at) + KIND[k][2], comp: tones.map(m => { while (m < 54) m += 12; return m; }).sort((a, b) => a - b) }; };
+const song = s => ({ chords: s.chords.split(' ').map(chord), bars: tune(s.bars) });
+const total = s => { s.bars.forEach((b, i) => { const n = b.reduce((a, [, l]) => a + l, 0); if (n !== s.meter) throw new Error(`bar ${i + 1} has ${n} eighths, not ${s.meter}`); }); if (s.bars.length !== s.chords.length) throw new Error('chords and bars differ in number'); return s; };
+// Plays one bar; at(k) says when eighth k falls, so a score may swing.
+const sing = (bar, at, play) => { let k = 0; for (const [m, len] of bar) { if (m !== null) play(at(k), m, at(k + len) - at(k), k); k += len; } };
+// All Together, Then: a parlour tune in F for dead relations. Read from the right, it is the Contrary Crouches'; hurried, the Quicks'; slowly, your own family's.
+const PARLOUR = total({ meter: 8, ...song({ chords: 'F D7 G7 C7 F Bb C7 F Bb F D7 Gm Bb F C7 F', bars: [
+  'C5 2 A4 1 C5 1 F5 2 C5 2', 'D5 2 C5 1 D5 1 F#5 4', 'G5 2 F5 1 D5 1 B4 2 D5 2', 'E5 3 D5 1 C5 4', 'A5 2 G5 1 F5 1 C5 2 A4 2', 'Bb4 2 D5 1 F5 1 D5 4', 'E5 2 G5 1 E5 1 Bb4 2 C5 2', 'F5 3 C5 1 A4 4',
+  'D5 2 F5 1 D5 1 Bb5 2 F5 2', 'A5 2 F5 1 C5 1 A4 4', 'A4 2 C5 1 D5 1 F#5 2 A5 2', 'G5 3 D5 1 Bb4 4', 'F5 2 D5 1 Bb4 1 D5 2 F5 2', 'C5 2 F5 1 A5 1 C6 2 A5 2', 'G5 2 E5 1 C5 1 D5 2 E5 2', 'F5 6 - 2'] }) });
+const BACKWARDS = { chords: [...PARLOUR.chords].reverse(), bars: [...PARLOUR.bars].reverse().map(b => [...b].reverse()) };
+const beat = { title: 0.25, calm: 0.215, fight: 0.205, contrary: 0.195, quick: 0.142, own: 0.3 }, base = 261.63 * 4 / 3, STEPS = [0, 2, 4, 7, 9];
+const PIECE = {
+  mix: { title: 1.23, calm: 1.4, fight: 1.48, contrary: 1.05, quick: 1.2, own: 1.12 },
+  length: b => (beat[b.mood] ?? 0) * 8,
+  bars(b, I) {
+    const e = beat[b.mood], at = k => b.t + e * (k + (k % 2 === 1 && b.mood !== 'own' ? 0.2 : 0)), i = b.n % 16, verse = Math.floor(b.n / 16), S = b.mood === 'contrary' ? BACKWARDS : PARLOUR, c = S.chords[i], bar = S.bars[i]; heard = c;
+    if (b.mood === 'own') {
+      I.pluck(at(0), c.root + 12, 0.13, -0.15, 2, 0.25); c.comp.slice(0, 3).forEach((m, j) => I.pluck(at(2 + j), m, 0.055, 0.1 + j * 0.1, 1.6, 0.25)); I.pluck(at(6), c.comp[1], 0.04, 0.2, 1.4, 0.25); I.pad(b.t, c.comp.slice(0, 3), e * 7, 0.022, 640);
+      if (b.n >= 2) sing(bar, at, (t, m, len) => { if (verse % 2) I.fiddle(t, m, len * 0.94, 0.065, -0.1); else I.pluck(t, m, 0.13, 0, 1.8, 0.4); }); return;
+    }
+    if (b.mood === 'contrary' || b.mood === 'quick') {
+      const oddly = b.mood === 'contrary'; I.bass(at(0), c.root, e * 1.6, 0.22); I.bass(at(4), c.fifth, e * 1.5, 0.18); I.drum(at(0), 110, 46, 0.32, 0.22); if (!oddly) I.drum(at(4), 105, 52, 0.22, 0.16);
+      for (const k of oddly ? [1, 3, 5, 7] : [2, 6]) { c.comp.slice(0, 3).forEach((m, j) => I.reed(at(k), m, e * 0.45, 0.028, (j - 1) * 0.4, 0.5)); I.tick(at(k), 2200, 0.055, 0.07, 0.2, 0.15); } if (i % 4 === 3) I.tick(at(6), 1700, 0.09, 0.1, 0, 0.2);
+      if (b.n >= 2) sing(bar, at, (t, m, len) => { if (oddly) I.clarinet(t, m - 12, len * 0.8, 0.085, -0.1); else I.clarinet(t, m, len * 0.75, 0.065, -0.1); if (verse % 2) I.bell(t, m + 12, 0.032, 0.3, 0.7); }); return;
+    }
+    const lane = b.mood === 'calm', title = b.mood === 'title';
+    I.pluck(at(0), c.root + 12, 0.16, -0.15, 0.4, 0.2); I.pluck(at(4), c.fifth + 12, 0.13, -0.15, 0.4, 0.2); if (lane) { I.pluck(at(2), c.comp[0], 0.07, -0.1, 0.3, 0.2); I.pluck(at(6), c.comp[1], 0.07, -0.1, 0.3, 0.2); }
+    else for (const k of [2, 6]) c.comp.slice(0, 3).forEach((m, j) => I.pluck(at(k), m, title ? 0.036 : 0.042, 0.15 + j * 0.1, 0.35, 0.3)); for (const k of [2, 6]) I.tick(at(k), 5200, 0.016, 0.12, 0.3, 0.1);
+    if (b.n < 2) return;
+    if (lane) { if (i % 8 < 4 || verse % 2) sing(bar, at, (t, m, len) => I.whistle(t, m, len * 0.82, 0.07, 0.15)); }                          // somebody whistling on the way
+    else if (title || verse % 3 === 0) sing(bar, at, (t, m, len) => I.clarinet(t, m, len * 0.84, 0.062, -0.1)); else if (verse % 3 === 1) sing(bar, at, (t, m) => I.pluck(t, m, 0.13, 0, 0.9, 0.5)); else if (i >= 8) sing(bar, at, (t, m, len) => I.fiddle(t, m - 12, len * 0.9, 0.065, -0.15));
+  },
+  stings: {
+    won: (t, I) => { ['F4', 'A4', 'C5', 'F5', 'A5', 'C6'].forEach((n, i) => I.pluck(t + i * 0.16, midi(n), 0.14, 0, 1.4, 0.5)); ['F4', 'A4', 'C5', 'F5'].forEach((n, j) => { I.fiddle(t + 1, midi(n), 1.7, 0.04, (j - 1.5) * 0.35); I.bell(t + 1, midi(n) + 24, 0.025, 0, 2); }); return 3.6; },
+    lost: (t, I) => { ['A4', 'G4', 'F4', 'D4'].forEach((n, i) => I.clarinet(t + i * 0.46, midi(n), i === 3 ? 1.5 : 0.4, 0.085, 0)); [38, 45, 50, 53].forEach((m, j) => I.pluck(t + 1.4 + j * 0.05, m + 12, 0.1, 0, 2, 0.3)); return 4.4; },
+  },
+};
+// The band follows what is on screen, not what the rules already know. K changes the volume, outside play.
+const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title';
+const setLevel = i => { MUSIC.level = LEVELS[i]; $('music-level').textContent = NAMES[i]; };
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setLevel(i); if (!FIXED_SEED) saved.set('music', i); });
+setLevel(FIXED_SEED ? 2 : saved.get('music', 2));
+function conduct() {
+  MUSIC.on = !_muted; MUSIC.under = state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+  const ended = state === 'won' || state === 'over'; if (ended && was !== state) MUSIC.sting(state === 'won' ? 'won' : 'lost'); was = state;
+  if (state === 'playing') MUSIC.mood = onScreen(); else if (ended || state === 'title') MUSIC.mood = 'title';
+}
+// Scoring climbs the scale the band is playing in; tone(i) picks from the chord it is playing now.
+const rung = (i, top = 17) => { const k = Math.max(0, Math.min(i, top)), n = STEPS.length; return base * 2 ** ((STEPS[k % n] + 12 * Math.floor(k / n)) / 12); };
+const tone = i => { const c = heard?.comp ?? [55, 59, 64]; return 440 * 2 ** ((c[i % c.length] + 12 - 69) / 12); };
+return { PIECE, conduct, rung, tone };
+})();
+// ---- END OF THE MUSIC
 
 // =============================================================================
 // THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
