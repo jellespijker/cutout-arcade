@@ -1,0 +1,1416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upstaged</title>
+<meta name="description" content="Lead a troupe of paper players through the valley, win the crowd from every rival, and write your own cards">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-rounded, 'Nunito', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; }
+canvas { display: block; } #hud[hidden] { display: none; }
+.screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; z-index: 4; background: color-mix(in srgb, var(--ink) 45%, transparent); } .screen.show { display: grid; }
+.screen > div { padding: 22px 34px; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 6px 18px 8px 16px; box-shadow: 0 8px 0 var(--deep); max-width: 680px; box-sizing: border-box; }
+.screen h1 { margin: 0 0 10px; font-size: 54px; line-height: 1; color: var(--deep); font-weight: 900; font-family: Georgia, 'Noto Serif', serif; } .screen p { margin: 8px 0; font-size: 17px; line-height: 1.4; } .screen [data-key], .screen button { pointer-events: auto; }
+#title.show { background: none; place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { width: min(430px, 46vw); } #title h1 { font-size: min(60px, 6vw); }
+#help > div { max-height: 96vh; overflow: hidden auto; pointer-events: auto; } #help table { margin: 6px auto; border-spacing: 14px 4px; font-size: 16px; text-align: left; } #help td:first-child { white-space: nowrap; }
+.key { color: var(--deep); font-weight: 800; } .dim { opacity: .78; }
+#tongue, #shopdoor span { display: inline-block; pointer-events: auto; cursor: pointer; min-height: 30px; } #tongue { text-decoration: underline; text-underline-offset: 3px; margin: 4px 0; }
+#ui { position: fixed; inset: 0; pointer-events: none; user-select: none; } #ui.off { display: none; }
+.float { position: absolute; font-weight: 900; white-space: nowrap; text-shadow: 0 0 .25em var(--ink), 0 0 .12em var(--ink); animation: rise var(--t, 1s) ease-out forwards; z-index: 3; } @keyframes rise { 0% { opacity: 0; margin-top: .8em; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -1.8em; } }
+#bar { position: absolute; top: .7em; left: 50%; transform: translateX(-50%); width: 46em; display: flex; gap: .8em; align-items: center; font-size: 1em; color: var(--paper); background: var(--ink); border-radius: .5em 1em .6em .9em; padding: .25em .9em; box-sizing: border-box; } #bar b { font-size: 1.25em; white-space: nowrap; text-shadow: 0 0 .3em var(--ink); }
+#seats { flex: 1; height: 1.3em; border: .18em solid var(--ink); border-radius: .4em; background: var(--red); overflow: hidden; } #seats i { display: block; height: 100%; background: var(--yellow); transition: width .3s; border-right: .15em solid var(--ink); }
+#road { position: absolute; top: .8em; left: 1em; font-size: 1.2em; line-height: 1.45; padding: .45em .9em; } #road, #hint, #info { background: var(--paper); color: var(--ink); border: .16em solid var(--ink); border-radius: .3em .8em .4em .7em; }
+#hint { position: absolute; left: 50%; transform: translateX(-50%); top: 2.9em; font-size: 1.15em; padding: .3em .9em; max-width: 52em; width: max-content; box-sizing: border-box; text-align: center; } .inroad #hint { top: auto; bottom: 1.2em; } #hint:empty, #info:empty, #go:empty, #road:empty { display: none; }
+#info { position: absolute; right: .8em; top: 7em; width: 16em; padding: .6em .8em; font-size: 1.1em; line-height: 1.35; } #info h3 { margin: 0; font-size: 1.15em; } #info p { margin: .3em 0 0; }
+#hand { position: absolute; left: 50%; bottom: .4em; transform: translateX(-50%); display: flex; gap: .35em; align-items: flex-end; } .inroad #hand, .inroad #bar, .inroad #go { display: none; } .inshow #road { display: none; }
+.card { width: 6.7em; height: 9.6em; box-sizing: border-box; position: relative; background: var(--paper); color: var(--ink); border: .2em solid var(--ink); border-radius: .4em .8em .5em .7em; overflow: hidden; flex: none; } #hand .card { pointer-events: auto; cursor: pointer; opacity: .62; transition: transform .12s; } #hand .card.can { opacity: 1; } #hand .card.on { transform: translateY(-1.1em) scale(1.08); border-color: var(--red); z-index: 2; opacity: 1; }
+.card img { position: absolute; left: 50%; bottom: 1.7em; height: 5.3em; transform: translateX(-50%); } .card u { position: absolute; top: .15em; left: .2em; text-decoration: none; font-weight: 900; font-size: 1.25em; line-height: 1.35em; width: 1.35em; text-align: center; border-radius: 50%; background: var(--ink); color: var(--paper); z-index: 1; }
+.card em { position: absolute; top: .3em; left: 2.45em; right: .2em; font: 700 .8em/1.05 Georgia, 'Noto Serif', serif; hyphens: auto; overflow-wrap: break-word; } .card s { position: absolute; bottom: 0; left: 0; right: 0; text-decoration: none; text-align: center; font-weight: 800; font-size: 1em; line-height: 1.6em; color: var(--ink); background: var(--k); }
+#go { position: absolute; right: .8em; bottom: 1em; pointer-events: auto; cursor: pointer; font-size: 1.3em; font-weight: 800; padding: .6em 1em; background: var(--yellow); color: var(--ink); border: .16em solid var(--ink); border-radius: .4em .8em .5em .7em; box-shadow: 0 .25em 0 var(--ink); } #go .key { color: var(--ink); } [data-device=touch] #go { display: none; }
+.tag { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center; font-weight: 800; line-height: 1.15; color: var(--paper); text-shadow: 0 0 .3em var(--ink), 0 0 .15em var(--ink); } .tag b { display: inline-block; text-shadow: none; padding: 0 .45em; background: var(--paper); color: var(--ink); border: .13em solid var(--ink); border-radius: .35em; } .tag.on b { background: var(--yellow); } .tag.aim b { background: var(--red); } .tag.tired { opacity: .6; } .tag small { font-size: .72em; }
+#stamp { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%) rotate(-3deg); opacity: 0; font: 900 3.6em/1 Georgia, 'Noto Serif', serif; text-align: center; color: var(--yellow); text-shadow: 0 0 .2em var(--ink), 0 0 .1em var(--ink), .05em .05em 0 var(--ink); transition: opacity .25s; } #stamp.on { opacity: 1; } #stamp small { display: block; font-size: .38em; margin-top: .4em; }
+#panel { position: fixed; inset: 0; display: none; place-items: center; z-index: 6; background: color-mix(in srgb, var(--ink) 40%, transparent); font-size: 16px; } #panel.show { display: grid; }
+#panel .sheet { display: flex; gap: 20px; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 6px 18px 8px 16px; box-shadow: 0 8px 0 var(--deep); padding: 16px 20px; max-width: 94vw; max-height: 92vh; box-sizing: border-box; } #panel .main { width: 460px; max-width: 58vw; display: flex; flex-direction: column; min-height: 0; } #panel .side { width: 270px; max-width: 34vw; overflow: hidden auto; } #panel .side:empty { display: none; }
+#panel h2 { margin: 0; font: 900 27px/1.1 Georgia, 'Noto Serif', serif; color: var(--deep); } #panel p { margin: 6px 0; line-height: 1.35; } #panel .rows { overflow: hidden auto; min-height: 0; }
+.row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 10px; box-sizing: border-box; border: 2px solid transparent; border-radius: 8px; cursor: pointer; } .row.on { border-color: var(--ink); background: var(--yellow); } .row.off { opacity: .5; } .row span { flex: 1; } .row img { height: 38px; } .row b { text-align: right; } .row b i { font-style: normal; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--ink); border-radius: 8px; margin: 0 5px; }
+#panel .side .card { font-size: 25px; margin: 0 auto 10px; } #panel input[type=text], #panel textarea { width: 100%; box-sizing: border-box; font: inherit; background: #fff; color: #111; border: 2px solid var(--ink); border-radius: 6px; padding: 7px; user-select: text; -webkit-user-select: text; } #panel textarea { height: 190px; font: 12px/1.3 monospace; }
+#panel svg { width: 100%; }
+@media (max-height: 500px) { .screen > div { padding: 10px 22px; } .screen h1 { font-size: 30px; } .screen p, #help table { font-size: 13.5px; margin: 4px 0; } #title > div { width: 52vw; } #title h1 { font-size: 36px; } #panel { font-size: 14px; } #panel .sheet { padding: 8px 14px; max-height: 97vh; } #panel h2 { font-size: 20px; } #panel .main { width: 54vw; } #hand { left: .5em; transform: none; font-size: 1.12em; } .inshow #hint { left: .6em; transform: none; max-width: 15em; text-align: left; top: 3em; } #hand .card + .card { margin-left: -.75em; } .inroad #hint { bottom: auto; top: 5.4em; left: 1em; transform: none; } #hand .card em { font-size: max(11px, .8em); left: 2.05em; line-height: 1; letter-spacing: -.2px; } #info { top: 4em; right: 5em; width: 14em; } #hint { max-width: 34em; } #panel .side .card { font-size: 17px; } }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="Upstaged"><meta property="og:description" content="Two troupes, one audience: every seat you win is a seat your rival loses. Wander the valley, build a troupe, and write your own cards.">
+<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>
+</head>
+<body>
+<div id="hud" hidden><span id="score">0</span><span id="best">—</span></div>
+<div id="ui" class="off"><div id="tags"></div><div id="floats"></div>
+  <div id="bar"><b id="us"></b><div id="seats"><i></i></div><b id="them"></b></div><div id="road"></div>
+  <div id="hint"></div><div id="info"></div><div id="hand"></div><div id="go"></div><div id="stamp"></div></div>
+<div id="panel"></div>
+<div id="title" class="screen show"><div>
+  <h1 data-t>Upstaged</h1>
+  <p data-t>Ten days, one cart, a troupe of paper players. Win the crowd from every rival on the road, and then at the Midwinter Gala.</p>
+  <p id="begin"></p><p id="shopdoor"></p>
+  <p id="tongue"></p><p class="dim"><span class="key" data-key="?">?</span> <span data-t>for all controls</span></p>
+</div></div>
+<div id="paused" class="screen"><div>
+  <h1 data-t>Interval</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to go on</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level">normal</b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
+</div></div>
+<div id="over" class="screen"><div>
+  <h1 id="over-title"></h1><p id="over-detail"></p><p id="over-best" class="key"></p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> to play again</p>
+</div></div>
+<div id="help" class="screen"><div>
+  <h1 data-t>How it goes</h1>
+  <p data-t>One audience watches two stages. Call acts with your stagehands, send them forward, and every seat they win is a seat the rival loses.</p>
+  <p data-t>The other side may put one blocker before each act. Then show is set against nerve, both ways. An act that performs is tired and cannot block. Acts of one kind side by side make a run: +1, +2, +3.</p>
+  <table>
+    <tr><td class="key">← → ↑ ↓</td><td data-t>Choose a card or an act; on the road: walk and turn</td></tr>
+    <tr><td class="key">Space</td><td data-t>Play it, send it forward, let it block</td></tr>
+    <tr><td class="key">F</td><td data-t>Perform, done blocking, end the turn</td></tr>
+    <tr><td class="key">C · V · B</td><td data-t>Map · your troupe · back</td></tr>
+    <tr><td class="key">Esc · M · ?</td><td data-t>Pause · sound · this page</td></tr>
+  </table>
+  <p class="dim" data-t>Press any key to close</p>
+</div></div>
+<!-- CONTROLS START -->
+<script>
+// CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
+// into the keys the game already knows. The game says what they mean right now with
+//   window.CONTROLS = () => ({ walk: true, pad: { x: 'r', y: 'Tab' }, touch: [['Space', 'Push'], ['r', 'Wait']] })
+// pad names: a b x y lb rb lt rt back l3 r3 up down left right. a is Space, b is nothing, the d-pad the arrows unless told otherwise.
+// INPUT.move and INPUT.look are the sticks, -1..1 with y down. With walk false the left stick steps like the d-pad.
+// Any element with data-key="Space" shows the name of that button on the device in hand, and can be tapped.
+(() => {
+  const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
+  const LABELS = {
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Menu' },
+    ps: { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options' },
+  };
+  for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
+  const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  // Phones let sound start only as a finger lifts, so wake the game's sound then too.
+  const Sound = window.AudioContext, sounds = []; if (Sound) window.AudioContext = class extends Sound { constructor(...a) { super(...a); sounds.push(this); } };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { for (const s of sounds) if (s.state !== 'running') s.resume().catch(() => {}); }, true);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const shown = id => document.getElementById(id)?.classList.contains('show');
+  const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
+  const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q', y: 'k' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
+  const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
+  const down = new Map();                                    // what is held: by which button, which key
+  const press = (id, key) => { if (!key || down.has(id)) return; down.set(id, key); fire('keydown', key); };
+  const release = id => { const key = down.get(id); if (key === undefined) return; down.delete(id); if (![...down.values()].includes(key)) fire('keyup', key); };
+  const tap = key => { press('tap', key); setTimeout(release, 90, 'tap'); };
+  function device(name) { if (INPUT.device === name) return; INPUT.device = name; document.documentElement.dataset.device = name; relabel(); }
+  function rumble(strength = 0.5, ms = 120) { if (INPUT.device === 'touch') navigator.vibrate?.(Math.min(ms, 60)); else if (pad && INPUT.device !== 'keys') pad.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); }
+
+  // Names on screen follow the device in hand.
+  const original = new WeakMap();
+  function nameOf(key, keys, pressed) {
+    if (INPUT.device === 'keys') return keys;
+    const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
+    return LABELS[INPUT.device][button] ?? keys;
+  }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+
+  // Gamepad.
+  let pad = null, stepAt = 0, stepWay = '';
+  const kind = p => /054c|dualsense|dualshock|playstation|sony/i.test(p.id) ? 'ps' : 'xbox';
+  const stick = (p, i) => { const x = p.axes[i] ?? 0, y = p.axes[i + 1] ?? 0, l = Math.hypot(x, y); if (l < 0.18) return { x: 0, y: 0 }; const k = Math.min(1, (l - 0.18) / 0.77) / l; return { x: x * k, y: y * k }; };
+  let touchMove = { x: 0, y: 0 };
+  function poll(now) {
+    requestAnimationFrame(poll);
+    const all = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected && p.buttons.length >= 10);
+    const busy = all.find(p => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)); if (busy) pad = busy;
+    pad = pad && all.find(p => p.index === pad.index) || all[0] || null;
+    let move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+    if (pad && document.hasFocus()) {
+      move = stick(pad, 0); look = stick(pad, 2);
+      if (busy) device(kind(pad));
+      const map = padMap();
+      NAMES.forEach((name, i) => { const b = pad.buttons[i]; if (b && (b.pressed || b.value > 0.5)) press('pad' + name, map[name] ?? null); else release('pad' + name); });
+    } else for (const name of NAMES) release('pad' + name);
+    const walking = screen() === 'playing' && wants().walk;
+    if (!walking) {                                           // the stick steps through choices
+      const big = Math.max(Math.abs(move.x), Math.abs(move.y)) > 0.55, way = !big ? '' : Math.abs(move.x) > Math.abs(move.y) ? (move.x > 0 ? 'right' : 'left') : move.y > 0 ? 'down' : 'up';
+      if (way !== stepWay || (way && now > stepAt)) { release('step'); if (way) { press('step', padMap()[way]); stepAt = now + (way === stepWay ? 170 : 380); } stepWay = way; }
+      move = { x: 0, y: 0 };
+    } else if (stepWay) { release('step'); stepWay = ''; }
+    INPUT.move = walking && (touchMove.x || touchMove.y) ? touchMove : move; INPUT.look = look;
+    paint(walking);
+  }
+
+  // Touch: a stick on the left, the actions of the moment on the right, pause at the top.
+  const style = document.createElement('style');
+  style.textContent = `html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  [data-key]{cursor:pointer;pointer-events:auto}
+  [data-device=touch] #hud{padding-right:70px}
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;font:600 15px/1.1 system-ui,sans-serif;color:var(--foreground,#ddd)} [data-device=touch] #touch{display:block}
+  #touch>*{position:absolute;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 62%,transparent);touch-action:none}
+  #touch-stick{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;pointer-events:auto}
+  #touch-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:color-mix(in srgb,var(--foreground,#ddd) 70%,transparent)}
+  #touch-pause{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;pointer-events:auto;display:grid;place-items:center} #touch-pause i{width:16px;height:18px;border:solid currentColor;border-width:0 5px}
+  #touch-acts{border:0!important;background:none!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap;gap:10px;justify-content:flex-start;align-items:flex-end;max-width:50vw}
+  #touch-acts b{pointer-events:auto;min-width:64px;min-height:56px;padding:0 14px;border-radius:28px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 72%,transparent);touch-action:none} #touch-acts b:first-child{min-height:68px;min-width:84px;border-color:var(--accent,#e90);border-radius:34px} #touch-acts b.on{background:var(--accent,#e90);color:var(--background,#111)}
+  #touch-turn{display:none;inset:0;border:0!important;background:var(--background,#111)!important;place-items:center;text-align:center;font-size:20px;padding:30px;pointer-events:auto} @media (orientation:portrait) and (max-width:700px){#touch-turn{display:grid!important}}`;
+  const layer = document.createElement('div'); layer.id = 'touch';
+  layer.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-acts"></div><div id="touch-pause" aria-label="Pause"><i></i></div><div id="touch-turn">Please turn your phone sideways</div>';
+  const $$ = id => layer.querySelector('#' + id), stickEl = $$('touch-stick'), knob = $$('touch-knob'), acts = $$('touch-acts');
+  let finger = null, drawn = '';
+  const aim = e => { const r = stickEl.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.max(1, Math.hypot(x, y)); touchMove = Math.hypot(x, y) < 0.15 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; knob.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
+  const letGo = () => { finger = null; touchMove = { x: 0, y: 0 }; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerdown', e => { finger = e.pointerId; stickEl.setPointerCapture(finger); aim(e); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === finger) aim(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(type, e => { if (e.pointerId === finger) letGo(); });
+  acts.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { b.classList.add('on'); press('touch' + e.pointerId, b.dataset.act); } });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { release('touch' + e.pointerId); acts.querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, true);
+  $$('touch-pause').addEventListener('pointerdown', () => tap('Escape'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'contextmenu']) layer.addEventListener(type, e => { e.stopPropagation(); if (e.cancelable && type !== 'pointerdown') e.preventDefault(); });   // a finger on a button is not one on the world
+  function paint(walking) {
+    const playing = screen() === 'playing'; stickEl.hidden = !walking; stickEl.style.display = walking ? '' : 'none'; $$('touch-pause').style.display = playing ? '' : 'none';
+    if (!walking && finger !== null) letGo();
+    const list = playing && INPUT.device === 'touch' ? wants().touch ?? [] : [], key = JSON.stringify(list);
+    if (key !== drawn) { drawn = key; acts.replaceChildren(...list.map(([k, label]) => { const b = document.createElement('b'); b.dataset.act = k; b.textContent = label; return b; })); }
+    relabel();
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') device('touch');
+    const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
+  }, true);
+  // Any tap closes the help, unless it was a scroll or the tap that opened it.
+  let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
+  const ready = () => {
+    let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
+    document.head.append(style); document.body.append(layer); document.documentElement.dataset.device = INPUT.device;
+    for (const [id, keys] of [['title', { space: 'Space', '?': '?' }], ['paused', { esc: 'Escape', q: 'q' }], ['over', { space: 'Space' }]]) for (const el of document.querySelectorAll(`#${id} .key`)) { const k = keys[el.textContent.trim().toLowerCase()]; if (k && !el.dataset.key) el.dataset.key = k; }
+    requestAnimationFrame(poll);
+  };
+  if (document.body) ready(); else addEventListener('DOMContentLoaded', ready);
+})();
+</script>
+<!-- CONTROLS END -->
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'upstaged';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString(lang);
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['a'], right: ['d'], turnLeft: ['ArrowLeft'], turnRight: ['ArrowRight'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  action: ['Space', 'Enter'], prev: ['ArrowLeft', 'a'], next: ['ArrowRight', 'd'], upv: ['ArrowUp', 'w'], downv: ['ArrowDown', 's'], main: ['f'], chart: ['c'], troupe: ['v'], back: ['b', 'Backspace'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
+};
+const keyBinding = event => {
+  const key = event.key.toLowerCase();
+  return /^[a-z/?]$/.test(key) ? key : event.code;
+};
+const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
+const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
+addEventListener('keydown', event => {
+  const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
+  if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(key); _stepPressed.add(key); }
+  _held.set(event.code, key);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); MUSIC.start(_audio, BAND.PIECE); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME
+// =============================================================================
+// ---- KIT: paper cut-outs in a 3D world. Tested; build on it, and delete what the game does not use.
+const DARK = PALETTE.mode === 'dark';
+const BLOOM = DARK;
+const mix = (a, b, t) => '#' + new THREE.Color(PALETTE[a] ?? a).lerp(new THREE.Color(PALETTE[b] ?? b), t).getHexString();
+const PAPER = DARK ? mix('foreground', '#ffffff', 0.72) : mix('background', '#ffffff', 0.6);
+const INK = mix(DARK ? 'background' : 'foreground', '#000000', 0.55);
+const BONE = DARK ? mix('foreground', '#ffffff', 0.5) : mix('background', '#ffffff', 0.5);
+const shade = (c, k = 0.3) => mix(c, '#000000', k), pale = (c, k = 0.4) => mix(c, '#ffffff', k), bright = name => mix(name, DARK ? '#ffffff' : '#000000', 0.25);
+const WHITE = new THREE.Color('#ffffff'), tmp = new THREE.Vector3();
+const V2 = pts => pts.map(([x, y]) => new THREE.Vector2(x, y));
+const poly = pts => new THREE.Shape(V2(pts));
+const flip = pts => pts.map(([x, y]) => [-x, y]);
+const curve = (pts, closed) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), closed, 'centripetal');
+const blob = pts => new THREE.Shape(curve(pts, true).getPoints(pts.length * 7).slice(0, -1).map(p => new THREE.Vector2(p.x, p.y)));
+const oval = (rx, ry = rx, n = 36) => poly(Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * rx, Math.sin(i / n * 6.2832) * ry]));
+const spiky = (n, r1, r2, turn = Math.PI / 2, ry = 1) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = turn + i / n * Math.PI, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r * ry]; }));
+const petal = (n, r, dent) => poly(Array.from({ length: n * 12 }, (_, i) => { const a = i / (n * 12) * 6.2832, q = r * (1 - dent + dent * Math.abs(Math.cos(a * n / 2))); return [Math.cos(a) * q, Math.sin(a) * q]; }));
+// A strip following a line, as wide as width(t): tentacles, kelp, ropes, ribs.
+function ribbon(pts, width, n = 26) {
+  const c = curve(pts, false), w = typeof width === 'function' ? width : t => width * (1 - t * 0.85), left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), k = Math.max(0.008, w(t)); left.push([p.x - d.y * k, p.y + d.x * k]); right.push([p.x + d.y * k, p.y - d.x * k]); }
+  return poly([...left, ...right.reverse()]);
+}
+// A fixed scatter for looks only, so it never moves the round's own luck.
+const scatter = (() => { let s = 12345; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
+
+let grain, inkMaterial, composer = null, cards = new Map(), swaying = false;   // cards: one set of materials per colour; start a new Map per model so it can flash alone
+const swell = { value: 0 };                                                     // set to the time every frame: what is cut with sway leans with it
+// Paper with a drawn grain: flecks, and short strokes of hatching.
+function paperTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { const v = scatter() > 0.5 ? 255 : 160; g.fillStyle = `rgba(${v},${v},${v},.12)`; g.fillRect(scatter(0, 512), scatter(0, 512), scatter(1, 4), 1); }
+  for (let i = 0; i < 60; i++) { const x = scatter(0, 512), y = scatter(0, 512), n = Math.floor(scatter(3, 8)), l = scatter(14, 34); g.strokeStyle = 'rgba(20,20,20,.2)'; g.lineWidth = 1.6; for (let k = 0; k < n; k++) { g.beginPath(); g.moveTo(x + k * 6, y + scatter(-3, 3)); g.lineTo(x + k * 6 - l * 0.6, y + l + scatter(-5, 5)); g.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 0.3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+// Plants lean with the swell: the further from its root, the more a point moves.
+function sways(m) {
+  m.onBeforeCompile = s => { s.uniforms.swell = swell; s.vertexShader = `attribute float sway;\nuniform float swell;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += (sin(swell * 1.1 + position.z * 1.7 + position.y * 0.7) + 0.4) * sway;'); };
+  m.customProgramCacheKey = () => 'sways';
+  return m;
+}
+const face = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, map: grain, roughness: 1, emissive: glow ? color : '#000000', emissiveIntensity: glow });
+function stock(color, glow = 0) {
+  const key = color + glow;
+  if (!cards.has(key)) { const mats = [face(color, glow), new THREE.MeshStandardMaterial({ color: mix(color, '#ffffff', 0.4), roughness: 1 }), inkMaterial]; if (swaying) mats.forEach((m, i) => { mats[i] = sways(i === 2 ? m.clone() : m); }); cards.set(key, mats); }
+  return cards.get(key);
+}
+// One flat piece: its face, its cut edge, and a line of ink drawn just inside the outline.
+function sheet(shape, thick, ink) {
+  const body = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 });
+  // A sliver with no area has no direction, and one such point would black out the glow.
+  const N = body.attributes.normal; for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 0.5)) N.setXYZ(i, 0, 0, 1);
+  if (!ink) return body;
+  const p = shape.getPoints(10), n = p.length, pts = p[0].distanceTo(p[n - 1]) < 1e-6 ? p.slice(0, -1) : p, m = pts.length, way = THREE.ShapeUtils.area(pts) > 0 ? 1 : -1;
+  const inner = pts.map((q, i) => { const a = pts[(i + m - 1) % m], b = pts[(i + 1) % m], e = new THREE.Vector2(q.x - a.x, q.y - a.y).normalize(), f = new THREE.Vector2(b.x - q.x, b.y - q.y).normalize(), x = -(e.y + f.y), y = e.x + f.x, l = Math.hypot(x, y) || 1, w = ink * (0.75 + 0.5 * Math.abs(Math.sin(i * 0.37))); return [q.x + x / l * w * way, q.y + y / l * w * way]; });
+  const position = [...body.attributes.position.array], normal = [...body.attributes.normal.array], uv = [...body.attributes.uv.array], start = position.length / 3, z = thick + 0.012;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, A = [pts[i].x, pts[i].y], B = [pts[j].x, pts[j].y], C = inner[j], D = inner[i]; for (const q of way > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) { position.push(q[0], q[1], z); normal.push(0, 0, 1); uv.push(q[0], q[1]); } }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  for (const g of body.groups) out.addGroup(g.start, g.count, g.materialIndex);
+  out.addGroup(start, position.length / 3 - start, 2);
+  return out;
+}
+function cut(parent, shape, color, at = [0, 0, 0], { glow = 0, turn = 0, size = 1, thick = 0.06, mats = null, ink = 0.035, sway = 0 } = {}) {
+  const mesh = new THREE.Mesh(sheet(shape, thick, ink), mats ?? stock(PALETTE[color] ?? color, glow));
+  mesh.position.set(...at); mesh.rotation.z = turn; mesh.scale.set(size, size, 1); mesh.userData.sway = sway;
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function joint(parent, at, sway = 0) { const j = new THREE.Group(); j.position.set(...at); j.userData.sway = sway; parent.add(j); return j; }
+// Bakes many standees into a few meshes, one for each colour of card.
+function bake(group) {
+  group.updateMatrixWorld(true);
+  const by = new Map();
+  group.traverse(m => { if (m.isMesh) { if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(m); } });
+  return [...by].map(([material, meshes]) => {
+    const data = { position: [], normal: [], uv: [] }, sway = [], geometry = new THREE.BufferGeometry(), v = new THREE.Vector3(), turn = new THREE.Matrix3(); let start = 0;
+    for (const side of [0, 1, 2]) {
+      for (const m of meshes) { const { position: P, normal: N, uv: T } = m.geometry.attributes; turn.getNormalMatrix(m.matrixWorld);
+        for (const gr of m.geometry.groups) if (gr.materialIndex === side) for (let i = gr.start; i < gr.start + gr.count; i++) { const root = P.getY(i); v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); data.position.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(turn).normalize(); if (!(v.lengthSq() > 0.5)) v.set(0, 0, 1); data.normal.push(v.x, v.y, v.z); data.uv.push(T.getX(i) + m.matrixWorld.elements[12], T.getY(i) + m.matrixWorld.elements[14]); sway.push(Math.abs(root) * m.userData.sway * 2); } }
+      geometry.addGroup(start, data.position.length / 3 - start, side); start = data.position.length / 3;
+    }
+    for (const [name, list] of Object.entries(data)) geometry.setAttribute(name, new THREE.Float32BufferAttribute(list, name === 'uv' ? 2 : 3));
+    geometry.setAttribute('sway', new THREE.Float32BufferAttribute(sway, 1));
+    return { geometry, material };
+  });
+}
+let motes, sparks; const sparkBits = [];
+function buildSparks() {
+  const make = (n, size, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  motes = make(90, 0.13, 0.55); sparks = make(320, 0.2, 1);
+  const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, scatter(-6, 6), scatter(0.2, 6), scatter(-20, -3));
+  for (let i = 0; i < 320; i++) { sparkBits.push({ life: 0, v: new THREE.Vector3() }); sparks.geometry.attributes.position.setY(i, -50); }
+}
+let sparkNext = 0;
+function burst(x, y, z, color, n, power = 4) {
+  const p = sparks.geometry.attributes.position, c = sparks.geometry.attributes.color, col = new THREE.Color(PALETTE[color] ?? color);
+  for (let k = 0; k < n; k++) { const i = sparkNext = (sparkNext + 1) % sparkBits.length, a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = power * (0.3 + Math.random()); p.setXYZ(i, x, y, z); c.setXYZ(i, col.r, col.g, col.b); sparkBits[i].life = 0.6 + Math.random() * 0.7; sparkBits[i].v.set(Math.cos(a) * s * v, u * v + 1.5, Math.sin(a) * s * v); }
+  c.needsUpdate = true;
+}
+
+// Sparks and drifting motes: call every frame.
+function drawSparks(dt, time) {
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + dt * (0.08 + (i % 5) * 0.03); if (y > 6) y = 0.1; mp.setXYZ(i, mp.getX(i) + Math.sin(time * 0.6 + i) * dt * 0.12, y, mp.getZ(i)); } mp.needsUpdate = true;
+  const sp = sparks.geometry.attributes.position; sparkBits.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.v.multiplyScalar(1 - 1.6 * dt); b.v.y -= 5 * dt; if (b.life <= 0) sp.setXYZ(i, 0, -50, 0); else sp.setXYZ(i, sp.getX(i) + b.v.x * dt, sp.getY(i) + b.v.y * dt, sp.getZ(i) + b.v.z * dt); }); sp.needsUpdate = true;
+}
+// Glow for dark themes. Keep it faint: paper is matte.
+function buildGlow() {
+  if (!DARK) return;
+  composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.5, 0.85)); composer.addPass(new THREE.OutputPass());
+}
+// Sky as a vertical fade into the fog colour, which everything far off takes on.
+function setSky(top, haze, near = 11, far = 40) {
+  if (!scene.background?.isTexture) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace; }
+  const g = scene.background.image.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 256); fall.addColorStop(0, top); fall.addColorStop(0.45, haze); fall.addColorStop(1, haze); g.fillStyle = fall; g.fillRect(0, 0, 8, 256); scene.background.needsUpdate = true;
+  scene.fog.color.set(haze); scene.fog.near = near; scene.fog.far = far;
+}
+// The queue: rules settle at once, the screen then acts them out step by step. Run stepQueue from update(dt), and take input only when !busy().
+let seq = [], seqTime = 0, tweens = [];
+const busy = () => seq.length > 0 || seqTime > 0, then = (wait, fn) => seq.push([wait, fn]), tween = (seconds, fn) => tweens.push({ t: 0, seconds, fn }), ease = t => t * t * (3 - 2 * t);
+function stepQueue(dt) {
+  for (const t of tweens) { t.t = Math.min(1, t.t + dt / t.seconds); t.fn(t.t); }
+  tweens = tweens.filter(t => t.t < 1);
+  if (!busy()) { seqTime = 0; return; }
+  seqTime -= dt;
+  while (seqTime <= 0 && seq.length && state === 'playing') { const [wait, fn] = seq.shift(), rest = seq; seq = []; fn(); seq = [...seq, ...rest]; seqTime += wait; }   // what fn queues comes before the rest
+  if (!seq.length && seqTime < 0) seqTime = 0;
+}
+function clearQueue() { seq = []; seqTime = 0; tweens = []; }
+// Words that pop over the scene. floatAt takes a point in the world.
+function float(text, x, y, color, size = 1.6, seconds = 1) { const el = document.createElement('div'); el.className = 'float'; el.textContent = text; el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}em;--t:${seconds}s;transform:translate(-50%,-50%)`; el.addEventListener('animationend', () => el.remove()); $('floats').append(el); }
+function floatAt(text, point, color, size = 2, seconds = 1.2) { tmp.copy(point).project(camera); if (tmp.z < 1) float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, color, size, seconds); }
+// First-person walking without pointer lock, which would swallow Esc: W/S and A/D walk, arrows turn, dragging looks round.
+const me = { x: 0, z: 0, yaw: 0, pitch: -0.06, bob: 0, eye: 1.65 }; let dragging = null;
+renderer.domElement.addEventListener('pointerdown', e => { dragging = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { dragging = null; });
+addEventListener('pointermove', e => { if (!dragging || state !== 'playing') return; me.yaw += (e.clientX - dragging[0]) * 0.0035; me.pitch = THREE.MathUtils.clamp(me.pitch + (e.clientY - dragging[1]) * 0.002, -0.5, 0.4); dragging = [e.clientX, e.clientY]; });
+function walk(dt, speed = 3, allowed = () => true) {   // returns how far you moved
+  me.yaw += ((isHeld('turnLeft') ? 1 : 0) - (isHeld('turnRight') ? 1 : 0)) * 1.7 * dt - INPUT.look.x * 2.3 * dt;
+  me.pitch = THREE.MathUtils.clamp(me.pitch - INPUT.look.y * 1.4 * dt, -0.5, 0.4);
+  const f = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0) - INPUT.move.y, s = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0) + INPUT.move.x, l = Math.hypot(f, s); if (l < 0.05) return 0;
+  const step = speed * dt * Math.min(1, l) / l, dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * step, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * step, x0 = me.x, z0 = me.z;
+  if (allowed(me.x + dx, me.z)) me.x += dx; if (allowed(me.x, me.z + dz)) me.z += dz;
+  const moved = Math.hypot(me.x - x0, me.z - z0); me.bob += moved; return moved;
+}
+function placeEye() { camera.position.set(me.x, me.eye + Math.abs(Math.sin(me.bob * 2.2)) * 0.05, me.z); camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+let U = 16; const uiScale = () => { U = Math.min(innerWidth / 80, innerHeight / 50); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight); };   // #ui is 80em x 50em, or wider or taller
+// ---- END OF KIT
+
+// ---- RULES: no drawing here. Two troupes and ONE audience: every seat you win is a seat the rival loses.
+// Every card, ours and yours, is plain data in one format; its text is written from that data. See cleanCard() for the format.
+const DAYS_OF = () => G.rules.days, KINDS = ['laugh', 'weep', 'fright', 'song'];
+const TRAITS = { quick: 'Quick', stilts: 'On stilts', bold: 'Bold', steady: 'Steady', thick: 'Thick-skinned', shy: 'Shy' };
+const TRAIT_TEXT = { quick: 'may perform at once', stilts: 'only stopped by acts on stilts', bold: 'what the blocker cannot stop still wins seats', steady: 'performs without getting tired', thick: 'takes 1 less from everything', shy: 'never performs, only blocks' };
+const WHENS = ['enter', 'perform', 'exit', 'turn'], DOS = ['win', 'draw', 'hit', 'cheer', 'grow', 'tire', 'home', 'extra', 'crew'], WHOS = ['pick', 'all', 'kin', 'self'];
+const NEEDS_WHO = { hit: ['pick', 'all'], cheer: ['pick', 'all', 'kin', 'self'], grow: ['pick', 'all', 'kin', 'self'], tire: ['pick', 'all'], home: ['pick'] }, NO_NUMBER = ['tire', 'home'];
+const BODIES = ['person', 'round', 'tall', 'bird', 'beast', 'box', 'dragon', 'star'], HATS = ['none', 'top', 'crown', 'cone', 'bow', 'flower', 'horns', 'bowler'], HOLDS = ['none', 'pie', 'trumpet', 'umbrella', 'balloon', 'drum', 'lantern', 'flag'], COLORS = ['red', 'yellow', 'blue', 'green', 'magenta', 'cyan', 'orange', 'foreground'];
+const act = (id, name, kind, cost, show, nerve, fig, traits = '', ...fx) => ({ id, name, type: 'act', kind, cost, show, nerve, traits: traits ? traits.split(' ') : [], fx: fx.map(readFx), fig: readFig(fig) });
+const stunt = (id, name, kind, cost, fig, ...fx) => ({ id, name, type: 'stunt', kind, cost, show: 0, nerve: 0, traits: [], fx: fx.map(f => readFx(`use ${f}`)), fig: readFig(fig) });
+function readFx(t) { const [when, what, n, who] = t.split(' '); return { when, do: what, n: +n || 0, who: who ?? null }; }
+function readFig(t) { const [body, color, hat, hold] = t.split(' '); return { body, color, hat: hat ?? 'none', hold: hold ?? 'none' }; }
+const BUILT_IN = [
+  act('pie', 'The Pie Man', 'laugh', 1, 2, 1, 'round yellow bowler pie'), act('goose', 'Laughing Goose', 'laugh', 1, 1, 2, 'bird foreground bow', '', 'perform cheer 1 kin'),
+  act('horse', 'Two-Man Horse', 'laugh', 3, 3, 3, 'beast orange bow', '', 'exit extra 1'), act('waiter', 'The Slow Waiter', 'laugh', 2, 1, 3, 'tall foreground none pie', '', 'turn grow 1 self'),
+  act('baron', 'The Custard Baron', 'laugh', 5, 5, 6, 'round yellow crown pie', 'bold'), act('tumblers', 'The Tumbling Plums', 'laugh', 4, 2, 3, 'round magenta cone', '', 'enter extra 2'),
+  act('clown', 'Sad Clown, Glad Shoes', 'laugh', 2, 3, 2, 'person red cone balloon'), stunt('peel', 'Banana Skin', 'laugh', 1, 'star yellow', 'tire 0 pick', 'draw 1'), stunt('pieflight', 'Pie, Airborne', 'laugh', 2, 'round yellow none pie', 'hit 3 pick'),
+  act('dog', 'Wet Dog', 'weep', 1, 1, 3, 'beast blue flower'), act('glove', 'The Lost Glove', 'weep', 1, 1, 1, 'star cyan', '', 'enter draw 1'),
+  act('moon', 'Moon on a String', 'weep', 3, 2, 3, 'star yellow bow', 'stilts', 'enter win 2'), act('bye', 'The Long Goodbye', 'weep', 4, 3, 5, 'tall blue flower umbrella', '', 'exit win 3'),
+  act('sailor', 'The Old Sailor', 'weep', 2, 2, 3, 'person blue bowler lantern'), act('onion', 'The Onion Queen', 'weep', 5, 4, 5, 'round magenta crown', '', 'enter hit 2 all'),
+  act('kite', 'Runaway Kite', 'weep', 2, 2, 1, 'star red bow', 'stilts quick'), stunt('letter', 'A Letter from Home', 'weep', 2, 'box foreground bow', 'draw 2'), stunt('farewell', 'Called Away', 'weep', 2, 'box blue none umbrella', 'home 0 pick'),
+  act('shadow', 'The Big Shadow', 'fright', 3, 4, 2, 'tall foreground horns', '', 'enter tire 0 pick'), act('door', 'The Creaking Door', 'fright', 1, 0, 4, 'box orange horns', 'shy'),
+  act('wolf', 'Wolf in a Hat', 'fright', 2, 3, 1, 'beast red top', 'quick'), act('trap', 'The Trapdoor', 'fright', 2, 1, 2, 'box red', '', 'enter hit 2 pick'),
+  act('dragon', 'Paper Dragon', 'fright', 6, 6, 5, 'dragon green horns lantern', 'stilts', 'perform hit 1 all'), act('owl', 'The Night Owl', 'fright', 3, 2, 3, 'bird magenta horns', 'stilts steady'),
+  act('giant', 'Half a Giant', 'fright', 4, 5, 3, 'tall green none', 'thick'), stunt('boo', 'Boo', 'fright', 1, 'star foreground horns', 'hit 2 pick'), stunt('thunder', 'Tin Thunder', 'fright', 4, 'star yellow none drum', 'hit 3 all'),
+  act('whistler', 'The Whistler', 'song', 1, 1, 1, 'person green cone', 'quick', 'perform win 1'), act('drummer', 'Kettle Drummer', 'song', 2, 2, 2, 'round red none drum', '', 'enter cheer 1 all'),
+  act('crows', 'Barbershop Crows', 'song', 3, 3, 2, 'bird foreground bowler', 'stilts'), act('clock', 'Singing Clock', 'song', 3, 1, 4, 'box cyan flower', '', 'turn win 1'),
+  act('soprano', 'The Tall Soprano', 'song', 4, 4, 4, 'tall magenta crown', '', 'perform cheer 1 kin'), act('band', 'One-Man Band', 'song', 5, 4, 4, 'person orange top drum', '', 'enter grow 1 all'),
+  act('trumpet', 'The Unasked Trumpet', 'song', 2, 2, 2, 'person yellow top trumpet', 'thick'), stunt('encore', 'Encore', 'song', 1, 'star magenta', 'cheer 3 pick'), stunt('chorus', 'Everybody Now', 'song', 3, 'star green none trumpet', 'cheer 2 all'),
+];
+const EXTRA = act('extra', 'An Extra', 'laugh', 0, 1, 1, 'person foreground');
+let CARDS = Object.fromEntries([...BUILT_IN, EXTRA].map(c => [c.id, c]));
+const learnCards = list => { CARDS = Object.fromEntries([...BUILT_IN, EXTRA, ...list].map(c => [c.id, c])); };
+// ---- Writing your own. Anything from outside goes through cleanCard: what it does not know is dropped, numbers are kept in bounds.
+const whole = (v, lo, hi, or) => Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.round(+v))) : or, among = (v, list, or) => list.includes(v) ? v : or;
+function cleanCard(c, i = 0) {
+  if (!c || typeof c !== 'object') return null; const type = among(c.type, ['act', 'stunt'], 'act'), name = String(c.name ?? '').replace(/[\u0000-\u001f\u00ad]/g, '').trim().slice(0, 28); if (!name) return null;
+  const fx = (Array.isArray(c.fx) ? c.fx : []).map(f => { if (!f || !DOS.includes(f.do)) return null; const whos = NEEDS_WHO[f.do]; let who = whos ? among(f.who, whos, whos[0]) : null; if (type === 'stunt' && who === 'self') who = 'pick'; const when = type === 'stunt' ? 'use' : among(f.when, WHENS, 'enter'); if (when !== 'enter' && when !== 'use' && who === 'pick') who = f.do === 'cheer' || f.do === 'grow' ? 'self' : f.do === 'home' ? 'pick' : 'all'; return { when, do: f.do, n: NO_NUMBER.includes(f.do) ? 0 : whole(f.n, 1, f.do === 'draw' || f.do === 'extra' ? 3 : 9, 1), who }; }).filter(Boolean).slice(0, 3);
+  if (type === 'stunt' && !fx.length) fx.push({ when: 'use', do: 'draw', n: 1, who: null });
+  const f = c.fig ?? {}; return { id: /^my-[a-z0-9]{1,16}$/.test(c.id) ? c.id : `my-${Date.now().toString(36)}${i}`, name, type, kind: among(c.kind, KINDS, 'laugh'), cost: whole(c.cost, 0, 9, 1), show: type === 'act' ? whole(c.show, 0, 9, 1) : 0, nerve: type === 'act' ? whole(c.nerve, 1, 9, 1) : 0, traits: type === 'act' && Array.isArray(c.traits) ? Object.keys(TRAITS).filter(t => c.traits.includes(t)) : [], fx, fig: { body: among(f.body, BODIES, 'person'), color: among(f.color, COLORS, 'red'), hat: among(f.hat, HATS, 'none'), hold: among(f.hold, HOLDS, 'none') } };
+}
+const PACK_MAX = 60;
+function readPack(text) { let d = JSON.parse(text); d = Array.isArray(d) ? d : d?.cards ?? [d]; const seen = new Set(), out = []; for (const [i, c] of d.slice(0, PACK_MAX).entries()) { const k = cleanCard(c, i); if (k) { while (seen.has(k.id)) k.id = `my-${Date.now().toString(36)}x${i}`; seen.add(k.id); out.push(k); } } return out; }
+const writePack = cards => JSON.stringify({ game: 'upstaged', version: 1, cards }, null, 1);
+// What a card is worth, in stagehands: the workshop shows this, the shops charge by it, and rivals choose by it.
+const FX_WORTH = { win: 0.9, draw: 1.8, hit: 1.2, cheer: 0.7, grow: 2, tire: 1.4, home: 2.6, extra: 1.7, crew: 1 }, WHEN_WORTH = { enter: 1, use: 1, perform: 1.7, exit: 0.7, turn: 2.6 }, TRAIT_WORTH = { quick: 0.9, stilts: 1.3, bold: 0.7, steady: 1, thick: 1.4, shy: -1.6 };
+function points(c) { let p = c.type === 'act' ? c.show * 1.05 + c.nerve * 0.95 : 0.6; for (const t of c.traits) p += TRAIT_WORTH[t] * (t === 'shy' ? c.show ? 1 : 0.4 : 1); for (const f of c.fx) p += FX_WORTH[f.do] * Math.max(1, f.n) * WHEN_WORTH[f.when] * (f.who === 'all' ? 2 : f.who === 'kin' ? 1.4 : f.who === 'self' ? 0.6 : 1); return p; }
+const fairCost = c => Math.max(0, Math.min(9, Math.round((points(c) - 1) / 2.05)));
+// ---- House rules
+const RULES = { days: { name: 'Days until the Gala', of: [6, 8, 10, 12, 14], or: 10 }, crowd: { name: 'Size of the audience', of: [60, 80, 100, 125, 150], or: 100, unit: '%' }, hand: { name: 'Cards in your first hand', of: [3, 4, 5, 6, 7], or: 5 }, crew: { name: 'Most stagehands', of: [5, 6, 8, 10], or: 8 }, purse: { name: 'Coins to start with', of: [0, 10, 25, 50], or: 10 }, rivals: { name: 'Rivals', of: ['gentle', 'fair', 'fierce'], or: 'fair' }, stake: { name: 'Play for an act', of: ['yes', 'no'], or: 'yes' }, mine: { name: 'Your own cards', of: ['everywhere', 'shops', 'start', 'off'], or: 'everywhere' } };
+const cleanRules = r => Object.fromEntries(Object.entries(RULES).map(([k, o]) => [k, among(r?.[k], o.of, o.or)]));
+const PROPS = {
+  hand: { name: 'A Spare Hand', text: 'One more stagehand in your first turn, and ever after.' }, rope: { name: 'Velvet Rope', text: 'Three seats come to you before the show starts.' },
+  prompter: { name: 'The Prompter', text: 'One more card in your first hand.' }, axle: { name: 'Greased Axle', text: 'The road takes a third less time.' },
+  chicken: { name: 'Rubber Chicken', text: 'Your laughs have +1 show.', kind: 'laugh' }, hankies: { name: 'Box of Hankies', text: 'Your weepies have +1 show.', kind: 'weep' }, thunder: { name: 'Sheet of Tin', text: 'Your frights have +1 show.', kind: 'fright' }, fork: { name: 'Tuning Fork', text: 'Your songs have +1 show.', kind: 'song' },
+  bell: { name: 'Loud Bell', text: 'A run adds +2 a step instead of +1.' }, curtain: { name: 'Red Curtain', text: 'All your acts have +1 nerve.' },
+};
+const PLACES = [
+  { id: 'butterwick', name: 'Butterwick', x: 0, z: 34, t: 'town' }, { id: 'nether', name: 'Nether Button', x: -46, z: 24, t: 'town' }, { id: 'tilt', name: 'Tilt', x: 48, z: 16, t: 'town' },
+  { id: 'plum', name: 'Plumhollow', x: -30, z: -28, t: 'town' }, { id: 'hum', name: 'Upper Hum', x: 32, z: -36, t: 'town' },
+  { id: 'glass', name: 'The Looking-Glass', x: -58, z: -8, t: 'house', boss: 'mirror', level: 3 }, { id: 'slope', name: 'The Crooked Playhouse', x: 60, z: -14, t: 'house', boss: 'hole', level: 2 }, { id: 'dark', name: 'The Dark Theatre', x: 2, z: -58, t: 'house', boss: 'dark', level: 4 },
+  { id: 'gala', name: 'The Midwinter Gala', x: 0, z: -6, t: 'gala', boss: 'encore', level: 5 },
+];
+const ROADS = [[0, 1], [0, 2], [0, 8], [1, 5], [1, 8], [2, 6], [2, 8], [3, 5], [3, 7], [3, 8], [4, 6], [4, 7], [4, 8]];
+const RIVALS = [
+  { id: 'bramble', name: 'Bramble & Daughter', likes: ['laugh', 'song'] }, { id: 'sniff', name: 'Mister Sniff', likes: ['weep', 'laugh'] }, { id: 'hoot', name: 'The Hoot Sisters', likes: ['song', 'weep'] },
+  { id: 'gloam', name: 'Professor Gloam', likes: ['fright', 'weep'] }, { id: 'tuppence', name: 'Tuppence the Loud', likes: ['song', 'fright'] }, { id: 'sprat', name: 'Captain Sprat', likes: ['fright', 'laugh'] },
+];
+const BOSSES = {
+  mirror: { name: 'Madame Mirror', likes: ['song', 'weep'], note: 'Every third turn her looking-glass makes a copy of your strongest act, for her.' },
+  hole: { name: 'Old Askew', likes: ['laugh', 'fright'], note: 'Half his floor is missing. Neither stage holds more than three acts.' },
+  dark: { name: 'The Lamplighter', likes: ['fright', 'song'], note: 'Every second turn of his the lamps go out, and you cannot block.' },
+  encore: { name: 'The Grand Encore', likes: ['song', 'laugh', 'weep', 'fright'], note: 'The first act he loses in a turn goes back to his hand.' },
+};
+let G = null;
+const roll = () => { G.seed = (G.seed + 0x6d2b79f5) >>> 0; let t = Math.imul(G.seed ^ (G.seed >>> 15), G.seed | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const dice = n => Math.floor(roll() * n), oneOf = a => a[dice(a.length)], shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = dice(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const owns = id => G.props.includes(id), card = (id, plus = 0) => ({ id, plus, uid: G.uid++ }), def = c => CARDS[c.id];
+const pool = who => { const mine = G.own.map(c => c.id), use = G.rules.mine === 'everywhere' || (who === 'shop' && G.rules.mine === 'shops'); return [...BUILT_IN.map(c => c.id), ...(use ? mine : [])]; };
+function newGame(seed, rules = {}, own = []) {
+  rules = cleanRules(rules); own = rules.mine === 'off' ? [] : JSON.parse(JSON.stringify(own));   // a copy: writing cards later does not change a run
+  learnCards(own);
+  G = { v: 2, seed: seed >>> 0, uid: 1, phase: 'road', rules, own, x: 0, z: 40, clock: 0, coins: rules.purse, props: [], deck: [], laurels: [], shops: {}, rivals: [], trunks: [], booking: null, show: null, spoils: null, town: null, wins: 0, losses: 0, best: 0, won: false };
+  G.deck = ['pie', 'pie', 'clown', 'clown', 'dog', 'dog', 'sailor', 'sailor', 'whistler', 'whistler', 'trumpet', 'trumpet', 'wolf', 'trap', 'encore', 'boo'].map(id => card(id));
+  if (rules.mine === 'start') own.forEach(c => G.deck.push(card(c.id)));
+  for (let i = 0; i < 6; i++) G.rivals.push(newRival(i));
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + roll(), r = 22 + roll() * 30; G.trunks.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, open: false }); }
+  newBooking(); return G;
+}
+const day = () => Math.min(DAYS_OF(), Math.floor(G.clock) + 1);
+// Wandering rivals: each walks up and down one road. They get better as the days go by.
+function newRival(i) {
+  const r = RIVALS[i], road = dice(ROADS.length), level = Math.max(1, Math.min(4, 1 + Math.floor(G.clock / DAYS_OF() * 3.3) + (roll() < 0.35 ? 1 : 0)));
+  return { who: i, road, at: 0.3 + roll() * 0.4, way: roll() < 0.5 ? 1 : -1, level, pushy: roll() < 0.3, rest: 0 };
+}
+const rivalAt = r => { const [a, b] = ROADS[r.road].map(i => PLACES[i]); return [a.x + (b.x - a.x) * r.at, a.z + (b.z - a.z) * r.at]; };
+function stepRivals(units) {
+  for (const r of G.rivals) { const [a, b] = ROADS[r.road].map(i => PLACES[i]), len = Math.hypot(a.x - b.x, a.z - b.z); r.at += r.way * units * 0.35 / len; if (r.at > 0.8) { r.at = 0.8; r.way = -1; } if (r.at < 0.2) { r.at = 0.2; r.way = 1; } r.rest = Math.max(0, r.rest - units); }
+}
+const ROAD_DAY = 120;   // so many paces in a day
+function passTime(units) { G.clock += units / ROAD_DAY * (owns('axle') ? 2 / 3 : 1); if (G.booking && G.clock > G.booking.by) newBooking(); return G.clock >= DAYS_OF(); }
+function newBooking() { const towns = PLACES.filter(p => p.t === 'town' && Math.hypot(p.x - G.x, p.z - G.z) > 25), t = oneOf(towns), left = Object.keys(PROPS).filter(p => !owns(p)); G.booking = G.clock > DAYS_OF() - 2 || !left.length ? null : { town: t.id, by: Math.floor((G.clock + 1.6) * 2) / 2, prop: oneOf(left) }; }
+// ---- towns
+const priceOf = id => 4 + Math.max(CARDS[id].cost, fairCost(CARDS[id])) * 3, PROP_PRICE = 18, DISMISS = 2, SMALLEST = 12, rehearsal = c => 5 + c.plus * 4;
+function visit(id) {
+  let s = G.shops[id]; const d = day(), out = { booked: null };
+  if (!s || s.day !== d) { const ids = shuffled(pool('shop')), left = shuffled(Object.keys(PROPS).filter(p => !owns(p))); s = G.shops[id] = { day: d, acts: ids.slice(0, 5), prop: left[0] ?? null }; const mine = ids.slice(5).find(x => x.startsWith('my-')); if (mine && !s.acts.some(x => x.startsWith('my-'))) s.acts[4] = mine; }   // one of your own is always for sale
+  if (G.booking?.town === id) { if (!owns(G.booking.prop)) { G.props.push(G.booking.prop); out.booked = G.booking.prop; if (s.prop === out.booked) s.prop = null; } newBooking(); }
+  G.phase = 'town'; G.town = id; return out;
+}
+function buyAct(k) { const s = G.shops[G.town], id = s.acts[k]; if (!id || G.coins < priceOf(id)) return false; G.coins -= priceOf(id); G.deck.push(card(id)); s.acts[k] = null; return true; }
+function buyProp() { const s = G.shops[G.town]; if (!s.prop || G.coins < PROP_PRICE) return false; G.coins -= PROP_PRICE; if (!owns(s.prop)) G.props.push(s.prop); s.prop = null; return true; }
+function rehearse(uid) { const c = G.deck.find(c => c.uid === uid); if (!c || def(c).type !== 'act' || c.plus >= 3 || G.coins < rehearsal(c)) return false; G.coins -= rehearsal(c); c.plus++; return true; }   // +1 show and +1 nerve, for good
+function dismiss(uid) { if (G.deck.length <= SMALLEST || G.coins < DISMISS) return false; G.coins -= DISMISS; G.deck = G.deck.filter(c => c.uid !== uid); return true; }
+function openTrunk(i) { const t = G.trunks[i]; if (t.open) return null; t.open = true; if (roll() < 0.5) { const n = 8 + dice(7); G.coins += n; return { coins: n }; } const c = card(oneOf(pool('shop').filter(a => CARDS[a].cost >= 3))); G.deck.push(c); return { act: c.id }; }
+// ---- THE SHOW. Turns alternate. On yours: a card, a stagehand more, everybody rested. Call acts, use stunts, then send acts forward.
+// The other side may put one blocker before each. What is not blocked moves seats; what is blocked trades blows, nerve against show.
+// Acts sent forward together, side by side in line and of one kind, are a RUN: +1 show, +2, +3...
+const SEATS = [0, 24, 30, 36, 40, 48], TURNS = 24, ROOM = 6, other = p => p === 'a' ? 'b' : 'a';
+function rivalDeck(likes, level) {
+  const all = pool('rival'), fit = all.filter(a => likes.includes(CARDS[a].kind)), cheap = fit.filter(a => CARDS[a].cost <= 2), dear = fit.filter(a => CARDS[a].cost >= 3), out = [];
+  for (let i = 0; i < 18; i++) out.push(card(oneOf((i < 11 - level ? cheap : dear).length ? (i < 11 - level ? cheap : dear) : all), level >= 4 ? (roll() < 0.8 ? 1 : 0) : roll() < (G.rules.rivals === 'fierce' ? 0.6 : G.rules.rivals === 'gentle' ? 0 : level === 3 ? 0.35 : 0) ? 1 : 0)); return out;
+}
+function startShow({ rival = -1, place = -1 }) {
+  const boss = place >= 0 ? PLACES[place].boss : null, level = boss ? PLACES[place].level : G.rivals[rival].level, likes = boss ? BOSSES[boss].likes : RIVALS[G.rivals[rival].who].likes, seats = Math.round(SEATS[level] * G.rules.crowd / 200) * 2;
+  const deck = rivalDeck(likes, level), side = cards => ({ draw: shuffled(cards), hand: [], row: [], gone: [], crew: 0, left: 0, saved: false }), extra = (owns('rope') ? 3 : 0) + (boss === 'encore' ? G.laurels.length * 3 : 0);
+  const s = G.show = { rival, place, boss, level, seats, mine: Math.min(seats - 4, seats / 2 + extra), turn: 0, on: 'b', step: 'main', out: [], blocks: {}, a: side(G.deck), b: side(deck), bdeck: deck, done: null, log: [] };
+  G.phase = 'show'; for (let i = 0; i < G.rules.hand + (owns('prompter') ? 1 : 0); i++) drawCard(s, 'a'); for (let i = 0; i < 4 + (level >= 3 ? 1 : 0) + (G.rules.rivals === 'fierce' ? 1 : 0) - (G.rules.rivals === 'gentle' ? 1 : 0); i++) drawCard(s, 'b');
+  beginTurn(); return s;
+}
+const tell = (s, t, o = {}) => { s.log.push({ t, ...o }); };   // what happened, for the screen to act out
+function drawCard(s, p) { const S = s[p]; if (!S.draw.length) { S.draw = shuffled(S.gone); S.gone = []; } const c = S.draw.pop(); if (c && S.hand.length < 9) { S.hand.push(c); tell(s, 'draw', { p }); } else if (c) S.gone.push(c); }
+const room = s => s.boss === 'hole' ? 3 : ROOM, lampsOut = s => s.boss === 'dark' && s.on === 'b' && (s.turn / 2) % 2 === 0;
+const showOf = (s, u) => { const p = s.a.row.includes(u) ? 'a' : 'b'; return Math.max(0, def(u).show + u.plus + u.grown + u.cheer + (p === 'a' ? G.props.filter(x => PROPS[x].kind === def(u).kind).length : 0)); };
+const nerveOf = (s, u) => def(u).nerve + u.plus + u.grown + (s.a.row.includes(u) && owns('curtain') ? 1 : 0), leftOf = (s, u) => nerveOf(s, u) - u.hurt, has = (u, t) => def(u).traits.includes(t);
+const ready = u => !u.tired && !has(u, 'shy') && (!u.fresh || has(u, 'quick')), unitBy = (s, uid) => [...s.a.row, ...s.b.row].find(u => u.uid === uid);
+function beginTurn() {
+  const s = G.show; s.turn++; s.on = other(s.on); s.step = 'main'; s.out = []; s.blocks = {}; const S = s[s.on];
+  for (const u of [...s.a.row, ...s.b.row]) { u.cheer = 0; u.hurt = 0; } for (const u of S.row) { u.tired = u.dazed; u.dazed = false; u.fresh = false; }
+  S.crew = Math.min(G.rules.crew, S.crew + 1); if (S.crew === 1 && s.on === 'a' && owns('hand')) S.crew++; if (S.crew === 1 && s.on === 'b' && s.turn === 2) S.left = 1; S.left = S.crew; s.a.saved = s.b.saved = false;
+  tell(s, 'turn', { p: s.on }); if (s.turn > 1) drawCard(s, s.on);
+  if (s.boss === 'mirror' && s.on === 'b' && (s.turn / 2) % 3 === 0 && s.a.row.length && s.b.row.length < room(s)) { const u = [...s.a.row].sort((x, y) => showOf(s, y) + nerveOf(s, y) - showOf(s, x) - nerveOf(s, x))[0], c = unit(card(u.id, u.plus), true); s.b.row.push(c); tell(s, 'enter', { p: 'b', uid: c.uid }); }
+  for (const u of [...S.row]) fire(s, s.on, u, 'turn'); check(s);
+}
+const unit = (c, token = false) => ({ ...c, cheer: 0, grown: 0, hurt: 0, tired: false, dazed: false, fresh: true, token });
+function moveSeats(s, p, n) { if (!n) return; const was = s.mine; s.mine = Math.max(0, Math.min(s.seats, s.mine + (p === 'a' ? n : -n))); tell(s, 'seats', { p, n: Math.abs(s.mine - was) }); }
+function check(s) { if (s.done) return true; if (s.mine <= 0 || s.mine >= s.seats) { finishShow(s.mine > 0); return true; } return false; }
+const wantsFoe = f => f.do === 'hit' || f.do === 'tire' || f.do === 'home', picksOf = (d, when) => d.fx.filter(f => f.when === when && f.who === 'pick');
+const needsPick = d => picksOf(d, d.type === 'act' ? 'enter' : 'use')[0] ?? null;
+function targets(s, p, d) { const f = needsPick(d); return !f ? [] : wantsFoe(f) ? s[other(p)].row : s[p].row; }
+function bestTarget(s, p, f) { const row = wantsFoe(f) ? s[other(p)].row : s[p].row, w = u => points(def(u)) + u.plus * 2 + u.grown * 2; if (f.do === 'hit') { const can = row.filter(u => leftOf(s, u) + (has(u, 'thick') ? 1 : 0) <= f.n); return (can.length ? can : row).sort((x, y) => w(y) - w(x))[0]; } const list = f.do === 'tire' && row.some(u => !u.tired) ? row.filter(u => !u.tired) : row; return [...list].sort((x, y) => w(y) - w(x))[0]; }
+function apply(s, p, u, f, target) {
+  const mine = s[p].row, foes = s[other(p)].row; let on = [];
+  if (f.who === 'pick') { const side = wantsFoe(f) ? foes : mine; on = [target && side.includes(target) ? target : bestTarget(s, p, f)]; } else if (f.who === 'all') on = [...(wantsFoe(f) ? foes : mine)]; else if (f.who === 'kin') on = mine.filter(x => x !== u && def(x).kind === (u ? def(u).kind : null)); else if (f.who === 'self') on = [u];
+  on = on.filter(x => x && (mine.includes(x) || foes.includes(x)));
+  if (f.do === 'win') moveSeats(s, p, f.n); else if (f.do === 'draw') for (let i = 0; i < f.n; i++) drawCard(s, p); else if (f.do === 'crew') s[p].left += f.n;
+  else if (f.do === 'extra') for (let i = 0; i < f.n && mine.length < room(s); i++) { const c = unit(card('extra'), true); mine.push(c); tell(s, 'enter', { p, uid: c.uid }); }
+  for (const x of on) { if (f.do === 'hit') hurt(s, x, f.n); if (f.do === 'cheer') { x.cheer += f.n; tell(s, 'cheer', { uid: x.uid, n: f.n }); } if (f.do === 'grow') { x.grown += f.n; tell(s, 'cheer', { uid: x.uid, n: f.n, grow: true }); } if (f.do === 'tire') { if (x.tired) x.dazed = true; x.tired = true; if (s.on !== other(p) || s.step === 'main') x.dazed = s.on === p; tell(s, 'tire', { uid: x.uid }); } if (f.do === 'home') { leave(s, x, true); } }
+  sweep(s);
+}
+function fire(s, p, u, when, target) { for (const f of def(u).fx) if (f.when === when && !s.done) apply(s, p, u, f, target); }
+function hurt(s, u, n) { n = Math.max(0, n - (has(u, 'thick') ? 1 : 0)); u.hurt += n; if (n) tell(s, 'hurt', { uid: u.uid, n }); return n; }
+function leave(s, u, home) { const p = s.a.row.includes(u) ? 'a' : 'b', S = s[p]; S.row = S.row.filter(x => x !== u); tell(s, 'leave', { p, uid: u.uid, home }); s.out = s.out.filter(x => x !== u.uid); for (const [k, v] of Object.entries(s.blocks)) if (v === u.uid || +k === u.uid) { if (+k === u.uid) delete s.blocks[k]; else s.blocks[k] = -1; }
+  const c = { id: u.id, plus: u.plus, uid: u.uid }, back = home || (s.boss === 'encore' && p === 'b' && !S.saved); if (!home && back) S.saved = true; if (!u.token) (back && S.hand.length < 9 ? S.hand : S.gone).push(c); return p; }
+function sweep(s) { for (let n = 0; n < 12; n++) { const u = [...s.a.row, ...s.b.row].find(x => leftOf(s, x) <= 0); if (!u) return; const p = leave(s, u, false); fire(s, p, u, 'exit'); } }
+// ---- What a side may do. p is 'a' (you) or 'b'.
+const mayUse = (s, p, d) => d.type === 'stunt' && !s.done && (s.on === p ? s.step !== 'blocks' : s.step === 'blocks');
+function canPlay(s, p, c) { const d = def(c); if (s.done || d.cost > s[p].left) return false; if (d.type === 'stunt') return mayUse(s, p, d) && (!needsPick(d) || targets(s, p, d).length > 0); return s.on === p && (s.step === 'main' || s.step === 'after') && s[p].row.length < room(s); }
+function play(p, uid, targetUid) {
+  const s = G.show, S = s[p], k = S.hand.findIndex(c => c.uid === uid), c = S.hand[k]; if (!c || !canPlay(s, p, c)) return false; const d = def(c), t = targetUid ? unitBy(s, targetUid) : null; S.left -= d.cost; S.hand.splice(k, 1); tell(s, 'play', { p, id: c.id });
+  if (d.type === 'act') { const u = unit(c); S.row.push(u); tell(s, 'enter', { p, uid: u.uid }); fire(s, p, u, 'enter', t); } else { for (const f of d.fx) apply(s, p, null, f, t); S.gone.push(c); }
+  check(s); return true;
+}
+function runs(s, out = s.out) { const p = s.on, us = s[p].row.filter(u => out.includes(u.uid)), step = p === 'a' && owns('bell') ? 2 : 1, add = {}; let n = 0; us.forEach((u, i) => { n = i && def(us[i - 1]).kind === def(u).kind ? n + 1 : 0; add[u.uid] = n * step; }); return add; }
+function sendOut(uids) {   // main -> blocks
+  const s = G.show; if (s.step !== 'main' || s.done) return false; const us = s[s.on].row.filter(u => uids.includes(u.uid) && ready(u)); if (!us.length) return false;
+  s.out = us.map(u => u.uid); s.blocks = {}; s.step = 'blocks'; for (const u of us) if (!has(u, 'steady')) u.tired = true; tell(s, 'forward', { p: s.on, uids: s.out }); for (const u of us) if (s.out.includes(u.uid)) fire(s, s.on, u, 'perform'); check(s); return true;
+}
+function mayBlock(s, blocker, attacker) { return !lampsOut(s) && blocker && attacker && !blocker.tired && s[other(s.on)].row.includes(blocker) && s.out.includes(attacker.uid) && (!has(attacker, 'stilts') || has(blocker, 'stilts')); }
+function setBlock(attUid, blkUid) { const s = G.show; if (s.step !== 'blocks') return false; for (const k of Object.keys(s.blocks)) if (s.blocks[k] === blkUid) delete s.blocks[k]; if (attUid === null) return true; if (!mayBlock(s, unitBy(s, blkUid), unitBy(s, attUid))) return false; s.blocks[attUid] = blkUid; return true; }
+function blocksDone() { const s = G.show; if (s.step !== 'blocks' || s.done) return false; s.step = 'stunts'; return true; }
+function forecast(s) { const add = runs(s), rows = s.out.map(uid => { const u = unitBy(s, uid), v = showOf(s, u) + add[uid], b = s.blocks[uid], k = b > 0 ? unitBy(s, b) : null; const soak = k ? leftOf(s, k) + (has(k, 'thick') ? 1 : 0) : 0; return { uid, v, by: k?.uid ?? null, run: add[uid], win: b === undefined ? v : has(u, 'bold') ? Math.max(0, v - soak) : 0 }; }); return { rows, win: rows.reduce((a, r) => a + r.win, 0) }; }
+function perform() {
+  const s = G.show; if (s.step !== 'stunts' || s.done) return null; const p = s.on, f = forecast(s); if (p === 'a') G.best = Math.max(G.best, f.win);
+  for (const r of f.rows) { const u = unitBy(s, r.uid), k = r.by ? unitBy(s, r.by) : null; tell(s, 'number', { p, uid: r.uid, v: r.v, run: r.run, win: r.win, by: r.by }); if (k) { const back = showOf(s, k); hurt(s, k, r.v); hurt(s, u, back); } moveSeats(s, p, r.win); }
+  s.out = []; s.blocks = {}; s.step = 'after'; sweep(s); check(s); return f;
+}
+function endTurn() { const s = G.show; if (s.done || s.step === 'blocks' || s.step === 'stunts') return false; if (s.turn >= TURNS) { finishShow(s.mine > s.seats / 2); return true; } beginTurn(); return true; }
+// ---- The rival's head. The same head plays your side in the bots.
+const worthOf = u => points(def(u)) + (u.plus + u.grown) * 2;
+function thinkMain(s, p) {   // returns the next card to play, or null
+  const S = s[p], list = S.hand.filter(c => canPlay(s, p, c)), foes = s[other(p)].row; let best = null, bw = 0;
+  for (const c of list) { const d = def(c); let w = points(d) + d.cost * 0.8, t = null; const f = needsPick(d); if (f) { t = targets(s, p, d).length ? bestTarget(s, p, f) : null; }
+    if (d.type === 'stunt') { w = 0; for (const x of d.fx) { if (x.do === 'hit') w += x.who === 'all' ? foes.filter(u => leftOf(s, u) <= x.n).reduce((a, u) => a + worthOf(u), 0) - 3 : t && leftOf(s, t) + (has(t, 'thick') ? 1 : 0) <= x.n ? worthOf(t) : 0; else if (x.do === 'home') w += t ? worthOf(t) - 2 : 0; else if (x.do === 'draw') w += 2.5 * x.n; else if (x.do === 'win') w += x.n; else if (x.do === 'extra') w += 2 * x.n; else if (x.do === 'grow') w += S.row.length ? 3 * x.n : 0; else if (x.do === 'cheer') w += x.who === 'all' ? S.row.filter(ready).length * x.n - 4 : 0; else if (x.do === 'tire') w += foes.filter(u => !u.tired).length === 1 ? 2 : 0; } if (w < 2) continue; }
+    if (w > bw) { bw = w; best = { uid: c.uid, target: t?.uid ?? null }; } }
+  return best;
+}
+function thinkOut(s, p, bravery = 1) {
+  const mine = s[p].row.filter(ready), foes = s[other(p)].row, wall = lampsOut(s) ? [] : foes.filter(u => !u.tired), goal = p === 'a' ? s.seats - s.mine : s.mine, own = s.seats - goal; if (!mine.length) return [];
+  const all = mine.map(u => showOf(s, u)).sort((x, y) => y - x), through = all.slice(Math.min(wall.length, all.length)).reduce((a, b) => a + b, 0); if (through >= goal || lampsOut(s)) return mine.map(u => u.uid);
+  let out = mine.filter(u => { const v = showOf(s, u), n = leftOf(s, u), can = wall.filter(w => !has(u, 'stilts') || has(w, 'stilts')); if (!can.length) return true; const bad = can.filter(w => showOf(s, w) - (has(u, 'thick') ? 1 : 0) >= n); if (!bad.length) return v > 0; return mine.length > wall.length + 1 || bad.every(w => leftOf(s, w) <= v && worthOf(w) * bravery >= worthOf(u)); });
+  const threat = foes.filter(u => !has(u, 'shy')).reduce((a, u) => a + showOf(s, u), 0), keep = s[p].row.filter(u => !out.includes(u) || has(u, 'steady')).length; if (threat >= own - 1) { const need = Math.max(0, foes.length - keep); out = [...out].sort((x, y) => worthOf(y) - worthOf(x)).slice(0, Math.max(0, out.length - need)); }
+  return out.map(u => u.uid);
+}
+function thinkBlocks(s) {   // for the side that is not performing
+  const p = other(s.on), used = new Set(), f = forecast(s), own = p === 'a' ? s.mine : s.seats - s.mine; let danger = f.win;
+  for (const r of [...f.rows].sort((x, y) => y.v - x.v)) { const u = unitBy(s, r.uid), can = s[p].row.filter(k => !used.has(k.uid) && mayBlock(s, k, u)); if (!can.length) continue; let best = null, bw = 0;
+    for (const k of can) { const dies = r.v - (has(k, 'thick') ? 1 : 0) >= leftOf(s, k), kills = showOf(s, k) - (has(u, 'thick') ? 1 : 0) >= leftOf(s, u); let w = r.v * 0.9 + (kills ? worthOf(u) : 0) - (dies ? worthOf(k) : 0); if (danger >= own) w += 20; if (w > bw) { bw = w; best = k; } }
+    if (best) { used.add(best.uid); setBlock(r.uid, best.uid); danger -= r.v; } }
+}
+function thinkStunt(s, p) {   // in the middle of a performance: a cheer or a hit that turns a trade round, or fills the last seats
+  const f = forecast(s), mineOut = s.on === p, goal = p === 'a' ? s.seats - s.mine : s.mine;
+  for (const c of s[p].hand) { const d = def(c); if (!canPlay(s, p, c)) continue; const cheer = d.fx.find(x => x.do === 'cheer'), hit = d.fx.find(x => x.do === 'hit' && x.who === 'pick');
+    for (const r of f.rows) { const u = unitBy(s, r.uid), k = r.by ? unitBy(s, r.by) : null, me = mineOut ? u : k, foe = mineOut ? k : u; if (cheer && mineOut && !k && (f.win + cheer.n >= goal || cheer.n >= 3 && s[p].left > d.cost)) return { uid: c.uid, target: u.uid }; if (!me || !foe) continue; const v = mineOut ? r.v : showOf(s, me), need = leftOf(s, foe) + (has(foe, 'thick') ? 1 : 0) - v; if (need > 0 && ((cheer && cheer.n >= need) || (hit && hit.n - (has(foe, 'thick') ? 1 : 0) + v >= leftOf(s, foe)))) return { uid: c.uid, target: cheer ? me.uid : foe.uid }; } }
+  return null;
+}
+function finishShow(won) {
+  const s = G.show, full = s.mine >= s.seats; s.done = won ? 'won' : 'lost'; G.clock += 0.2; let lost = null, coins = 0; for (const u of [...s.a.row]) u.cheer = 0;
+  if (won) { G.wins++; coins = 5 + s.level * 3 + (full ? 4 : 0); G.coins += coins; } else { G.losses++; G.clock += 0.3; if (s.boss !== 'encore' && G.rules.stake === 'yes' && G.deck.length > SMALLEST) { const plain = [...G.deck].sort((a, b) => points(def(a)) + a.plus * 2 - points(def(b)) - b.plus * 2); lost = plain[dice(Math.ceil(plain.length / 2))]; G.deck = G.deck.filter(c => c.uid !== lost.uid); } }
+  if (s.boss === 'encore') { G.won = won; G.phase = 'over'; G.spoils = { won, coins, full }; return; }
+  let offer = [], props = [];
+  if (won && G.rules.stake === 'yes') { const seen = new Set(); for (const c of [...s.bdeck].sort((a, b) => CARDS[b.id].cost - CARDS[a.id].cost)) if (!seen.has(c.id)) seen.add(c.id); offer = shuffled([...seen]).slice(0, 3); }
+  if (won && s.boss) { G.laurels.push(PLACES[s.place].id); props = shuffled(Object.keys(PROPS).filter(p => !owns(p))).slice(0, 3); }
+  if (s.rival >= 0) { G.rivals[s.rival] = newRival(G.rivals[s.rival].who); G.rivals[s.rival].rest = 40; }
+  G.spoils = { won, coins, full, lost: lost?.id ?? null, offer, props }; G.phase = 'spoils';
+}
+function takeSpoil(k) { const o = G.spoils; if (o.props.length) { if (!o.props[k]) return false; G.props.push(o.props[k]); o.props = []; return true; } if (o.offer.length) { if (o.offer[k]) G.deck.push(card(o.offer[k])); else G.coins += 4; o.offer = []; return true; } return false; }
+function leaveSpoils() { G.spoils = null; G.show = null; G.phase = 'road'; }
+const galaCalls = () => G.clock >= DAYS_OF() && G.phase === 'road';
+const finalScore = () => G.wins * 100 + G.laurels.length * 250 + G.coins * 5 + G.best * 5 + (G.won ? 2000 : 0);
+// ---- END OF RULES
+
+// ---- ART: everything is cut from paper. A figure is made from four choices, so a card somebody wrote has a figure too.
+const TINT = { laugh: 'yellow', weep: 'blue', fright: 'magenta', song: 'green' };
+const snip = (g, shape, color, at, o = {}) => { const m = cut(g, shape, color, at, { thick: 0.05, ...o }); m.userData.shape = shape; m.userData.paint = PALETTE[color] ?? color; return m; };
+const box = (w, h) => poly([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]]);
+function peepers(g, x, y, z, r, gap, lid) { for (const s of [-1, 1]) { snip(g, oval(r), PAPER, [x + s * gap, y, z], { ink: 0.02 }); snip(g, oval(r * 0.45), INK, [x + s * gap + r * 0.2, y - r * 0.1, z + 0.06], { ink: 0 }); if (lid) snip(g, poly([[-r * 1.2, r * 0.25], [r * 1.2, r * 0.25], [r, r * 1.15], [-r, r * 1.15]]), lid, [x + s * gap, y, z + 0.1], { ink: 0.015, turn: s * -0.2 }); } }
+const smile = (g, x, y, z, w, d = 0.12) => snip(g, poly([[-w, 0], [-w * 0.5, -d], [w * 0.5, -d], [w, 0], [w * 0.5, -d * 0.4], [-w * 0.5, -d * 0.4]]), INK, [x, y, z], { ink: 0 });
+function makeFigure(f) {
+  const g = new THREE.Group(), c = PALETTE[f.color], light = pale(c, 0.35), dark = shade(c, 0.35), skin = mix(BONE, 'orange', 0.22); let top = [0, 2], hand = [0.62, 1.05], hw = 0.4;
+  const legs = (w, h, color = INK) => { for (const s of [-1, 1]) { snip(g, box(0.13, h), color, [s * w, 0, -0.06], { ink: 0 }); snip(g, oval(0.2, 0.09), dark, [s * w + 0.07, 0.08, 0.02], { ink: 0.02 }); } };
+  const arms = (y, w, color = c) => { snip(g, ribbon([[-w, y], [-w - 0.3, y - 0.25], [-w - 0.15, y - 0.55]], () => 0.08), color, [0, 0, -0.05]); snip(g, ribbon([[w, y], [w + 0.22, y - 0.18], [hand[0], hand[1]]], () => 0.08), color, [0, 0, 0.12]); snip(g, oval(0.1), skin, [hand[0], hand[1], 0.2], { ink: 0.02 }); };
+  if (f.body === 'person') { legs(0.17, 0.5); arms(1.2, 0.3); snip(g, blob([[-0.42, 0.42], [-0.34, 1.1], [-0.16, 1.4], [0.16, 1.4], [0.34, 1.1], [0.42, 0.42]]), c, [0, 0, 0]); for (const y of [0.7, 0.95]) snip(g, oval(0.05), light, [0, y, 0.08], { ink: 0.015 }); snip(g, oval(0.33, 0.36), skin, [0, 1.62, 0.1]); peepers(g, 0, 1.68, 0.18, 0.09, 0.13); smile(g, 0, 1.5, 0.18, 0.14); snip(g, oval(0.07), light, [0, 1.58, 0.24], { ink: 0.015 }); top = [0, 1.9]; }
+  else if (f.body === 'round') { legs(0.28, 0.35); arms(1.1, 0.62); snip(g, oval(0.78, 0.74), c, [0, 1.02, 0]); snip(g, oval(0.5, 0.34), light, [0, 0.75, 0.07], { ink: 0.02 }); snip(g, oval(0.12), 'red', [-0.42, 1.18, 0.1], { ink: 0 }); snip(g, oval(0.12), 'red', [0.42, 1.18, 0.1], { ink: 0 }); peepers(g, 0, 1.36, 0.12, 0.12, 0.2); smile(g, 0, 1.12, 0.12, 0.26, 0.17); hand = [0.95, 0.9]; top = [0, 1.72]; hw = 0.5; }
+  else if (f.body === 'tall') { snip(g, blob([[-0.5, 0], [-0.3, 0.9], [-0.26, 1.7], [0.26, 1.7], [0.3, 0.9], [0.5, 0]]), c, [0, 0, 0]); for (let i = 0; i < 3; i++) snip(g, ribbon([[-0.3 + i * 0.3, 0.1], [-0.2 + i * 0.2, 1.1]], () => 0.025), dark, [0, 0, 0.07], { ink: 0 }); hand = [0.68, 1.35]; arms(1.6, 0.24); snip(g, oval(0.27, 0.42), skin, [0, 2.05, 0.1]); peepers(g, 0, 2.14, 0.18, 0.08, 0.11, c); smile(g, 0, 1.86, 0.18, 0.1); snip(g, poly([[-0.05, 0], [0.09, -0.16], [-0.06, -0.17]]), pale(skin, 0.2), [0, 2.08, 0.2], { ink: 0.015 }); top = [0, 2.42]; hw = 0.33; }
+  else if (f.body === 'bird') { for (const s of [-1, 1]) snip(g, poly([[-0.03, 0], [0.16, 0], [0.04, 0.06], [0.03, 0.5], [-0.03, 0.5]]), 'orange', [s * 0.15, 0, -0.03], { ink: 0.01 }); snip(g, blob([[-1, 1.05], [-0.62, 0.55], [0, 0.38], [0.5, 0.62], [0.5, 1.2], [0.34, 1.85], [0.02, 1.8], [-0.08, 1.2], [-0.5, 1.02]]), c, [0, 0, 0]); snip(g, blob([[-0.72, 0.95], [-0.4, 0.6], [0.12, 0.66], [0.1, 1], [-0.3, 1.04]]), dark, [0, 0, 0.09]); snip(g, poly([[0, 0.1], [0.46, -0.03], [0, -0.13]]), 'orange', [0.42, 1.62, 0.05]); peepers(g, 0.2, 1.72, 0.12, 0.1, 0.11); hand = [0.72, 0.95]; snip(g, ribbon([[0.3, 1], [0.55, 0.85], [0.72, 0.95]], () => 0.07), dark, [0, 0, 0.12]); top = [0.18, 1.94]; hw = 0.28; }
+  else if (f.body === 'beast') { for (const x of [-0.62, -0.35, 0.3, 0.55]) snip(g, box(0.17, 0.6), dark, [x, 0, x > 0 ? 0.02 : -0.05], { ink: 0.02 }); snip(g, ribbon([[-0.7, 0.95], [-1, 1.15], [-1.02, 1.5]], t => 0.1 * (1 - t * 0.6)), c, [0, 0, -0.05]); snip(g, blob([[-0.82, 0.8], [-0.6, 0.42], [0, 0.48], [0.6, 0.42], [0.72, 0.9], [0.3, 1.12], [-0.4, 1.12]]), c, [0, 0, 0]); for (const p of [[-0.4, 0.85, 0.12], [-0.05, 0.75, 0.09]]) snip(g, oval(p[2]), light, [p[0], p[1], 0.07], { ink: 0 }); for (const s of [-1, 1]) snip(g, poly([[-0.12, 0], [0.12, 0], [s * 0.06, 0.34]]), dark, [0.58 + s * 0.24, 1.6, 0.05]); snip(g, blob([[0.2, 1.3], [0.36, 1.66], [0.8, 1.68], [0.98, 1.3], [0.8, 0.98], [0.36, 0.98]]), c, [0, 0, 0.12]); snip(g, oval(0.24, 0.15), light, [0.6, 1.12, 0.2], { ink: 0.02 }); snip(g, oval(0.08, 0.06), INK, [0.6, 1.2, 0.26], { ink: 0 }); peepers(g, 0.59, 1.44, 0.22, 0.1, 0.16); hand = [1.02, 0.85]; top = [0.58, 1.7]; hw = 0.34; }
+  else if (f.body === 'box') { legs(0.3, 0.25); snip(g, box(1.05, 1.6), c, [0, 0.2, 0]); snip(g, box(0.8, 0.62), dark, [0, 0.32, 0.07], { ink: 0.02 }); snip(g, oval(0.4), light, [0, 1.38, 0.08]); peepers(g, 0, 1.46, 0.15, 0.1, 0.16, c); smile(g, 0, 1.24, 0.15, 0.17); snip(g, oval(0.06), 'yellow', [0.28, 0.66, 0.13], { ink: 0.01 }); hand = [0.8, 0.8]; snip(g, ribbon([[0.5, 1], [0.7, 0.92], [0.8, 0.8]], () => 0.07), dark, [0, 0, 0.1]); top = [0, 1.78]; hw = 0.5; }
+  else if (f.body === 'dragon') { snip(g, ribbon([[-1.1, 0.2], [-0.5, 0.1], [0, 0.55], [-0.4, 1.05], [0.05, 1.5], [0.55, 1.75]], t => 0.12 + 0.24 * Math.sin(t * 2.6)), c, [0, 0, 0]); for (let i = 0; i < 5; i++) snip(g, poly([[-0.12, 0], [0.12, 0], [0, 0.26]]), 'yellow', [[-0.95, -0.55, 0.16, -0.62, -0.28][i], [0.3, 0.3, 0.85, 1.2, 1.62][i], -0.06], { turn: [0.3, 0, -1, 1.1, 0.6][i] }); snip(g, blob([[-0.6, 1.05], [-1.15, 1.75], [-0.8, 1.72], [-0.62, 1.95], [-0.42, 1.6], [-0.15, 1.5]]), dark, [0, 0, -0.1]); snip(g, blob([[0.2, 1.75], [0.36, 2.12], [0.75, 2.08], [1.15, 1.85], [1.1, 1.6], [0.5, 1.5]]), c, [0, 0, 0.12]); peepers(g, 0.56, 1.95, 0.2, 0.11, 0.13, dark); for (const x of [0.75, 0.92, 1.06]) snip(g, poly([[-0.05, 0], [0.05, 0], [0, -0.13]]), PAPER, [x, 1.62, 0.2], { ink: 0.01 }); hand = [0.62, 1]; snip(g, ribbon([[0.1, 1.2], [0.4, 0.95], [0.62, 1]], () => 0.08), dark, [0, 0, 0.12]); top = [0.5, 2.12]; hw = 0.3; }
+  else { snip(g, box(0.05, 1), INK, [0, 0, -0.08], { ink: 0 }); snip(g, spiky(9, 0.92, 0.62), c, [0, 1.25, 0]); snip(g, oval(0.5), light, [0, 1.25, 0.08], { ink: 0.02 }); peepers(g, 0, 1.36, 0.15, 0.1, 0.17); smile(g, 0, 1.12, 0.15, 0.2, 0.14); hand = [0.8, 0.75]; top = [0, 1.98]; hw = 0.3; }
+  const [x, y] = top, H = (s, col, dy = 0, o) => snip(g, s, col, [x, y + dy, 0.26], o);
+  if (f.hat === 'top') { H(box(hw * 1.5, 0.52), INK, -0.05, { ink: 0 }); H(box(hw * 1.5, 0.12), 'red', 0.05, { ink: 0 }); H(oval(hw * 1.2, 0.07), INK, -0.05, { ink: 0 }); }
+  if (f.hat === 'crown') H(poly([[-hw, -0.08], [hw, -0.08], [hw * 1.15, 0.36], [hw * 0.5, 0.13], [0, 0.42], [-hw * 0.5, 0.13], [-hw * 1.15, 0.36]]), 'yellow');
+  if (f.hat === 'cone') { H(poly([[-hw * 0.8, -0.1], [hw * 0.8, -0.1], [0.08, 0.72]]), 'cyan'); H(oval(0.1), 'red', 0.72, { ink: 0.02 }); }
+  if (f.hat === 'bow') { for (const s of [-1, 1]) H(poly([[0, 0], [s * 0.34, 0.2], [s * 0.34, -0.16]]), 'red', 0.04); H(oval(0.09), 'red', 0.04, { ink: 0.02 }); }
+  if (f.hat === 'flower') { H(ribbon([[0, -0.1], [0.05, 0.25]], () => 0.03), 'green', 0, { ink: 0 }); H(petal(5, 0.2, 0.35), 'magenta', 0.34); H(oval(0.07), 'yellow', 0.34, { ink: 0 }); }
+  if (f.hat === 'horns') for (const s of [-1, 1]) snip(g, ribbon([[s * hw * 0.6, -0.1], [s * hw, 0.15], [s * hw * 0.75, 0.42]], t => 0.1 * (1 - t * 0.9)), BONE, [x, y, 0.02]);
+  if (f.hat === 'bowler') { H(blob([[-hw * 0.8, 0], [-hw * 0.6, 0.3], [hw * 0.6, 0.3], [hw * 0.8, 0]]), shade(PALETTE.orange, 0.55), -0.04); H(oval(hw * 1.15, 0.07), shade(PALETTE.orange, 0.55), -0.04, { ink: 0.02 }); }
+  const [a, b] = hand, P = (s, col, dx, dy, o) => snip(g, s, col, [a + dx, b + dy, 0.28], o), stick = (h, dx = 0) => P(box(0.045, h), INK, dx, 0, { ink: 0 });
+  if (f.hold === 'pie') { P(poly([[-0.3, 0], [0.3, 0], [0.2, -0.14], [-0.2, -0.14]]), 'orange', 0.05, 0.2); P(petal(5, 0.24, 0.15), PAPER, 0.05, 0.3); P(oval(0.06), 'red', 0.05, 0.52, { ink: 0.015 }); }
+  if (f.hold === 'trumpet') P(poly([[-0.25, -0.03], [0.25, -0.05], [0.5, -0.24], [0.5, 0.24], [0.25, 0.05], [-0.25, 0.03]]), 'yellow', 0, 0.12, { turn: 0.5 });
+  if (f.hold === 'umbrella') { stick(0.8); P(poly([[-0.55, 0], [-0.36, 0.3], [0, 0.44], [0.36, 0.3], [0.55, 0], [0.36, 0.08], [0.18, 0], [0, 0.08], [-0.18, 0], [-0.36, 0.08]]), 'red', 0, 0.75); }
+  if (f.hold === 'balloon') { stick(0.8); P(oval(0.27, 0.33), 'red', 0, 1.1); P(oval(0.06, 0.1), PAPER, -0.1, 1.2, { ink: 0 }); }
+  if (f.hold === 'drum') { P(box(0.62, 0.5), 'red', -0.12, -0.55); P(oval(0.31, 0.1), PAPER, -0.12, -0.05, { ink: 0.02 }); stick(0.35, -0.1); }
+  if (f.hold === 'lantern') { P(box(0.3, 0.38), INK, 0.05, -0.45); P(box(0.2, 0.26), 'yellow', 0.05, -0.39, { glow: DARK ? 0.9 : 0.3, ink: 0 }); }
+  if (f.hold === 'flag') { stick(1.1); P(poly([[0, 0], [0.6, -0.17], [0, -0.38]]), 'yellow', 0, 1.1); }
+  return g;
+}
+// Baked once for each figure, and drawn flat once more for the cards in the hand.
+const figures = new Map(), figKey = f => `${f.body} ${f.color} ${f.hat} ${f.hold}`;
+function figureOf(f) {
+  const key = figKey(f); if (figures.has(key)) return figures.get(key); const g = makeFigure(f), parts = bake(g);
+  const c = document.createElement('canvas'), W = c.width = 210, H = c.height = 210, x = c.getContext('2d'), list = []; g.traverse(m => { if (m.isMesh) list.push(m); }); list.sort((p, q) => p.position.z - q.position.z);
+  x.translate(W / 2, H - 8); x.scale(72, -72); x.lineJoin = 'round'; for (const m of list) { x.save(); x.translate(m.position.x, m.position.y); x.rotate(m.rotation.z); x.beginPath(); m.userData.shape.getPoints(10).forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath(); x.fillStyle = m.userData.paint; x.fill(); x.lineWidth = 0.035; x.strokeStyle = INK; x.stroke(); x.restore(); }
+  const o = { parts, pic: c.toDataURL() }; figures.set(key, o); return o;
+}
+function standee(f, scale = 1) { const g = new THREE.Group(); for (const p of figureOf(f).parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; g.add(m); } g.scale.setScalar(scale); return g; }
+const solid = (group, parent) => { for (const p of bake(group)) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; parent.add(m); } };
+// ---- the valley
+function house(g, x, z, turn, color, h, w = 3.2) {
+  const j = joint(g, [x, 0, z]); j.rotation.y = turn; cut(j, box(w, h), color, [0, 0, 0], { thick: 0.12 }); cut(j, poly([[-w * 0.6, 0], [w * 0.6, 0], [w * 0.12, 1.7], [-w * 0.12, 1.7]]), shade(PALETTE.red, 0.3), [0, h - 0.1, 0.1], { thick: 0.12 });
+  cut(j, box(0.75, 1.4), INK, [-w * 0.2, 0, 0.14]); for (let i = 0; i < 2; i++) cut(j, box(0.6, 0.7), 'yellow', [w * 0.24, 0.8 + i * (h - 1.6) / 1.4, 0.14], { glow: DARK ? 0.7 : 0.15 }); cut(j, box(0.35, 0.9), shade(color, 0.4), [w * 0.3, h + 0.9, 0]);
+}
+function tree(g, x, z, s, i) { const j = joint(g, [x, 0, z]); j.rotation.y = scatter(-0.6, 0.6) + (Math.abs(x) > Math.abs(z) ? 1.57 : 0); const c = mix(['green', 'cyan', 'green', 'yellow'][i % 4], 'background', 0.35); for (const r of [0, 1.57]) { const k = joint(j, [0, 0, 0]); k.rotation.y = r; cut(k, box(0.22 * s, 1.3 * s), shade(PALETTE.orange, 0.6), [0, 0, 0]); if (i % 3) cut(k, petal(6, 1.15 * s, 0.14), c, [0, 2.1 * s, 0.03]); else for (let n = 0; n < 3; n++) cut(k, poly([[-(1.1 - n * 0.25) * s, 0], [(1.1 - n * 0.25) * s, 0], [0, 1.4 * s]]), c, [0, (0.8 + n * 0.75) * s, 0.04 * n]); } }
+function theatreHouse(g, x, z, color, crown, big = 1) {
+  for (const turn of [0, 1.5708, 3.1416, 4.7124]) { const j = joint(g, [x, 0, z]); j.rotation.y = turn; const F = 3 * big; cut(j, box(6 * big, 4.6 * big), color, [0, 0, F], { thick: 0.15 }); cut(j, poly([[-3.4 * big, 0], [3.4 * big, 0], [0, 2.4 * big]]), shade(color, 0.3), [0, 4.5 * big, F + 0.1], { thick: 0.15 }); cut(j, crown, 'yellow', [0, 5.4 * big, F + 0.3], { glow: DARK ? 0.6 : 0.1 });
+    for (const s of [-1, 1]) { cut(j, box(0.5 * big, 4 * big), PAPER, [s * 2.3 * big, 0, F + 0.2]); cut(j, poly([[0, 0], [s * -1.1 * big, 0], [s * -0.7 * big, 1.6 * big], [0, 2.8 * big]]), 'red', [s * 1.6 * big, 0, F + 0.25]); } cut(j, box(3.2 * big, 3 * big), INK, [0, 0, F + 0.15], { ink: 0 }); }
+}
+function handcart() { const g = new THREE.Group(); for (const x of [-0.7, 0.7]) snip(g, spiky(12, 0.42, 0.36), 'orange', [x, 0.42, 0.2]); snip(g, box(2.3, 1), 'red', [0, 0.6, 0]); snip(g, box(2, 0.62), INK, [0, 0.8, 0.07], { ink: 0 }); for (const s of [-1, 1]) snip(g, poly([[0, 0], [s * -0.5, 0], [s * -0.3, 0.5], [0, 0.62]]), 'magenta', [s * 0.98, 0.8, 0.1]); snip(g, poly([[-1.4, 0], [1.4, 0], [1.1, 0.5], [-1.1, 0.5]]), 'yellow', [0, 1.58, 0.1]); return g; }
+
+const GAME_TITLE = 'Upstaged';
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment.
+function speak() {
+  document.documentElement.lang = lang; document.title = tr(GAME_TITLE); const touch = INPUT.device === 'touch';
+  for (const el of document.querySelectorAll('[data-t]')) { el.source ??= el.innerHTML.trim(); let html = tr(el.source); if (touch && lang === 'nl') html = html.replace(/Druk op (<span class="key" data-key="Space">)/g, '$1').replace(/Druk op (<span class="key" data-key)/g, 'Tik $1'); if (touch && lang !== 'en') html = html.replace(/<span class="key" data-key="Space">[^<]*<\/span>/g, `<span class="key">${tr('Tap here')}</span>`).replace(/<span class="key" data-key="(Escape|q|k)">[^<]*<\/span>/g, (_, k) => `<span class="key" data-key="${k}">${tr('here')}</span>`); el.innerHTML = html; }
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+WORDS.nl = {
+  'Tap here': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag', 'off': 'uit', 'soft': 'zacht', 'normal': 'gewoon', 'loud': 'hard',
+'Upstaged': 'Van de planken', 'New best!': 'Nieuw record!',
+'Quick': 'Vlug', 'On stilts': 'Op stelten', 'Bold': 'Brutaal', 'Steady': 'Onvermoeibaar', 'Thick-skinned': 'Dikhuidig', 'Shy': 'Verlegen', 'shy': 'verlegen',
+'may perform at once': 'mag meteen optreden', 'only stopped by acts on stilts': 'alleen tegen te houden door wie ook op stelten staat', 'what the blocker cannot stop still wins seats': 'wat de blokkeerder niet tegenhoudt, wint toch stoelen', 'performs without getting tired': 'wordt niet moe van optreden', 'takes 1 less from everything': 'heeft van alles 1 minder last', 'never performs, only blocks': 'treedt nooit op, blokkeert alleen',
+'The Pie Man': 'De Taarten­man', 'Laughing Goose': 'Lachende Gans', 'Two-Man Horse': 'Twee­persoons­paard', 'The Slow Waiter': 'De Trage Ober', 'The Custard Baron': 'De Vlabaron', 'The Tumbling Plums': 'De Tuime­lende Pruimen', 'Sad Clown, Glad Shoes': 'Droeve Clown, Blije Schoenen', 'Banana Skin': 'Bananen­schil', 'Pie, Airborne': 'Vliegende Taart', 'Wet Dog': 'Natte Hond', 'The Lost Glove': 'De Verloren Want', 'Moon on a String': 'Maan aan een Touwtje', 'The Long Goodbye': 'Het Lange Afscheid', 'The Old Sailor': 'De Oude Zeeman', 'The Onion Queen': 'De Uien­koningin', 'Runaway Kite': 'Weggewaaide Vlieger', 'A Letter from Home': 'Een Brief van Thuis', 'Called Away': 'Weggeroepen', 'The Big Shadow': 'De Grote Schaduw', 'The Creaking Door': 'De Krakende Deur', 'Wolf in a Hat': 'Wolf met Hoed', 'The Trapdoor': 'Het Valluik', 'Paper Dragon': 'Papieren Draak', 'The Night Owl': 'De Nachtuil', 'Half a Giant': 'Een Halve Reus', 'Boo': 'Boe', 'Tin Thunder': 'Blikken Donder', 'The Whistler': 'De Fluiter', 'Kettle Drummer': 'De Paukenist', 'Barbershop Crows': 'Kraaien­kwartet', 'Singing Clock': 'Zingende Klok', 'The Tall Soprano': 'De Lange Sopraan', 'One-Man Band': 'Eenmans­orkest', 'The Unasked Trumpet': 'De Onge­vraagde Trompet', 'Encore': 'Toegift', 'Everybody Now': 'Allemaal!', 'An Extra': 'Een Figurant',
+'Butterwick': 'Boterwijk', 'Nether Button': 'Neerknoop', 'Tilt': 'Scheefeind', 'Plumhollow': 'Pruimendal', 'Upper Hum': 'Hoog-Neurie', 'The Looking-Glass': 'De Spiegelzaal', 'The Crooked Playhouse': 'De Scheve Schouwburg', 'The Dark Theatre': 'Het Donkere Theater', 'The Midwinter Gala': 'Het Midwintergala',
+'Bramble & Daughter': 'Braam & Dochter', 'Mister Sniff': 'Meneer Snif', 'The Hoot Sisters': 'De Gezusters Oehoe', 'Professor Gloam': 'Professor Schemer', 'Tuppence the Loud': 'Toos de Luide', 'Captain Sprat': 'Kapitein Sprot',
+'Days until the Gala': 'Dagen tot het gala', 'Size of the audience': 'Grootte van het publiek', 'Cards in your first hand': 'Kaarten in je eerste hand', 'Most stagehands': 'Hoogste aantal toneelknechten', 'Coins to start with': 'Munten bij het begin', 'Rivals': 'Rivalen', 'Play for an act': 'Spelen om een artiest', 'Your own cards': 'Je eigen kaarten',
+'A Spare Hand': 'Een Extra Knecht', 'One more stagehand in your first turn, and ever after.': 'Eén toneelknecht meer in je eerste beurt, en daarna altijd.', 'Velvet Rope': 'Fluwelen Koord', 'Three seats come to you before the show starts.': 'Vóór de voorstelling komen er al drie stoelen naar je toe.', 'The Prompter': 'De Souffleur', 'One more card in your first hand.': 'Eén kaart meer in je eerste hand.', 'Greased Axle': 'Gesmeerde As', 'The road takes a third less time.': 'Reizen kost een derde minder tijd.', 'Rubber Chicken': 'Rubberen Kip', 'Your laughs have +1 show.': 'Je grappen hebben +1 spel.', 'Box of Hankies': 'Doos Zakdoeken', 'Your weepies have +1 show.': 'Je tranentrekkers hebben +1 spel.', 'Sheet of Tin': 'Plaat Blik', 'Your frights have +1 show.': 'Je griezels hebben +1 spel.', 'Tuning Fork': 'Stemvork', 'Your songs have +1 show.': 'Je liedjes hebben +1 spel.', 'Loud Bell': 'Luide Bel', 'A run adds +2 a step instead of +1.': 'Een reeks telt per stap +2 in plaats van +1.', 'Red Curtain': 'Rood Gordijn', 'All your acts have +1 nerve.': 'Al je artiesten hebben +1 lef.',
+'Madame Mirror': 'Madame Spiegel', 'Every third turn her looking-glass makes a copy of your strongest act, for her.': 'Elke derde beurt maakt haar spiegel een kopie van je sterkste artiest, voor haarzelf.', 'Old Askew': 'Ouwe Scheef', 'Half his floor is missing. Neither stage holds more than three acts.': 'Zijn halve vloer ontbreekt. Op geen van beide tonelen passen meer dan drie artiesten.', 'The Lamplighter': 'De Lantaarnopsteker', 'Every second turn of his the lamps go out, and you cannot block.': 'Elke tweede beurt van hem gaan de lampen uit, en kun je niet blokkeren.', 'The Grand Encore': 'De Grote Toegift', 'The first act he loses in a turn goes back to his hand.': 'De eerste artiest die hij in een beurt verliest, gaat terug naar zijn hand.',
+'person': 'mens', 'round': 'rond', 'tall': 'lang', 'bird': 'vogel', 'beast': 'beest', 'box': 'kast', 'dragon': 'draak', 'star': 'ster', 'none': 'geen', 'top': 'hoge hoed', 'crown': 'kroon', 'cone': 'puntmuts', 'bow': 'strik', 'flower': 'bloem', 'horns': 'hoorns', 'bowler': 'bolhoed', 'pie': 'taart', 'trumpet': 'trompet', 'umbrella': 'paraplu', 'balloon': 'ballon', 'drum': 'trommel', 'lantern': 'lantaarn', 'flag': 'vlag', 'red': 'rood', 'yellow': 'geel', 'blue': 'blauw', 'green': 'groen', 'magenta': 'paars', 'cyan': 'zeegroen', 'orange': 'oranje', 'pale': 'bleek',
+'laugh': 'grap', 'weepie': 'tranentrekker', 'fright': 'griezel', 'song': 'liedje', 'On arrival': 'Bij opkomst', 'When it performs': 'Bij het optreden', 'When it leaves the stage': 'Bij het afgaan', 'Each turn of yours': 'Elke beurt van jou',
+'{0} seats come to you': 'er komen {0} stoelen naar je toe', 'cards to draw: {0}': 'kaarten trekken: {0}', 'extra stagehands this turn: {0}': 'extra toneelknechten deze beurt: {0}', 'extras called on stage: {0}': 'figuranten die opkomen: {0}', 'one act of theirs loses {0} nerve': 'één artiest van hen verliest {0} lef', 'all their acts lose {0} nerve': 'al hun artiesten verliezen {0} lef', 'one act of yours gets +{0} show this turn': 'één artiest van jou krijgt deze beurt +{0} spel', 'all your acts get +{0} show this turn': 'al je artiesten krijgen deze beurt +{0} spel', 'your other acts of its kind get +{0} show this turn': 'je andere artiesten van die soort krijgen deze beurt +{0} spel', 'it gets +{0} show this turn': 'krijgt deze beurt +{0} spel', 'one act of yours gets +{0} show and nerve for the rest of the show': 'één artiest van jou krijgt de hele voorstelling +{0} spel en lef', 'all your acts get +{0} show and nerve for the rest of the show': 'al je artiesten krijgen de hele voorstelling +{0} spel en lef', 'your other acts of its kind get +{0} show and nerve for the rest of the show': 'je andere artiesten van die soort krijgen de hele voorstelling +{0} spel en lef', 'it gets +{0} show and nerve for the rest of the show': 'krijgt de hele voorstelling +{0} spel en lef', 'one act of theirs is tired': 'één artiest van hen is moe', 'all their acts are tired': 'al hun artiesten zijn moe', 'one act of theirs goes back to the hand': 'één artiest van hen gaat terug naar de hand',
+'gentle': 'mild', 'fair': 'eerlijk', 'fierce': 'fel', 'yes': 'ja', 'no': 'nee', 'in shops and with rivals': 'te huur en bij rivalen', 'in shops only': 'alleen te huur', 'in your first troupe': 'in je eerste gezelschap', 'not used': 'doen niet mee',
+'win seats': 'stoelen winnen', 'draw cards': 'kaarten trekken', 'take nerve': 'lef afnemen', 'more show, one turn': 'meer spel, één beurt', 'grow for good': 'blijvend groeien', 'tire': 'moe maken', 'send back to hand': 'terug naar de hand', 'call extras': 'figuranten roepen', 'more stagehands': 'meer toneelknechten', 'one, you choose': 'één, jij kiest', 'all': 'allemaal', 'others of its kind': 'andere van die soort', 'itself': 'zichzelf',
+'stunt': 'stunt', 'show': 'spel', 'nerve': 'lef', 'costs {0}': 'kost {0}', 'Back': 'Terug', 'Play': 'Speel', 'Go in': 'Naar binnen', 'Map': 'Kaart', 'Troupe': 'Gezelschap',
+'{0} to go on with day {1}': '{0} om verder te gaan met dag {1}', '{0} to start afresh': '{0} om opnieuw te beginnen', '{0} to take the road': '{0} om op pad te gaan', '{0} to write your own cards and set house rules': '{0} om eigen kaarten te schrijven en huisregels te kiezen',
+'DAY 1': 'DAG 1', 'The Gala is on day {0}': 'Het gala is op dag {0}', 'Look for rivals on the road, or open the map.': 'Zoek rivalen langs de weg, of open de kaart.', 'YOUR TURN': 'JOUW BEURT', 'THEIR TURN': 'HUN BEURT', 'The lamps are out: no blocking': 'De lampen zijn uit: niet blokkeren', '{0} turns left': 'nog {0} beurten', 'CURTAIN UP': 'DOEK OP', 'THEY PERFORM': 'ZIJ TREDEN OP', 'run +{0}': 'reeks +{0}', '{0} seats': '{0} stoelen', 'tired': 'moe',
+'THE CROWD IS YOURS': 'HET PUBLIEK IS VAN JOU', 'UPSTAGED': 'WEGGESPEELD', '{0} of {1} seats': '{0} van de {1} stoelen', 'THE GALA IS YOURS': 'HET GALA IS VAN JOU', '{0} shows won, {1} laurels, best performance {2}. The Grand Encore has asked for your autograph, twice.': '{0} voorstellingen gewonnen, {1} lauweren, beste optreden {2}. De Grote Toegift heeft je handtekening gevraagd, twee keer.', 'POLITE APPLAUSE': 'BELEEFD APPLAUS', '{0} shows won and {1} laurels. The Gala remembers somebody else this winter.': '{0} voorstellingen gewonnen en {1} lauweren. Het gala onthoudt deze winter iemand anders.',
+'Done blocking': 'Klaar met blokkeren', 'Perform': 'Optreden', 'End turn': 'Beurt klaar', 'Go!': 'Daar gaan we!', 'They block {0}. Any stunts?': 'Zij blokkeren er {0}. Nog stunts?', 'Nobody blocks!': 'Niemand blokkeert!', 'It costs {0} stagehands and you have {1}.': 'Dat kost {0} toneelknechten en je hebt er {1}.', 'Your stage is full.': 'Je toneel is vol.', 'Not now.': 'Nu niet.', 'Too shy to perform. It can block.': 'Te verlegen om op te treden. Blokkeren kan wel.', 'It is tired.': 'Die is moe.', 'It has only just arrived. Next turn.': 'Net binnen. Volgende beurt.', 'It cannot reach them.': 'Die kan er niet bij.', 'Each of them already has a blocker.': 'Ze hebben allemaal al een blokkeerder.', 'new': 'nieuw', 'You': 'Jij', 'Stagehands {0} of {1}': 'Toneelknechten {0} van {1}', 'Choose an act of theirs.': 'Kies een artiest van hen.', 'Choose an act of yours.': 'Kies een artiest van jezelf.', 'They will win {0} seats.': 'Zij winnen {0} stoelen.', 'Choose your acts to block, or let it happen.': 'Kies wie van jou blokkeert, of laat het gebeuren.', 'You will win {0} seats. Stunts, or go!': 'Je wint {0} stoelen. Stunts, of daar gaan we!', 'going forward: {0}': 'naar voren: {0}', 'Send rested acts forward to win seats.': 'Stuur uitgeruste artiesten naar voren om stoelen te winnen.', 'Play a card you can pay for, then end the turn.': 'Speel een kaart die je kunt betalen en beëindig je beurt.',
+'DAY {0}': 'DAG {0}', 'The Gala is tonight': 'Vanavond is het gala', '{0} days to the Gala': 'Nog {0} dagen tot het gala', '{0} coins': '{0} munten', 'in an old trunk': 'in een oude koffer', 'was asleep in a trunk, and joins you': 'lag te slapen in een koffer, en gaat mee', 'A sleigh with your name on it. It is time.': 'Een slee met jouw naam erop. Het is tijd.', 'Go on stage': 'Het toneel op', 'pushy': 'opdringerig', 'Day {0} of {1}': 'Dag {0} van {1}', '{0} laurels': '{0} lauweren', 'Booked in {0} before day {1} ends: {2}': 'Geboekt in {0} vóór het eind van dag {1}: {2}', '{0} to go in: {1}': '{0} om naar binnen te gaan: {1}', 'On the way to {0}': 'Onderweg naar {0}', '{0} map': '{0} kaart', '{0} your troupe': '{0} je gezelschap', 'Your troupe: {0} cards': 'Je gezelschap: {0} kaarten', 'Props': 'Rekwisieten',
+'You kept your booking! They give you: {0}.': 'Je was op tijd voor je boeking! Je krijgt: {0}.', 'You have {0} coins.': 'Je hebt {0} munten.', 'Hire {0}': 'Huur in: {0}', 'hired': 'ingehuurd', 'Buy {0}': 'Koop: {0}', 'Rehearse an act': 'Een artiest laten repeteren', 'Let somebody go': 'Iemand laten gaan', '+1 show and +1 nerve, for good. Three times at most.': 'Blijvend +1 spel en +1 lef. Hoogstens drie keer.', 'A smaller troupe shows its best acts more often. Never fewer than {0}.': 'Een kleiner gezelschap laat zijn besten vaker zien. Nooit minder dan {0}.', 'Your laurel hangs over the door. They wave.': 'Je lauwerkrans hangt boven de deur. Ze zwaaien.', 'This is the last show of the winter. Every laurel brings three friends to your side.': 'Dit is de laatste voorstelling van de winter. Elke lauwerkrans brengt drie vrienden mee aan jouw kant.', 'Win a laurel here, and a prop.': 'Hier win je een lauwerkrans en een rekwisiet.', 'Begin the Gala now': 'Nu met het gala beginnen', 'Play here': 'Hier spelen', 'fond of: {0}': 'dol op: {0}', 'They have already put up the stage. There is no way round.': 'Ze hebben het toneel al opgezet. Je kunt er niet omheen.', 'They look you up and down.': 'Ze bekijken je van top tot teen.', 'The winner takes an act from the loser.': 'De winnaar neemt een artiest van de verliezer mee.', 'Play them': 'Tegen ze spelen', 'They take {0} with them.': 'Ze nemen {0} mee.', 'You pack up quietly.': 'Je pakt stilletjes in.', 'A laurel, and a prop to choose:': 'Een lauwerkrans, en een rekwisiet naar keuze:', 'One of their acts would rather travel with you:': 'Een van hun artiesten reist liever met jou mee:', 'Nobody. Take 4 coins': 'Niemand. Neem 4 munten', 'The crowd is yours': 'Het publiek is van jou',
+'The valley': 'Het dal', 'Choose a place: the cart finds its own way. {0} steps make a day.': 'Kies een plek: de kar vindt zelf de weg. {0} stappen is een dag.', 'Round: places. Triangles: rivals. Dot: you.': 'Rond: plaatsen. Driehoek: rivalen. Stip: jij.', 'booked': 'geboekt', 'town': 'dorp',
+'The card workshop': 'De kaartenwerkplaats', 'Your cards and rules count from the next new run. {0} of {1} cards written.': 'Je kaarten en regels gelden vanaf de volgende nieuwe reis. {0} van {1} kaarten geschreven.', 'Write a new card': 'Een nieuwe kaart schrijven', 'Nameless': 'Naamloos', 'Start from one of ours': 'Beginnen met een van de onze', 'House rules': 'Huisregels', 'Share your cards': 'Je kaarten delen', 'Read in a pack': 'Een pakket inlezen', 'Turn them left and right.': 'Draai ze naar links en rechts.', 'Everything back to ours': 'Alles terug zoals het was', 'Write a card': 'Een kaart schrijven', 'Strong for its cost. A fair cost is {0}.': 'Sterk voor die prijs. Eerlijk zou {0} zijn.', 'Dear. A fair cost is {0}.': 'Aan de dure kant. Eerlijk zou {0} zijn.', 'A fair price.': 'Een eerlijke prijs.', 'Name': 'Naam', 'Sort': 'Type', 'act': 'artiest', 'Kind': 'Soort', 'Effect {0}': 'Effect {0}', 'when': 'wanneer', 'how much': 'hoeveel', 'who': 'wie', 'take this effect away': 'dit effect weghalen', 'Add an effect': 'Een effect toevoegen', 'Throw the card away': 'De kaart weggooien', 'Copy this text and send it to a friend, or keep it in a file.': 'Kopieer deze tekst en stuur hem naar een vriend, of bewaar hem in een bestand.', 'Paste a pack here, or choose a file. Cards you have already are replaced.': 'Plak hier een pakket, of kies een bestand. Kaarten die je al hebt, worden vervangen.', '{0} cards read.': '{0} kaarten ingelezen.', 'That is not a pack this game can read.': 'Dat is geen pakket dat dit spel kan lezen.', 'Copy it': 'Kopiëren', 'Copied.': 'Gekopieerd.', 'Select the text and copy it.': 'Selecteer de tekst en kopieer hem.', 'Read what is pasted': 'Lezen wat er geplakt is', 'Back to the road': 'Terug naar de weg', 'Raise your hat and walk on': 'Je hoed lichten en doorlopen', 'Not yet': 'Nog niet', 'Done': 'Klaar', 'Cost': 'Kosten', 'Show': 'Spel', 'Nerve': 'Lef', 'Figure': 'Figuur', 'Colour': 'Kleur', 'Hat': 'Hoofddeksel', 'Holds': 'Houdt vast',
+'Ten days, one cart, a troupe of paper players. Win the crowd from every rival on the road, and then at the Midwinter Gala.': 'Tien dagen, één kar, een gezelschap van papier. Win het publiek van elke rivaal langs de weg, en daarna op het Midwintergala.', 'for all controls': 'voor alle knoppen', 'Interval': 'Pauze', 'Press <span class="key" data-key="Escape">Esc</span> to go on': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan', 'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen', 'Press <span class="key" data-key="Space">Space</span> to play again': 'Druk op <span class="key" data-key="Space">Space</span> om opnieuw te spelen',
+'How it goes': 'Hoe het gaat', 'One audience watches two stages. Call acts with your stagehands, send them forward, and every seat they win is a seat the rival loses.': 'Eén publiek kijkt naar twee tonelen. Roep artiesten op met je toneelknechten en stuur ze naar voren: elke stoel die zij winnen, verliest de rivaal.', 'The other side may put one blocker before each act. Then show is set against nerve, both ways. An act that performs is tired and cannot block. Acts of one kind side by side make a run: +1, +2, +3.': 'De ander mag voor elke artiest één blokkeerder zetten. Dan gaat het spel van de een tegen het lef van de ander, over en weer. Wie optreedt, is moe en kan niet blokkeren. Artiesten van één soort naast elkaar vormen een reeks: +1, +2, +3.',
+'Choose a card or an act; on the road: walk and turn': 'Kies een kaart of artiest; onderweg: lopen en draaien', 'Play it, send it forward, let it block': 'Spelen, naar voren sturen, laten blokkeren', 'Perform, done blocking, end the turn': 'Optreden, klaar met blokkeren, beurt klaar', 'Map · your troupe · back': 'Kaart · je gezelschap · terug', 'Pause · sound · this page': 'Pauze · geluid · deze pagina', 'Press any key to close': 'Druk op een toets om te sluiten',
+};
+// ---- VIEW: the valley, the theatre, and everything the rules decided, acted out.
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), k_ = (key, label) => `<span class="key" data-key="${key}">${tr(label)}</span>`, touchy = () => INPUT.device === 'touch';
+const cardName = c => c.id.startsWith('my-') ? esc(c.name) : tr(c.name), KIND_NAME = { laugh: 'laugh', weep: 'weepie', fright: 'fright', song: 'song' };
+const WHEN_TEXT = { enter: 'On arrival', perform: 'When it performs', exit: 'When it leaves the stage', turn: 'Each turn of yours', use: '' };
+const DO_TEXT = { win: '{0} seats come to you', draw: 'cards to draw: {0}', crew: 'extra stagehands this turn: {0}', extra: 'extras called on stage: {0}', 'hit pick': 'one act of theirs loses {0} nerve', 'hit all': 'all their acts lose {0} nerve', 'cheer pick': 'one act of yours gets +{0} show this turn', 'cheer all': 'all your acts get +{0} show this turn', 'cheer kin': 'your other acts of its kind get +{0} show this turn', 'cheer self': 'it gets +{0} show this turn', 'grow pick': 'one act of yours gets +{0} show and nerve for the rest of the show', 'grow all': 'all your acts get +{0} show and nerve for the rest of the show', 'grow kin': 'your other acts of its kind get +{0} show and nerve for the rest of the show', 'grow self': 'it gets +{0} show and nerve for the rest of the show', 'tire pick': 'one act of theirs is tired', 'tire all': 'all their acts are tired', 'home pick': 'one act of theirs goes back to the hand' };
+const fxText = f => { const t = tr(DO_TEXT[f.who ? `${f.do} ${f.who}` : f.do], f.n), w = tr(WHEN_TEXT[f.when]); return (w ? `${w}: ${t}` : t[0].toUpperCase() + t.slice(1)) + '.'; };
+const cardText = c => [...c.traits.map(t => `<b>${tr(TRAITS[t])}</b>: ${tr(TRAIT_TEXT[t])}.`), ...c.fx.map(fxText)].join('<br>');
+const cardHtml = (c, cls = '', at = '', plus = 0) => `<div class="card ${cls}" ${at} style="--k:${pale(PALETTE[TINT[c.kind]], 0.25)}"><u>${c.cost}</u><em>${cardName(c)}</em><img src="${figureOf(c.fig).pic}" alt=""><s>${c.type === 'act' ? `${c.show + plus} / ${c.nerve + plus}` : tr('stunt')}</s></div>`;
+const about = (c, extra = '') => `<h3>${cardName(c)}</h3><p>${c.type === 'act' ? `${tr(KIND_NAME[c.kind])} · ${tr('show')} ${c.show} · ${tr('nerve')} ${c.nerve}` : `${tr('stunt')} · ${tr(KIND_NAME[c.kind])}`} · ${tr('costs {0}', c.cost)}</p>${extra}<p>${cardText(c)}</p>`;
+const $set = (id, html) => { const el = $(id); if (el.was !== html) { el.was = html; el.innerHTML = html; } };
+let time = 0, world, hall, travellers = [], trunkMeshes = [], placeTags = [], rivalTags = [], units = new Map(), crowd = [], crowdMats, shownMine = 0, zone = 0, cur = 0, fwd = new Set(), aim = null, goal = null, near = null, lock = 0, stampFor = 0, step = 0, said = '', saidFor = 0, tapAt = null, press = null, handKey = '', cartMesh, lamps, spokenTo = '';
+let panel = null, panelKey_ = '', myCards = [], myRules = cleanRules({});
+const inShow = () => G?.phase === 'show' || (G?.show && (G.phase === 'spoils' || G.phase === 'over') && busy());
+window.CONTROLS = () => {
+  const menu = panel ? { b: 'b', x: 'f' } : { x: 'n', lb: 'l', rb: 'w' }; if (panel) return { menu, walk: false, pad: { b: 'b' }, touch: [] };
+  if (G?.phase === 'show') { const g = goLabel(); return { menu, walk: false, pad: { x: 'f', b: 'b', y: 'v' }, touch: aim ? [['b', tr('Back')]] : [...(g ? [['f', g]] : []), ...(zone === 0 && G.show.a.hand[cur] ? [['Space', tr('Play')]] : [])] }; }
+  return { menu, walk: true, pad: { y: 'c', x: 'v', b: 'b' }, touch: [...(near ? [['Space', tr('Go in')]] : []), ['c', tr('Map')], ['v', tr('Troupe')]] };
+};
+function mood() { if (state === 'title' || !G) return 'title'; if (G.phase !== 'show') return 'calm'; const s = G.show; return s.boss ? 'boss' : s.level >= 3 || shownMine < s.seats * 0.4 || s.turn > 14 ? 'tense' : 'calm'; }
+// Every scoring sound: one rising step number, one line for its pitch.
+function chime(step, kind = 'note') {
+  const f = BAND.rung(step, 17);
+  if (kind === 'tick') sound(f, 0.06, 'triangle', f, 0.07); else { sound(f, 0.24, 'triangle', f, 0.14); if (kind === 'big') sound(f * 1.5, 0.4, 'sine', f * 1.5, 0.08); noise(0.04, 0.05, 5000); }
+}
+const lit = name => DARK ? bright(name) : pale(PALETTE[name], 0.45);
+const flutter = () => noise(0.09, 0.07, 2600);
+function stamp(text, small = '', seconds = 1.5) { $('stamp').innerHTML = `${text}${small ? `<small>${small}</small>` : ''}`; $('stamp').className = 'on'; stampFor = seconds; }
+function speakUp(t) { said = t; saidFor = 3; }
+
+function build() {
+  grain = paperTexture(); inkMaterial = new THREE.MeshBasicMaterial({ color: INK });
+  for (const [k, v] of Object.entries({ paper: PAPER, ink: INK, deep: shade(PALETTE.red, DARK ? 0.45 : 0.2), yellow: pale(PALETTE.yellow, 0.1) })) document.documentElement.style.setProperty(`--${k}`, v);
+  if (INPUT.lite) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); camera.far = 260; camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(INPUT.lite ? 1024 : 2048, INPUT.lite ? 1024 : 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; scene.add(sun.target);
+  world = new THREE.Group(); hall = new THREE.Group(); hall.position.y = 300; scene.add(world, hall); buildWorld(); buildHall(); buildSparks(); if (!INPUT.lite) buildGlow();
+  if (!FIXED_SEED) { myCards = (saved.get('cards', []) ?? []).map(cleanCard).filter(Boolean); myRules = cleanRules(saved.get('rules', {})); }
+  $('tongue').addEventListener('pointerdown', () => { _unlockSound(); screenInput('l'); });
+  $('go').addEventListener('pointerdown', () => { if (G.phase === 'show') mainButton(); });
+  $('hand').addEventListener('pointerdown', e => { const el = e.target.closest('[data-h]'); if (!el || busy() || state !== 'playing') return; const i = +el.dataset.h; if (zone === 0 && cur === i && !aim) choose(); else { aim = null; zone = 0; cur = i; flutter(); } });
+  $('panel').addEventListener('pointerdown', panelTap);
+  renderer.domElement.addEventListener('pointerdown', e => { press = [e.clientX, e.clientY]; }); renderer.domElement.addEventListener('pointerup', e => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 12) tapAt = [e.clientX, e.clientY]; press = null; });
+  // A panel hears the keys first, on the title too, where the frame would otherwise start a round.
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName); if (typing) { e.stopPropagation(); if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) e.target.blur(); return; }
+    if (!panel || !(state === 'playing' || state === 'title')) return; const key = keyBinding(e); if (state === 'playing' && ['Escape', 'p', 'm'].includes(key)) return; e.stopPropagation(); e.preventDefault(); _unlockSound(); pressPanel(key);
+  }, true);
+}
+function buildWorld() {
+  const ground = new THREE.PlaneGeometry(420, 420).rotateX(-Math.PI / 2); ground.attributes.uv.array.forEach((v, i, all) => { all[i] = v * 300; }); const floor = new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ map: grain, color: mix(mix('green', 'yellow', 0.25), 'background', DARK ? 0.55 : 0.3), roughness: 1 })); floor.receiveShadow = true; world.add(floor);
+  const lane = new THREE.MeshStandardMaterial({ map: grain, color: mix('orange', PAPER, 0.45), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const [a, b] of ROADS) { const p = PLACES[a], q = PLACES[b], len = Math.hypot(p.x - q.x, p.z - q.z), m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, len).rotateX(-Math.PI / 2), lane); m.position.set((p.x + q.x) / 2, 0.02, (p.z + q.z) / 2); m.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); m.receiveShadow = true; world.add(m); }
+  const offRoad = (x, z) => Math.min(...ROADS.map(([a, b]) => { const p = PLACES[a], q = PLACES[b], dx = q.x - p.x, dz = q.z - p.z, t = Math.max(0, Math.min(1, ((x - p.x) * dx + (z - p.z) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - p.x - dx * t, z - p.z - dz * t); }));
+  const wood = new THREE.Group(), walls = new THREE.Group(); let n = 0; for (let i = 0; i < 900 && n < (INPUT.lite ? 110 : 190); i++) { const x = scatter(-85, 85), z = scatter(-85, 75); if (offRoad(x, z) < 4.5 || PLACES.some(p => Math.hypot(p.x - x, p.z - z) < 13)) continue; tree(wood, x, z, scatter(1, 2.1), n++); } solid(wood, world);
+  for (const p of PLACES) { const tint = ['orange', 'cyan', 'yellow', 'magenta', 'blue'];
+    if (p.t === 'town') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.5, x = Math.sin(a) * 9, z = Math.cos(a) * 9; if (offRoad(p.x + x, p.z + z) < 2.6) continue; house(walls, p.x + x, p.z + z, a + Math.PI, mix(tint[(i + p.name.length) % 5], PAPER, 0.35), 2.8 + (i % 3) * 0.7); }
+    else theatreHouse(walls, p.x, p.z, p.t === 'gala' ? mix('red', PAPER, 0.15) : { mirror: mix('cyan', PAPER, 0.3), hole: mix('orange', 'background', 0.2), dark: mix('magenta', 'background', 0.4) }[p.boss], p.t === 'gala' ? spiky(8, 1.1, 0.55) : { mirror: oval(0.8, 1), hole: poly([[-0.9, -0.5], [0.9, 0], [0.6, 0.7], [-0.7, 0.3]]), dark: spiky(4, 0.9, 0.3) }[p.boss], p.t === 'gala' ? 1.35 : 0.85); }
+  solid(walls, world); const hills = new THREE.Group(); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, j = joint(hills, [Math.sin(a) * 118, -1, Math.cos(a) * 118]); j.rotation.y = a + Math.PI; const w = scatter(17, 26), h = scatter(9, 24); cut(j, blob([[-w, 0], [-w * 0.5, h * 0.7], [0, h], [w * 0.55, h * 0.6], [w, 0]]), mix(i % 2 ? 'cyan' : 'blue', 'background', 0.55), [0, 0, 0], { ink: 0.2 }); } solid(hills, world);
+  const looks = ['round orange bowler flag', 'tall blue top umbrella', 'bird magenta bow trumpet', 'tall magenta horns lantern', 'person red top drum', 'beast cyan bowler flag'];
+  RIVALS.forEach((r, i) => { const g = new THREE.Group(), who = standee(readFig(looks[i]), 1.1), c = new THREE.Group(); solid(handcart(), c); c.position.set(-2.1, 0, -0.3); g.add(who, c); world.add(g); travellers.push(g); });
+  for (let i = 0; i < 7; i++) { const g = new THREE.Group(), t = new THREE.Group(); snip(t, box(1.3, 0.8), 'orange', [0, 0, 0]); snip(t, blob([[-0.7, 0], [-0.6, 0.35], [0.6, 0.35], [0.7, 0]]), 'red', [0, 0.78, 0.05]); snip(t, oval(0.13), 'yellow', [0, 0.72, 0.15]); solid(t, g); world.add(g); trunkMeshes.push(g); }
+  const mk = cls => { const el = document.createElement('div'); el.className = 'tag'; $('tags').append(el); return { el, text: '' }; }; placeTags = PLACES.map(mk); rivalTags = RIVALS.map(mk);
+}
+const ZA = 1.2, ZB = -8.4, YB = 1.7;   // your boards, theirs
+function buildHall() {
+  const g = new THREE.Group(), wall = mix('red', 'background', DARK ? 0.62 : 0.35), wood = mix('orange', 'background', 0.35);
+  const board = (z, y, w, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d), new THREE.MeshStandardMaterial({ map: grain, color: wood, roughness: 1 })); m.position.set(0, y - 0.15, z); m.receiveShadow = m.castShadow = true; hall.add(m); }; board(ZA + 0.4, 0, 19, 3.6); board(ZB, YB, 19, 3.6);
+  cut(g, box(19, YB), shade(wood, 0.35), [0, 0, ZB + 1.82]); cut(g, box(70, 26), wall, [0, -2, ZB - 6]); cut(g, box(19, 9), mix('magenta', 'background', 0.55), [0, YB, ZB - 2.4]);
+  for (let i = 0; i < 7; i++) cut(g, spiky(5, 0.3, 0.13), 'yellow', [-7.5 + i * 2.5, YB + 4.3 + (i % 2) * 1.4, ZB - 2.2], { glow: DARK ? 0.8 : 0.1 });
+  for (const s of [-1, 1]) { cut(g, poly([[0, 0], [s * 2.4, 0], [s * 2.4, 10], [s * -0.9, 10], [s * 0.5, 5]]), 'red', [s * 8, YB, ZB + 1.5]); for (let k = 0; k < 3; k++) cut(g, ribbon([[s * (0.7 + k * 0.6), 0.1], [s * (0.6 + k * 0.6), 9]], () => 0.05), shade(PALETTE.red, 0.4), [s * 8, YB, ZB + 1.6], { ink: 0 }); }
+  const swag = [[-10.4, 1.6], [10.4, 1.6]]; for (let i = 8; i >= 0; i--) swag.push([-10.4 + i * 2.6, i % 2 ? -0.7 : 0.1]); cut(g, poly(swag), 'red', [0, YB + 8.6, ZB + 1.8]);
+  solid(g, hall); const pit = new THREE.Mesh(new THREE.PlaneGeometry(70, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: mix('background', '#000000', 0.3), map: grain })); pit.position.y = -1.4; pit.receiveShadow = true; hall.add(pit);
+  crowdMats = { a: stock(pale(PALETTE.yellow, 0.1)), b: stock('red') }; const head = sheet(blob([[-0.34, 0], [-0.3, 0.42], [-0.2, 0.62], [-0.2, 0.95], [0, 1.1], [0.2, 0.95], [0.2, 0.62], [0.3, 0.42], [0.34, 0]]), 0.05, 0.035);
+  for (let i = 0; i < 72; i++) { const m = new THREE.Mesh(head, crowdMats.a); m.visible = false; m.userData = { side: 'a', hop: 0 }; hall.add(m); crowd.push(m); }
+  lamps = new THREE.PointLight(PALETTE.yellow, 60, 26, 1.6); lamps.position.set(0, 6, -2); hall.add(lamps);
+}
+function resized() { uiScale(); if (innerHeight <= 500) { U = Math.max(U, innerHeight / 34); $('ui').style.fontSize = `${U}px`; } phoneView(); }
+function phoneView() { const h = innerHeight; if (h <= 500 && hall?.visible) camera.setViewOffset(innerWidth, h, 0, h * 0.075, innerWidth, h); else if (camera.view?.enabled) camera.clearViewOffset(); }   // held sideways, the stage moves up, clear of the hand
+
+// ---- saving and the title
+const readable = s => !!s && s.v === 2 && Array.isArray(s.deck) && Array.isArray(s.own) && !!s.rules && ['road', 'town', 'show', 'spoils'].includes(s.phase);
+function saveGame() { if (!FIXED_SEED && state === 'playing' && G.phase !== 'over') saved.set('state', G); }
+function clearSaved() { if (!FIXED_SEED) saved.remove('state'); }
+function titleLine() {
+  const s = FIXED_SEED ? null : saved.get('state', null); $('begin').innerHTML = readable(s) ? `${tr('{0} to go on with day {1}', k_('Space', 'Space'), Math.min(s.rules.days, Math.floor(s.clock) + 1))} · ${tr('{0} to start afresh', k_('n', 'N'))}` : tr('{0} to take the road', k_('Space', 'Space'));
+  $('shopdoor').innerHTML = tr('{0} to write your own cards and set house rules', k_('w', 'W')); $('tongue').innerHTML = `${touchy() ? '' : `${k_('l', 'L')} `}${Object.entries(LANGUAGES).map(([l, n]) => l === lang ? `<b>${n}</b>` : n).join(' · ')}`;
+}
+function relabel() { spokenTo = INPUT.device; for (const id of ['bar', 'road', 'hint', 'info', 'hand', 'go']) $(id).was = null; handKey = ''; for (const t of [...placeTags, ...rivalTags, ...units.values()]) t.text = null; titleLine(); if (panel) drawPanel(); }
+function screenInput(key) {
+  if (state !== 'title') { if (key === 'w') return true; return false; }
+  if (key === 'l') { setLang(nextLang()); chime(5, 'tick'); return true; } if (key === 'n') { clearSaved(); startRound(); return true; } if (key === 'w') { openWorkshop(); return true; } return false;
+}
+function reset() {
+  clearQueue(); panel = null; $('panel').className = ''; aim = goal = near = null; fwd.clear(); shake = 0; lock = 0.3; saidFor = 0; $('floats').innerHTML = ''; $('stamp').className = ''; for (const u of units.values()) dropUnit(u); units.clear();
+  const s = FIXED_SEED ? null : saved.get('state', null); if (readable(s)) { G = s; G.own = G.own.map(cleanCard).filter(Boolean); learnCards(G.own); } else newGame(Math.floor(random() * 4294967296), myRules, myCards);
+  Object.assign(me, { x: G.x, z: G.z, yaw: 0, pitch: -0.02 }); score = finalScore(); G.trunks.forEach((t, i) => { trunkMeshes[i].position.set(t.x, 0, t.z); trunkMeshes[i].visible = !t.open; });
+  if (G.phase === 'show') { G.show.log = []; enterHall(); } else enterRoad(); if (G.phase === 'town') openTown(G.town); if (G.phase === 'spoils') openSpoils(); if (G.phase === 'road' && G.clock === 0) { stamp(tr('DAY 1'), tr('The Gala is on day {0}', DAYS_OF())); speakUp(tr('Look for rivals on the road, or open the map.')); } titleLine();
+}
+function enterRoad() {
+  world.visible = true; hall.visible = false; motes.visible = true; setSky(mix('blue', 'background', DARK ? 0.65 : 0.25), mix(mix('orange', 'magenta', 0.4), 'background', DARK ? 0.6 : 0.35), 34, 150); phoneView(); $('ui').classList.add('inroad'); $('ui').classList.remove('inshow'); Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 90 }); sun.shadow.camera.updateProjectionMatrix();
+}
+function enterHall() {
+  world.visible = false; hall.visible = true; motes.visible = false; setSky(mix('background', '#000000', 0.4), mix('background', '#000000', 0.2), 30, 90); phoneView(); $('ui').classList.add('inshow'); $('ui').classList.remove('inroad'); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 }); sun.shadow.camera.updateProjectionMatrix();
+  const s = G.show; shownMine = s.mine; zone = 0; cur = 0; fwd.clear(); aim = null; for (const u of units.values()) dropUnit(u); units.clear(); for (const p of ['a', 'b']) for (const u of s[p].row) addUnit(u, p); seatCrowd();
+}
+
+// ---- the show, acted out
+const foeName = s => tr(s.boss ? BOSSES[s.boss].name : RIVALS[G.rivals[s.rival].who].name);
+function addUnit(u, p) { const g = standee(def(u).fig, p === 'a' ? 1.0 : 1.05), el = document.createElement('div'); el.className = 'tag'; $('tags').append(el); g.position.set(p === 'a' ? 9 : -9, p === 'a' ? 0 : YB, p === 'a' ? ZA : ZB); hall.add(g); units.set(u.uid, { uid: u.uid, p, g, el, text: '', hop: 1, fall: 0 }); }
+function dropUnit(v) { hall.remove(v.g); v.el.remove(); }
+function seatCrowd() { const s = G.show, n = Math.min(72, s.seats), cols = Math.ceil(n / 2); crowd.forEach((m, i) => { m.visible = i < n; if (i >= n) return; const row = i % 2, c = Math.floor(i / 2); m.position.set((c - (cols - 1) / 2) * Math.min(0.68, 17 / cols) + row * 0.3, -1.1 - row * 0.15, -3.6 + row * 1); m.userData.y = m.position.y; }); paintCrowd(true); }
+function paintCrowd(quiet) { const s = G.show, n = Math.min(72, s.seats), mine = shownMine / s.seats * n; crowd.forEach((m, i) => { if (i >= n) return; const side = i < mine - 0.01 ? 'a' : 'b'; if (m.userData.side !== side) { m.userData.side = side; m.material = crowdMats[side]; if (!quiet) m.userData.hop = 1; } }); }
+const above = (uid, dy = 2.6) => { const v = units.get(uid); return v ? v.g.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, dy, 0)) : new THREE.Vector3(0, 303, -3); };
+function actOut() {   // turns the log of the rules into steps on the screen
+  const s = G.show, log = s.log; s.log = []; step = 0;
+  for (const e of log) {
+    if (e.t === 'turn') then(0.55, () => { stamp(tr(e.p === 'a' ? 'YOUR TURN' : 'THEIR TURN'), lampsOut(s) ? tr('The lamps are out: no blocking') : s.turn > TURNS - 4 ? tr('{0} turns left', TURNS - s.turn + 1) : '', 0.8); sound(e.p === 'a' ? 392 : 294, 0.2, 'triangle', e.p === 'a' ? 440 : 262, 0.08); });
+    else if (e.t === 'draw') { if (e.p === 'a') then(0.07, flutter); }
+    else if (e.t === 'play') { if (e.p === 'b' || CARDS[e.id].type === 'stunt') then(CARDS[e.id].type === 'stunt' ? 0.9 : 0.35, () => { flutter(); if (CARDS[e.id].type === 'stunt') { const c = CARDS[e.id]; stamp(cardName(c), c.fx.map(fxText).join(' '), 1.1); chime(6, 'big'); } }); }
+    else if (e.t === 'enter') then(0.3, () => { const u = unitBy(s, e.uid); if (u && !units.has(e.uid)) addUnit(u, e.p); noise(0.12, 0.12, 700); });
+    else if (e.t === 'forward') then(0.4, () => { const v = e.uids.length; stamp(tr(e.p === 'a' ? 'CURTAIN UP' : 'THEY PERFORM'), '', 0.8); for (let i = 0; i < v; i++) sound(330 + i * 40, 0.1, 'triangle', 330 + i * 40, 0.06); });
+    else if (e.t === 'number') then(0.42, () => { const n = step++, pt = above(e.uid), v = units.get(e.uid); if (v) v.hop = 1; floatAt(`${e.v}`, pt, lit(e.p === 'a' ? 'yellow' : 'red'), 2 + Math.min(2, e.v * 0.12)); if (e.run) floatAt(tr('run +{0}', e.run), pt.clone().setY(pt.y + 0.8), PAPER, 1.3); chime(n * 2 + Math.min(6, e.run), e.run ? 'big' : 'note'); burst(pt.x, pt.y - 1, pt.z, e.p === 'a' ? 'yellow' : 'red', 14 + e.v * 3); });
+    else if (e.t === 'seats') { if (e.n) then(0.4, () => { shownMine = Math.max(0, Math.min(s.seats, shownMine + (e.p === 'a' ? e.n : -e.n))); paintCrowd(); floatAt(tr('{0} seats', `+${e.n}`), new THREE.Vector3(e.p === 'a' ? -4 : 4, 301, -3), lit(e.p === 'a' ? 'yellow' : 'red'), 2); chime(3 + step++ * 2, 'big'); if (e.n >= 5) { shake = 0.2; INPUT.rumble(0.6, 180); } }); }
+    else if (e.t === 'hurt') then(0.22, () => { floatAt(`−${e.n}`, above(e.uid, 1.5), lit('red'), 1.7); const v = units.get(e.uid); if (v) v.hop = 0.6; noise(0.08, 0.16, 500); });
+    else if (e.t === 'cheer') then(0.18, () => { floatAt(`+${e.n}`, above(e.uid), lit('green'), 1.6); chime(4 + step++, 'tick'); });
+    else if (e.t === 'tire') then(0.2, () => { floatAt(tr('tired'), above(e.uid), PAPER, 1.3); sound(220, 0.2, 'triangle', 165, 0.08); });
+    else if (e.t === 'leave') then(0.35, () => { const v = units.get(e.uid); if (!v) return; units.delete(e.uid); if (e.home) flutter(); else { sound(196, 0.35, 'triangle', 98, 0.12); noise(0.2, 0.1, 900); } const z = v.g.position.z; v.el.remove(); tween(0.4, t => { v.g.rotation.x = -t * 1.5; v.g.position.y -= t * 0.12; v.g.position.z = z - t; if (t >= 1) hall.remove(v.g); }); });
+  }
+  then(0.05, () => { shownMine = s.mine; paintCrowd(); const live = new Set([...s.a.row, ...s.b.row].map(u => u.uid)); for (const [k, v] of units) if (!live.has(k)) { dropUnit(v); units.delete(k); } for (const p of ['a', 'b']) for (const u of s[p].row) if (!units.has(u.uid)) addUnit(u, p); fixCursor(); if (s.done) showOver(); else saveGame(); });
+}
+function showOver() {
+  const s = G.show, won = s.done === 'won'; then(1.7, () => { stamp(tr(won ? 'THE CROWD IS YOURS' : 'UPSTAGED'), tr('{0} of {1} seats', s.mine, s.seats), 1.6); for (const m of crowd) if (m.visible) m.userData.hop = 1; [0, 2, 4, 5].forEach((n, i) => then(0.12, () => chime(won ? 5 + n : 5 - i, 'big'))); if (won) for (let i = 0; i < 5; i++) burst(scatter(-6, 6), 303, -3, i % 2 ? 'yellow' : 'red', 40, 6); INPUT.rumble(0.8, 300); });
+  then(0.1, () => {
+    score = finalScore(); if (G.phase === 'over') { clearSaved(); endRound(G.won, G.won ? { title: tr('THE GALA IS YOURS'), detail: tr('{0} shows won, {1} laurels, best performance {2}. The Grand Encore has asked for your autograph, twice.', G.wins, G.laurels.length, G.best) } : { title: tr('POLITE APPLAUSE'), detail: tr('{0} shows won and {1} laurels. The Gala remembers somebody else this winter.', G.wins, G.laurels.length) }); titleLine(); return; }
+    openSpoils(); saveGame();
+  });
+}
+const yours = s => s.on === 'a' ? s.step !== 'blocks' : s.step === 'blocks';
+function goLabel() { const s = G?.show; if (!s || s.done || busy() || !yours(s)) return ''; return tr(s.on === 'b' ? 'Done blocking' : s.step === 'main' ? (fwd.size ? 'Perform' : 'End turn') : s.step === 'stunts' ? 'Go!' : 'End turn'); }
+function mainButton() {
+  const s = G.show; if (busy() || s.done || !yours(s) || lock > 0) return; aim = null;
+  if (s.on === 'b') { blocksDone(); then(0.2, theirFinish); return; }
+  if (s.step === 'main' && fwd.size) { const l = [...fwd]; fwd.clear(); if (sendOut(l)) { actOut(); if (!s.done) then(0.1, () => { if (s.done || s.step !== 'blocks') return; thinkBlocks(s); const t = thinkStunt(s, 'b'); if (t) play('b', t.uid, t.target); if (!s.done) blocksDone(); const n = Object.keys(s.blocks).length; if (s.log.length) actOut(); then(0.1, () => { speakUp(n ? tr('They block {0}. Any stunts?', n) : tr('Nobody blocks!')); if (!s.a.hand.some(c => canPlay(s, 'a', c))) then(0.5, doPerform); }); }); } return; }
+  if (s.step === 'stunts') doPerform(); else { fwd.clear(); endTurn(); actOut(); }
+}
+function doPerform() { const s = G.show; if (s.done || s.step !== 'stunts') return; perform(); actOut(); }
+function theirFinish() { const s = G.show; for (let i = 0; i < 2 && !s.done; i++) { const t = thinkStunt(s, 'b'); if (t) play('b', t.uid, t.target); } if (s.done) return actOut(); perform(); actOut(); }
+function theirStep() {
+  const s = G.show; if (s.step === 'main') { const m = thinkMain(s, 'b'); if (m && play('b', m.uid, m.target)) return actOut(); if (sendOut(thinkOut(s, 'b'))) { actOut(); then(0.1, () => { zone = 1; cur = 0; fixCursor(); if (!s.done && s.step === 'blocks' && (!s.a.row.some(k => s.out.some(o => mayBlock(s, k, unitBy(s, o)))) && !s.a.hand.some(c => canPlay(s, 'a', c)))) { blocksDone(); then(0.7, theirFinish); } }); return; } endTurn(); return actOut(); }
+  if (s.step === 'stunts') return theirFinish(); if (s.step === 'after') { const m = thinkMain(s, 'b'); if (m && play('b', m.uid, m.target)) return actOut(); endTurn(); actOut(); }
+}
+const listAt = z => z === 0 ? G.show.a.hand : z === 1 ? G.show.a.row : G.show.b.row;
+function fixCursor() { const s = G.show; if (s.on === 'a' && s.step === 'main' && zone === 1 && !s.a.row.length) zone = 0; cur = Math.max(0, Math.min(cur, listAt(zone).length - 1)); for (const u of [...fwd]) if (!s.a.row.some(x => x.uid === u && ready(x))) fwd.delete(u); }
+function choose() {
+  const s = G.show; if (busy() || s.done || lock > 0) return;
+  if (aim) { const t = listAt(zone)[cur]; if (t && zone === (aim.foe ? 2 : 1)) { const a = aim; aim = null; zone = 0; if (play('a', a.uid, t.uid)) actOut(); } return; }
+  if (!yours(s)) return; const c = listAt(zone)[cur]; if (!c) return;
+  if (zone === 0) { const d = def(c); if (!canPlay(s, 'a', c)) { speakUp(d.cost > s.a.left ? tr('It costs {0} stagehands and you have {1}.', d.cost, s.a.left) : d.type === 'act' && s.a.row.length >= room(s) ? tr('Your stage is full.') : tr('Not now.')); sound(147, 0.15, 'square', 110, 0.05); return; }
+    const f = needsPick(d); if (f && targets(s, 'a', d).length) { aim = { uid: c.uid, foe: wantsFoe(f) }; zone = aim.foe ? 2 : 1; cur = 0; flutter(); return; } if (play('a', c.uid)) actOut(); return; }
+  if (zone === 1 && s.on === 'a' && s.step === 'main') { if (fwd.has(c.uid)) fwd.delete(c.uid); else if (ready(c)) fwd.add(c.uid); else { speakUp(tr(has(c, 'shy') ? 'Too shy to perform. It can block.' : c.tired ? 'It is tired.' : 'It has only just arrived. Next turn.')); return; } chime(fwd.size, 'tick'); return; }
+  if (zone === 1 && s.on === 'b') { const reach = s.out.filter(o => mayBlock(s, c, unitBy(s, o))), can = reach.filter(o => !(s.blocks[o] > 0) || s.blocks[o] === c.uid); if (!can.length) { speakUp(tr(lampsOut(s) ? 'The lamps are out: no blocking' : c.tired ? 'It is tired.' : reach.length ? 'Each of them already has a blocker.' : 'It cannot reach them.')); return; } const now = s.out.find(o => s.blocks[o] === c.uid), list = [...can, null], next = list[(now === undefined ? 0 : list.indexOf(now) + 1) % list.length]; setBlock(next, c.uid); chime(next ? 3 : 1, 'tick'); }
+}
+function showInput() {
+  const s = G.show, dx = (wasPressed('next') ? 1 : 0) - (wasPressed('prev') ? 1 : 0), dy = (wasPressed('upv') ? 1 : 0) - (wasPressed('downv') ? 1 : 0), n = listAt(zone).length;
+  if (dx && n) { cur = (cur + dx + n) % n; noise(0.03, 0.05, 3000); } if (dy && !aim) { let z = zone + dy; while (z >= 0 && z <= 2 && !listAt(z).length) z += dy; if (z >= 0 && z <= 2) { zone = z; cur = Math.min(cur, listAt(z).length - 1); noise(0.03, 0.05, 3000); } }
+  if (tapAt) { let best = null, bd = 1e9; for (const v of units.values()) { const q = px(above(v.uid, 1)); const d = Math.hypot(q[0] - tapAt[0], (q[1] - tapAt[1]) * 0.7); if (d < bd) { bd = d; best = v; } } tapAt = null; if (best && bd < Math.max(44, innerHeight * 0.1)) { const z = best.p === 'a' ? 1 : 2; if (!aim || (aim.foe ? 2 : 1) === z) { zone = z; cur = listAt(z).findIndex(u => u.uid === best.uid); if (aim || z === 1) choose(); } } }
+  if (wasPressed('back') && aim) { aim = null; zone = 0; fixCursor(); } if (wasPressed('action')) choose(); if (wasPressed('main')) mainButton(); if (wasPressed('troupe')) openDeck();
+}
+const px = v => { v.project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z < 1]; };
+function tagAt(t, html, cls, x, y, size) { if (t.text !== html) { t.text = html; t.el.innerHTML = html; } t.el.className = `tag ${cls}`; t.el.style.cssText = html ? `font-size:${size.toFixed(1)}px;transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)` : 'display:none'; }
+function drawShow(dt) {
+  for (const t of [...placeTags, ...rivalTags]) if (t.text !== '') tagAt(t, '', '', 0, 0, 0);
+  const s = G.show, wide = innerHeight <= 500 ? 1.2 : Math.max(1, 1.62 / camera.aspect); camera.position.set(Math.sin(time * 0.3) * 0.15, 305.4 + (wide - 1) * 3, 11.2 * wide); camera.lookAt(0, 300.35, -4.2); sun.position.set(-6, 316, 9); sun.target.position.set(0, 300, -4);
+  const add = s.step === 'blocks' || s.step === 'stunts' ? runs(s) : fwd.size ? runs(s, [...fwd]) : {}, xOf = (p, i) => { const n = s[p].row.length; return (i - (n - 1) / 2) * Math.min(2.7, 15 / Math.max(1, n)); }, k = 1 - Math.exp(-dt * 8);
+  for (const p of ['a', 'b']) s[p].row.forEach((u, i) => { const v = units.get(u.uid); if (!v) return; let x = xOf(p, i), z = p === 'a' ? ZA : ZB; const out = s.out.includes(u.uid) || (p === 'a' && fwd.has(u.uid)); if (out) z += p === 'a' ? -1.2 : 1.3; const at = Object.entries(s.blocks).find(([, b]) => b === u.uid); if (at) { const o = units.get(+at[0]); if (o) { x = o.g.position.x * 0.93; z += p === 'a' ? -1.2 : 1.3; } }
+    v.hop = Math.max(0, v.hop - dt * 2.2); const g = v.g.position; g.x += (x - g.x) * k; g.z += (z - g.z) * k; g.y = (p === 'a' ? 0 : YB) + Math.abs(Math.sin(v.hop * 6.28)) * 0.5 * v.hop; v.g.rotation.z += ((u.tired && !out ? 0.2 : Math.sin(time * 1.6 + u.uid) * 0.025) - v.g.rotation.z) * k;
+    const q = px(above(u.uid, p === 'a' ? -0.12 : 2.75)), sel = listAt(zone)[cur] === u && !busy(), num = showOf(s, u) + (add[u.uid] ?? 0), dag = [has(u, 'stilts') ? '↑' : '', u.fresh && !has(u, 'quick') && p === 'a' && s.on === 'a' ? tr('new') : '', add[u.uid] ? tr('run +{0}', add[u.uid]) : ''].filter(Boolean).join(' '), aimed = aim && (aim.foe ? 'b' : 'a') === p;
+    tagAt(v, `${sel ? `${cardName(def(u))}<br>` : ''}<b>${num} / ${leftOf(s, u)}</b>${dag ? `<br><small>${dag}</small>` : ''}`, `${sel ? 'on' : ''} ${aimed ? 'aim' : ''} ${u.tired ? 'tired' : ''}`, q[0], q[1], U * 1.3); });
+  crowd.forEach((m, i) => { if (!m.visible) return; m.userData.hop = Math.max(0, m.userData.hop - dt * 1.2); m.position.y = m.userData.y + Math.abs(Math.sin(m.userData.hop * 9 + i)) * 0.45 * m.userData.hop; m.rotation.z += ((m.userData.side === 'a' ? 0.12 : -0.12) - m.rotation.z) * k; });
+  lamps.intensity = lampsOut(s) ? 8 : DARK ? 60 : 25;
+  $set('us', `${tr('You')} ${shownMine}`); $set('them', `${s.seats - shownMine} ${foeName(s)}`); $('seats').firstElementChild.style.width = `${shownMine / s.seats * 100}%`;
+  const key = `${s.a.hand.map(c => c.uid + (canPlay(s, 'a', c) && yours(s) ? 'y' : 'n')).join()}|${zone === 0 ? cur : -1}|${aim?.uid}|${s.a.left}`; if (key !== handKey) { handKey = key; $set('hand', s.a.hand.map((c, i) => cardHtml(def(c), `${canPlay(s, 'a', c) && yours(s) ? 'can' : ''} ${(zone === 0 && i === cur) || aim?.uid === c.uid ? 'on' : ''}`, `data-h="${i}"`, c.plus)).join('')); }
+  const c = listAt(zone)[cur]; $set('info', c && !busy() ? about(def(c)) : ''); const g = goLabel(); $set('go', g ? `${g} <span class="key">F</span>` : '');
+  const f = s.step === 'blocks' || s.step === 'stunts' ? forecast(s) : null, tips = s.a.crew <= 3 && s.rival >= 0 && !G.wins, crew = tr('Stagehands {0} of {1}', s.a.left, s.a.crew);
+  $set('hint', busy() ? '' : saidFor > 0 ? said : aim ? tr(aim.foe ? 'Choose an act of theirs.' : 'Choose an act of yours.') : s.done ? '' : s.on === 'b' && s.step === 'blocks' ? `${tr('They will win {0} seats.', f.win)} ${tr('Choose your acts to block, or let it happen.')}` : s.on === 'a' && s.step === 'stunts' ? tr('You will win {0} seats. Stunts, or go!', f.win) : `${crew}${fwd.size ? ` · ${tr('going forward: {0}', fwd.size)}` : ''}${tips ? ` · ${tr(s.a.row.some(ready) && s.step === 'main' ? 'Send rested acts forward to win seats.' : 'Play a card you can pay for, then end the turn.')}` : ''}`);
+}
+
+// ---- the road
+function stopAt(p) { goal = null; near = null; G.x = me.x; G.z = me.z; if (p.t === 'town') { const r = visit(p.id); saveGame(); openTown(p.id, r.booked); } else openHouse(PLACES.indexOf(p)); }
+function updateRoad(dt) {
+  if (wasPressed('chart')) return openMap(); if (wasPressed('troupe')) return openDeck(); if (wasPressed('back')) goal = null; tapAt = null; let moved = 0;
+  if (goal) { const dx = goal.x - me.x, dz = goal.z - me.z, d = Math.hypot(dx, dz), stop = PLACES[goal.p].t === 'town' ? 3 : 8; const want = Math.atan2(-dx, -dz); me.yaw += Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)) * (1 - Math.exp(-dt * 3)); const go = Math.min(d, 11 * dt); me.x += dx / d * go; me.z += dz / d * go; me.bob += go * 0.5; moved = go; if (d - go < stop) return stopAt(PLACES[goal.p]); if (isHeld('up') || isHeld('down') || Math.hypot(INPUT.move.x, INPUT.move.y) > 0.4) goal = null; }
+  else moved = walk(dt, 7.5, (x, z) => Math.hypot(x, z) < 88 && !PLACES.some(p => p.t !== 'town' && Math.abs(x - p.x) < 4.6 && Math.abs(z - p.z) < 4.6));
+  if (moved) { G.x = me.x; G.z = me.z; const d0 = day(); stepRivals(moved); const late = passTime(moved); if (day() !== d0) { stamp(tr('DAY {0}', day()), day() === DAYS_OF() ? tr('The Gala is tonight') : tr('{0} days to the Gala', DAYS_OF() - day() + 1 - 1)); chime(7, 'big'); saveGame(); } if (late) return callGala(); }
+  near = PLACES.find(p => Math.hypot(p.x - me.x, p.z - me.z) < (p.t === 'town' ? 7 : 9.5)) ?? null; if (near && wasPressed('action')) return stopAt(near);
+  G.trunks.forEach((t, i) => { if (t.open || Math.hypot(t.x - me.x, t.z - me.z) > 2.4) return; const r = openTrunk(i); trunkMeshes[i].visible = false; burst(t.x, 1, t.z, 'yellow', 40); chime(8, 'big'); stamp(r.coins ? tr('{0} coins', `+${r.coins}`) : cardName(CARDS[r.act]), tr(r.coins ? 'in an old trunk' : 'was asleep in a trunk, and joins you')); saveGame(); });
+  if (!goal || goal.t > 0.6) for (const [i, r] of G.rivals.entries()) { const [x, z] = rivalAt(r); if (!r.rest && Math.hypot(x - me.x, z - me.z) < (r.pushy ? 5 : 3.4)) { goal = null; return openMeet(i); } } if (goal) goal.t += dt;
+}
+function callGala() { goal = null; openPanel({ title: tr('The Midwinter Gala'), text: `${tr('A sleigh with your name on it. It is time.')} ${tr(BOSSES.encore.note)}`, rows: [{ label: tr('Go on stage'), on: () => beginShow({ place: 8 }) }] }); }
+function beginShow(o) { closePanel(); startShow(o); enterHall(); lock = 0.4; const s = G.show; then(1.3, () => stamp(foeName(s), `${'★'.repeat(s.level)} · ${tr('{0} seats', s.seats)}`, 1.3)); if (s.boss) then(2.4, () => stamp('', tr(BOSSES[s.boss].note), 2.4)); then(0.05, actOut); }
+function drawRoad(dt) {
+  placeEye(); sun.position.set(me.x - 18, 34, me.z + 14); sun.target.position.set(me.x, 0, me.z); const size = z => Math.max(11, Math.min(U * 1.5, U * 34 / z));
+  G.rivals.forEach((r, i) => { const [x, z] = rivalAt(r), g = travellers[i]; g.position.set(x, Math.abs(Math.sin(time * 4 + i)) * 0.08, z); g.rotation.y = Math.atan2(me.x - x, me.z - z); const d = Math.hypot(me.x - x, me.z - z), q = px(tmp.set(x, 3.4, z)); tagAt(rivalTags[i], d < 42 && q[2] && state !== 'title' ? `${tr(RIVALS[r.who].name)}<br><b>${'★'.repeat(r.level)}</b>${r.pushy ? ` <small>${tr('pushy')}</small>` : ''}` : '', '', q[0], q[1], size(d)); });
+  PLACES.forEach((p, i) => { const d = Math.hypot(me.x - p.x, me.z - p.z), q = px(tmp.set(p.x, p.t === 'town' ? 6.5 : p.t === 'gala' ? 11.5 : 8, p.z)); tagAt(placeTags[i], d < 75 && q[2] && state !== 'title' ? `${tr(p.name)}${G.laurels.includes(p.id) ? ' ✓' : ''}` : '', '', q[0], Math.max(U * 6, q[1]), size(d)); }); trunkMeshes.forEach(g => { g.rotation.y = Math.atan2(me.x - g.position.x, me.z - g.position.z); });
+  const b = G.booking; $set('road', `<b>${tr('Day {0} of {1}', day(), DAYS_OF())}</b> · ${tr('{0} coins', G.coins)} · ${tr('{0} laurels', G.laurels.length)}${b ? `<br>${tr('Booked in {0} before day {1} ends: {2}', tr(PLACES.find(p => p.id === b.town).name), Math.min(DAYS_OF(), Math.ceil(b.by)), tr(PROPS[b.prop].name))}` : ''}`);
+  $set('hint', saidFor > 0 ? said : near ? tr('{0} to go in: {1}', k_('Space', 'Space'), tr(near.name)) : goal ? tr('On the way to {0}', tr(PLACES[goal.p].name)) : `${tr('{0} map', k_('c', 'C'))} · ${tr('{0} your troupe', k_('v', 'V'))}`); $set('info', '');
+}
+
+// ---- panels: one list of rows, each with something to press (on) or to turn left and right (turn)
+function openPanel(o) { panel = { at: 0, lock: performance.now() + 250, ...o }; drawPanel(); }
+function closePanel() { panel = null; $('panel').className = ''; $('panel').innerHTML = ''; lock = 0.25; }
+function drawPanel() {
+  const p = panel; if (p.make) Object.assign(p, p.make()); p.at = Math.max(0, Math.min(p.at, p.rows.length - 1)); const r = p.rows[p.at], old = $('panel').querySelector('.rows')?.scrollTop ?? 0;
+  $('panel').innerHTML = `<div class="sheet"><div class="main"><h2>${p.title}</h2>${p.text ? `<p>${p.text}</p>` : ''}<div class="rows">${p.rows.map((x, i) => `<div class="row ${i === p.at ? 'on' : ''} ${x.off ? 'off' : ''}" data-r="${i}">${x.pic ? `<img src="${x.pic}" alt="">` : ''}<span>${x.label}</span>${x.turn ? `<b><i data-d="-1">‹</i>${x.value}<i data-d="1">›</i></b>` : x.value !== undefined ? `<b>${x.value}</b>` : ''}</div>`).join('')}</div></div><div class="side">${r?.side ?? p.side ?? ''}</div></div>`;
+  $('panel').className = 'show'; const box = $('panel').querySelector('.rows'); box.scrollTop = old; box.children[p.at]?.scrollIntoView({ block: 'nearest' }); p.ready?.();
+}
+function useRow(i, d = 0) { const p = panel, r = p.rows[i]; p.at = i; if (!r) return; if (r.turn && d) { r.turn(d); chime(2, 'tick'); } else if (r.on && !r.off && !d) { r.on(); chime(4, 'tick'); } else if (r.turn) { r.turn(1); chime(2, 'tick'); } if (panel === p) drawPanel(); }
+function pressPanel(key) {
+  const p = panel; if (performance.now() < p.lock) return; const n = p.rows.length, go = { ArrowUp: -1, w: -1, ArrowDown: 1, s: 1 }[key], d = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[key];
+  if (go) { p.at = (p.at + go + n) % n; noise(0.03, 0.05, 3000); drawPanel(); } else if (d) { if (p.rows[p.at].turn) useRow(p.at, d); } else if (key === 'Space' || key === 'Enter') useRow(p.at); else if (['b', 'Backspace', 'Escape'].includes(key) && p.back) { p.back(); flutter(); }
+}
+function panelTap(e) { _unlockSound(); if (!panel || performance.now() < panel.lock) return; const r = e.target.closest('[data-r]'); if (!r) return; const i = +r.dataset.r, d = +(e.target.closest('[data-d]')?.dataset.d ?? 0); if (d || i === panel.at || !panel.rows[i].side) useRow(i, d); else { panel.at = i; noise(0.03, 0.05, 3000); drawPanel(); } }
+const cardSide = (c, plus = 0) => `${cardHtml(c, '', '', plus)}${about(c)}`, back = (on, label = 'Back') => ({ label: tr(label), on });
+function openDeck() {
+  openPanel({ make: () => ({ title: tr('Your troupe: {0} cards', G.deck.length), text: G.props.length ? `${tr('Props')}: ${G.props.map(p => tr(PROPS[p].name)).join(', ')}` : '', rows: [back(closePanel), ...[...G.deck].sort((a, b) => def(a).cost - def(b).cost).map(c => ({ label: cardName(def(c)) + (c.plus ? ` +${c.plus}` : ''), value: def(c).cost, pic: figureOf(def(c).fig).pic, side: cardSide(def(c), c.plus) })), ...G.props.map(p => ({ label: tr(PROPS[p].name), side: `<h3>${tr(PROPS[p].name)}</h3><p>${tr(PROPS[p].text)}</p>` }))] }), back: closePanel });
+}
+function openTown(id, booked) {
+  const p = PLACES.find(p => p.id === id), leave = () => { G.phase = 'road'; G.town = null; closePanel(); saveGame(); near = null; }, buy = fn => () => { if (fn()) { chime(9, 'big'); saveGame(); } };
+  openPanel({ back: leave, make: () => { const s = G.shops[id]; return { title: tr(p.name), text: `${booked ? `${tr('You kept your booking! They give you: {0}.', tr(PROPS[booked].name))} ` : ''}${tr('You have {0} coins.', G.coins)}`, rows: [
+    ...s.acts.map((a, k) => a ? { label: tr('Hire {0}', cardName(CARDS[a])), value: priceOf(a), pic: figureOf(CARDS[a].fig).pic, off: G.coins < priceOf(a), side: cardSide(CARDS[a]), on: buy(() => buyAct(k)) } : { label: tr('hired'), off: true }), ...(s.prop ? [{ label: tr('Buy {0}', tr(PROPS[s.prop].name)), value: PROP_PRICE, off: G.coins < PROP_PRICE, side: `<h3>${tr(PROPS[s.prop].name)}</h3><p>${tr(PROPS[s.prop].text)}</p>`, on: buy(buyProp) }] : []),
+    { label: tr('Rehearse an act'), value: '›', on: () => openPick(id, 'rehearse') }, { label: tr('Let somebody go'), value: '›', on: () => openPick(id, 'dismiss') }, back(leave, 'Back to the road')] }; } });
+}
+function openPick(town, what) {
+  const up = () => openTown(town); openPanel({ back: up, make: () => ({ title: tr(what === 'rehearse' ? 'Rehearse an act' : 'Let somebody go'), text: `${what === 'rehearse' ? tr('+1 show and +1 nerve, for good. Three times at most.') : tr('A smaller troupe shows its best acts more often. Never fewer than {0}.', SMALLEST)} ${tr('You have {0} coins.', G.coins)}`,
+    rows: [back(up), ...G.deck.filter(c => what === 'dismiss' || def(c).type === 'act').map(c => { const price = what === 'rehearse' ? rehearsal(c) : DISMISS; return { label: cardName(def(c)) + (c.plus ? ` +${c.plus}` : ''), value: what === 'rehearse' && c.plus >= 3 ? '✓' : price, pic: figureOf(def(c).fig).pic, side: cardSide(def(c), c.plus), off: G.coins < price || (what === 'rehearse' ? c.plus >= 3 : G.deck.length <= SMALLEST), on: () => { if (what === 'rehearse' ? rehearse(c.uid) : dismiss(c.uid)) saveGame(); } }; })] }) });
+}
+function openHouse(i) {
+  const p = PLACES[i], b = BOSSES[p.boss], done = G.laurels.includes(p.id), leave = () => { closePanel(); near = null; };
+  openPanel({ back: leave, title: tr(p.name), text: done ? tr('Your laurel hangs over the door. They wave.') : `<b>${tr(b.name)}</b> ${'★'.repeat(p.level)}<br>${tr(b.note)}<br>${p.t === 'gala' ? tr('This is the last show of the winter. Every laurel brings three friends to your side.') : tr('Win a laurel here, and a prop.')}`, rows: [...(done ? [] : [{ label: tr(p.t === 'gala' ? 'Begin the Gala now' : 'Play here'), on: () => beginShow({ place: i }) }]), back(leave, done ? 'Back' : 'Not yet')] });
+}
+function openMeet(i) {
+  const r = G.rivals[i], w = RIVALS[r.who]; openPanel({ title: tr(w.name), text: `${'★'.repeat(r.level)} · ${tr('fond of: {0}', w.likes.map(k => tr(KIND_NAME[k])).join(', '))}<br>${r.pushy ? tr('They have already put up the stage. There is no way round.') : tr('They look you up and down.')} ${G.rules.stake === 'yes' ? tr('The winner takes an act from the loser.') : ''}`, rows: [{ label: tr('Play them'), on: () => beginShow({ rival: i }) }, ...(r.pushy ? [] : [back(() => { r.rest = 45; closePanel(); }, 'Raise your hat and walk on')])] });
+}
+function openSpoils() {
+  const o = G.spoils, next = () => { saveGame(); chime(7, 'big'); openSpoils(); }, leave = () => { leaveSpoils(); for (const u of units.values()) dropUnit(u); units.clear(); closePanel(); enterRoad(); saveGame(); if (galaCalls()) callGala(); }; let rows, text = o.won ? tr('{0} coins', `+${o.coins}`) : o.lost ? tr('They take {0} with them.', `<b>${cardName(CARDS[o.lost])}</b>`) : tr('You pack up quietly.');
+  if (o.props.length) { text += `<br>${tr('A laurel, and a prop to choose:')}`; rows = o.props.map((p, k) => ({ label: tr(PROPS[p].name), side: `<h3>${tr(PROPS[p].name)}</h3><p>${tr(PROPS[p].text)}</p>`, on: () => { takeSpoil(k); next(); } })); }
+  else if (o.offer.length) { text += `<br>${tr('One of their acts would rather travel with you:')}`; rows = [...o.offer.map((a, k) => ({ label: cardName(CARDS[a]), value: CARDS[a].cost, pic: figureOf(CARDS[a].fig).pic, side: cardSide(CARDS[a]), on: () => { takeSpoil(k); next(); } })), { label: tr('Nobody. Take 4 coins'), on: () => { takeSpoil(9); next(); } }]; } else rows = [back(leave, 'Back to the road')];
+  openPanel({ title: tr(o.won ? 'The crowd is yours' : 'Upstaged'), text, rows });
+}
+function openMap() {
+  const X = x => 50 + x * 0.66, Y = z => 47 + z * 0.66, near = PLACES.map((p, i) => [Math.hypot(p.x - me.x, p.z - me.z), i]).sort((a, b) => a[0] - b[0]);
+  openPanel({ back: closePanel, title: tr('The valley'), text: tr('Choose a place: the cart finds its own way. {0} steps make a day.', Math.round(ROAD_DAY * (owns('axle') ? 1.5 : 1))), rows: [...near.map(([d, i]) => { const p = PLACES[i], svg = `<svg viewBox="4 4 92 72">${ROADS.map(([a, b]) => `<path d="M${X(PLACES[a].x)} ${Y(PLACES[a].z)}L${X(PLACES[b].x)} ${Y(PLACES[b].z)}" stroke="${INK}" stroke-width="1" stroke-dasharray="2 1.5" opacity=".6"/>`).join('')}${PLACES.map((q, k) => `<circle cx="${X(q.x)}" cy="${Y(q.z)}" r="${k === i ? 5 : 3.2}" fill="${PALETTE[q.t === 'town' ? 'green' : q.t === 'gala' ? 'yellow' : 'magenta']}" stroke="${INK}" stroke-width="${k === i ? 1.6 : 0.8}"/>`).join('')}${G.rivals.map(r => { const [x, z] = rivalAt(r); return `<path d="M${X(x)} ${Y(z) - 2.4}l2.2 4h-4.4z" fill="${PALETTE.red}" stroke="${INK}" stroke-width=".6"/>`; }).join('')}<circle cx="${X(me.x)}" cy="${Y(me.z)}" r="2" fill="${INK}"/></svg><p>${tr('Round: places. Triangles: rivals. Dot: you.')}</p>`; return { label: `${tr(p.name)}${G.booking?.town === p.id ? ` · ${tr('booked')}` : ''}${G.laurels.includes(p.id) ? ' ✓' : ''}`, value: p.t === 'town' ? tr('town') : '★'.repeat(p.level), side: svg, on: () => { closePanel(); if (d < 9) stopAt(p); else goal = { x: p.x, z: p.z, p: i, t: 0 }; } }; }), back(closePanel)] });
+}
+
+// ---- THE WORKSHOP: write cards, trade packs, set house rules. It works on what the next new run will use.
+const keep = () => { if (!FIXED_SEED) { saved.set('cards', myCards); saved.set('rules', myRules); } };
+function openWorkshop(at = 0) {
+  openPanel({ at, back: closePanel, make: () => ({ title: tr('The card workshop'), text: tr('Your cards and rules count from the next new run. {0} of {1} cards written.', myCards.length, PACK_MAX), rows: [
+    { label: tr('Write a new card'), off: myCards.length >= PACK_MAX, on: () => { const c = cleanCard({ name: tr('Nameless'), cost: 2, show: 2, nerve: 2, fig: { body: BODIES[Math.floor(Math.random() * 8)], color: COLORS[Math.floor(Math.random() * 8)] } }); myCards.push(c); keep(); openEditor(c); } }, { label: tr('Start from one of ours'), value: '›', off: myCards.length >= PACK_MAX, on: openCopies },
+    { label: tr('House rules'), value: '›', on: openRules }, { label: tr('Share your cards'), value: '›', off: !myCards.length, on: () => openText(true) }, { label: tr('Read in a pack'), value: '›', on: () => openText(false) },
+    ...myCards.map(c => ({ label: cardName(c), value: c.cost, pic: figureOf(c.fig).pic, side: cardSide(c), on: () => openEditor(c) })), back(closePanel, 'Done')] }) });
+}
+function openCopies() { openPanel({ back: () => openWorkshop(1), title: tr('Start from one of ours'), rows: [back(() => openWorkshop(1)), ...BUILT_IN.map(b => ({ label: tr(b.name), value: b.cost, pic: figureOf(b.fig).pic, side: cardSide(b), on: () => { const c = cleanCard({ ...structuredClone(b), id: null, name: tr(b.name) }); myCards.push(c); keep(); openEditor(c); } }))] }); }
+const RULE_WORD = { gentle: 'gentle', fair: 'fair', fierce: 'fierce', yes: 'yes', no: 'no', everywhere: 'in shops and with rivals', shops: 'in shops only', start: 'in your first troupe', off: 'not used' };
+function openRules() { openPanel({ back: () => openWorkshop(2), make: () => ({ title: tr('House rules'), text: tr('Turn them left and right.'), rows: [...Object.entries(RULES).map(([k, r]) => ({ label: tr(r.name), value: typeof myRules[k] === 'string' ? tr(RULE_WORD[myRules[k]]) : `${myRules[k]}${r.unit ?? ''}`, turn: d => { myRules[k] = r.of[(r.of.indexOf(myRules[k]) + d + r.of.length) % r.of.length]; keep(); } })), { label: tr('Everything back to ours'), on: () => { myRules = cleanRules({}); keep(); } }, back(() => openWorkshop(2), 'Done')] }) }); }
+const DO_NAME = { win: 'win seats', draw: 'draw cards', hit: 'take nerve', cheer: 'more show, one turn', grow: 'grow for good', tire: 'tire', home: 'send back to hand', extra: 'call extras', crew: 'more stagehands' }, WHO_NAME = { pick: 'one, you choose', all: 'all', kin: 'others of its kind', self: 'itself' };
+function openEditor(card0) {
+  let c = card0; const put = ch => { const n = cleanCard({ ...c, ...ch, id: c.id }); if (!n) return; Object.assign(c, n); keep(); }, turnIn = (list, now, d) => list[(list.indexOf(now) + d + list.length) % list.length], up = () => openWorkshop(5 + myCards.indexOf(c));
+  const num = (label, key, lo, hi) => ({ label: tr(label), value: c[key], turn: d => put({ [key]: Math.max(lo, Math.min(hi, c[key] + d)) }) }), fig = (label, key, list) => ({ label: tr(label), value: tr(key === 'color' && c.fig[key] === 'foreground' ? 'pale' : c.fig[key]), turn: d => put({ fig: { ...c.fig, [key]: turnIn(list, c.fig[key], d) } }) });
+  const edit = (i, ch) => put({ fx: c.fx.map((f, k) => k === i ? { ...f, ...ch } : f) });
+  openPanel({ back: up, make: () => { const fair = fairCost(c), act = c.type === 'act'; return { title: tr('Write a card'), side: `${cardSide(c)}<p><b>${c.cost < fair ? tr('Strong for its cost. A fair cost is {0}.', fair) : c.cost > fair ? tr('Dear. A fair cost is {0}.', fair) : tr('A fair price.')}</b></p>`, rows: [
+    { label: `<input type="text" id="cardname" maxlength="28" value="${esc(c.name)}" aria-label="${tr('Name')}">`, on: () => { setTimeout(() => $('cardname')?.focus()); } },
+    { label: tr('Sort'), value: tr(act ? 'act' : 'stunt'), turn: () => put({ type: act ? 'stunt' : 'act' }) }, { label: tr('Kind'), value: tr(KIND_NAME[c.kind]), turn: d => put({ kind: turnIn(KINDS, c.kind, d) }) }, num('Cost', 'cost', 0, 9), ...(act ? [num('Show', 'show', 0, 9), num('Nerve', 'nerve', 1, 9), ...Object.keys(TRAITS).map(t => ({ label: `${tr(TRAITS[t])} <small>${tr(TRAIT_TEXT[t])}</small>`, value: c.traits.includes(t) ? '✓' : '–', on: () => put({ traits: c.traits.includes(t) ? c.traits.filter(x => x !== t) : [...c.traits, t] }) }))] : []),
+    ...c.fx.flatMap((f, i) => [{ label: tr('Effect {0}', i + 1), value: tr(DO_NAME[f.do]), turn: d => { const n = turnIn(DOS, f.do, d); edit(i, { do: n, n: f.n || 1, who: NEEDS_WHO[n]?.[0] ?? null }); } }, ...(act ? [{ label: '· ' + tr('when'), value: tr(WHEN_TEXT[f.when]), turn: d => edit(i, { when: turnIn(WHENS, f.when, d) }) }] : []), ...(NO_NUMBER.includes(f.do) ? [] : [{ label: '· ' + tr('how much'), value: f.n, turn: d => edit(i, { n: f.n + d }) }]), ...(NEEDS_WHO[f.do]?.length > 1 ? [{ label: '· ' + tr('who'), value: tr(WHO_NAME[f.who]), turn: d => { const l = NEEDS_WHO[f.do].filter(w => (w !== 'self' || act) && (w !== 'pick' || f.when === 'enter' || f.when === 'use') && (w !== 'kin' || act)); edit(i, { who: turnIn(l, f.who, d) }); } }] : []), { label: '· ' + tr('take this effect away'), on: () => put({ fx: c.fx.filter((_, k) => k !== i) }) }]),
+    ...(c.fx.length < 3 ? [{ label: tr('Add an effect'), on: () => put({ fx: [...c.fx, { when: 'enter', do: 'win', n: 1 }] }) }] : []), fig('Figure', 'body', BODIES), fig('Colour', 'color', COLORS), fig('Hat', 'hat', HATS), fig('Holds', 'hold', HOLDS), { label: tr('Throw the card away'), on: () => { myCards = myCards.filter(x => x !== c); keep(); openWorkshop(); } }, back(up, 'Done')] }; },
+    ready: () => { const el = $('cardname'); el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('change', () => { put({ name: el.value }); if (panel) drawPanel(); }); } });
+}
+function openText(out) {
+  let note = out ? tr('Copy this text and send it to a friend, or keep it in a file.') : tr('Paste a pack here, or choose a file. Cards you have already are replaced.');
+  const up = () => openWorkshop(out ? 3 : 4), read = text => { try { const l = readPack(text); if (!l.length) throw 0; for (const c of l) { const i = myCards.findIndex(x => x.id === c.id); if (i >= 0) myCards[i] = c; else if (myCards.length < PACK_MAX) myCards.push(c); } keep(); note = tr('{0} cards read.', l.length); chime(8, 'big'); } catch { note = tr('That is not a pack this game can read.'); sound(147, 0.2, 'square', 110, 0.05); } if (panel) drawPanel(); };
+  openPanel({ back: up, make: () => ({ title: tr(out ? 'Share your cards' : 'Read in a pack'), text: note, side: `<textarea id="pack" spellcheck="false" ${out ? 'readonly' : ''}></textarea>${out ? '' : '<input type="file" id="packfile" accept=".json,.txt,application/json">'}`, rows: [out ? { label: tr('Copy it'), on: () => { const el = $('pack'); el.focus(); el.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} el.blur(); navigator.clipboard?.writeText(el.value).catch(() => {}); note = tr(ok ? 'Copied.' : 'Select the text and copy it.'); } } : { label: tr('Read what is pasted'), on: () => read($('pack').value) }, back(up)] }),
+    ready: () => { const el = $('pack'); el.addEventListener('pointerdown', e => e.stopPropagation()); if (out) el.value = writePack(myCards); $('packfile')?.addEventListener('change', e => e.target.files[0]?.text().then(read)); } });
+}
+
+function update(dt) {
+  stepQueue(dt); if (panel) { tapAt = null; return; } if (G.phase === 'show') { if (busy()) { tapAt = null; return; } if (G.show.done) return; if (!yours(G.show)) return theirStep(); showInput(); } else if (G.phase === 'road') updateRoad(dt);
+}
+function draw(dt) {
+  BAND.conduct();
+  time += dt; swell.value = time; lock = Math.max(0, lock - dt); saidFor = Math.max(0, saidFor - dt); if (stampFor > 0 && (stampFor -= dt) <= 0) $('stamp').className = ''; if (spokenTo !== INPUT.device) relabel(); $('ui').classList.toggle('off', state === 'title'); $('title').style.visibility = state === 'title' && panel ? 'hidden' : '';
+  if (state === 'title') { if (hall.visible) enterRoad(); me.x = Math.sin(time * 0.05) * 3; me.z = 52; me.yaw = 0.25 + Math.sin(time * 0.12) * 0.12; me.pitch = 0.02; } if (hall.visible && G.show) drawShow(dt); else drawRoad(dt); drawSparks(dt, time);
+}
+
+// ---- THE MUSIC
+Object.assign(WORDS.nl, { Music: 'Muziek', off: 'uit', soft: 'zacht', normal: 'gewoon', loud: 'hard', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter' });
+const BAND = (() => {
+let heard = null; const onScreen = () => mood();
+// Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
+const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, midi = n => LETTER[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * (+n.at(-1) + 1);
+const tune = bars => bars.map(b => { const w = b.split(' '), out = []; for (let i = 0; i < w.length; i += 2) out.push([w[i] === '-' ? null : midi(w[i]), +w[i + 1]]); return out; });
+const KIND = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], o: [0, 3, 6, 9] };
+const chord = name => { const [, r, k] = name.match(/^([A-G][#b]?)(.*)$/), at = midi(`${r}2`), tones = KIND[k].map(i => at + i); return { root: at > 45 ? at - 12 : at, fifth: (at > 45 ? at - 12 : at) + KIND[k][2], comp: tones.map(m => { while (m < 54) m += 12; return m; }).sort((a, b) => a - b) }; };
+const song = s => ({ chords: s.chords.split(' ').map(chord), bars: tune(s.bars) });
+const total = s => { s.bars.forEach((b, i) => { const n = b.reduce((a, [, l]) => a + l, 0); if (n !== s.meter) throw new Error(`bar ${i + 1} has ${n} eighths, not ${s.meter}`); }); if (s.bars.length !== s.chords.length) throw new Error('chords and bars differ in number'); return s; };
+// Plays one bar; at(k) says when eighth k falls, so a score may swing.
+const sing = (bar, at, play) => { let k = 0; for (const [m, len] of bar) { if (m !== null) play(at(k), m, at(k + len) - at(k), k); k += len; } };
+// Upstaged: a travelling pit band in D minor. On the road it strolls; in a close show it hurries; for the four great houses it struts.
+const STROLL = total({ meter: 8, ...song({ chords: 'Dm Dm Gm Dm A#  F Gm A7 Dm Gm C F A# Gm A7 Dm'.replace('  ', ' '), bars: [
+  'D5 2 F5 1 E5 1 D5 2 A4 2', 'F4 3 A4 1 D5 4', 'G4 2 A#4 2 D5 3 C5 1', 'A4 6 - 2', 'A#4 1 D5 1 F5 2 D5 2 A#4 2', 'C5 3 A4 1 F4 4', 'G4 2 A#4 1 G4 1 D5 2 A#4 2', 'A4 4 C#5 2 E5 2',
+  'F5 2 D5 2 A5 3 F5 1', 'G5 2 F5 1 D5 1 A#4 4', 'E5 2 G5 1 E5 1 C5 2 G4 2', 'A4 2 C5 2 F5 4', 'D5 1 F5 1 A#5 2 A5 2 F5 2', 'G5 3 F5 1 D5 2 A#4 2', 'C#5 2 E5 2 G5 1 E5 1 C#5 2', 'D5 6 - 2'] }) });
+const RUSH = total({ meter: 8, ...song({ chords: 'Dm A7 Dm Gm Dm A# A7 A7 F C Gm Dm Gm Dm A7 Dm', bars: [
+  'D5 1 A4 1 D5 1 F5 1 E5 1 D5 1 A4 2', 'C#5 1 E5 1 A5 2 G5 1 E5 1 C#5 2', 'D5 1 F5 1 A5 1 F5 1 D5 2 A4 2', 'A#4 1 D5 1 G5 2 F5 1 D5 1 A#4 2', 'A5 2 F5 1 A5 1 D5 4', 'A#5 1 A5 1 F5 2 D5 2 F5 2', 'E5 1 G5 1 E5 1 C#5 1 A4 4', 'A4 1 C#5 1 E5 1 G5 1 A5 2 - 2',
+  'C5 1 F5 1 A5 2 C6 2 A5 2', 'G5 1 E5 1 C5 2 E5 1 G5 1 C6 2', 'A#5 2 G5 1 D5 1 G5 2 A#5 2', 'A5 3 F5 1 D5 4', 'G5 1 G5 1 D5 1 G5 1 A#5 2 G5 2', 'F5 1 F5 1 D5 1 F5 1 A5 2 F5 2', 'E5 1 C#5 1 E5 1 G5 1 A5 1 G5 1 E5 2', 'D5 4 - 4'] }) });
+const beat = { title: 0.3, calm: 0.32, tense: 0.225, boss: 0.27 }, base = 146.83, STEPS = [0, 3, 5, 7, 10];
+const PIECE = {
+  mix: { title: 2.1, calm: 2.1, tense: 1.9, boss: 2 }, length: b => (beat[b.mood] ?? 0) * 8,
+  bars(b, I) {
+    const e = beat[b.mood], i = b.n % 16, verse = Math.floor(b.n / 16), at = k => b.t + e * k, boss = b.mood === 'boss', tense = b.mood === 'tense', T = tense || (boss && verse % 2) ? RUSH : STROLL, c = T.chords[i], bar = T.bars[i]; heard = c;
+    I.bass(at(0), c.root, e * 1.6, boss ? 0.21 : 0.15); I.bass(at(4), c.fifth, e * 1.6, boss ? 0.18 : 0.11); if (i % 4 === 3) { I.bass(at(6), c.root, e * 0.8, 0.1); I.bass(at(7), c.root + 2, e * 0.8, 0.1); }
+    for (const k of [2, 6]) c.comp.slice(0, 3).forEach((m, j) => I.pluck(at(k), m, boss ? 0.05 : 0.04, -0.3 + j * 0.25, 0.25, 0.6));   // oom-pah
+    if (tense || boss) { I.drum(at(0), 108, 48, boss ? 0.36 : 0.24, 0.2); I.drum(at(4), 108, 48, boss ? 0.3 : 0.18, 0.18); for (const k of [1, 2, 3, 5, 6, 7]) I.tick(at(k), 7600, k % 2 ? 0.014 : 0.03, 0.03, 0.25, 0); if (i % 8 === 7) for (const k of [6, 6.5, 7, 7.5]) I.drum(at(k), 230, 170, 0.14, 0.1, 0.2); }
+    else { I.tick(at(2), 5200, 0.018, 0.04, 0.3, 0.2); I.tick(at(6), 5200, 0.018, 0.04, 0.3, 0.2); }
+    if (b.n < 1 || (b.mood === 'calm' && verse % 3 === 2 && i < 8)) return;
+    sing(bar, at, (t, m, len) => { const l = len * e; if (boss) { I.clarinet(t, m, l * 0.85, 0.055, -0.15); I.spinet(t, m - 12, 0.055, 0.25, Math.max(0.2, l * 0.7)); if (i % 4 === 0) I.reed(t, m - 12, l * 0.7, 0.025, 0.3, 1); } else if (tense) { I.pluck(t, m, 0.085, -0.2, 0.35, 0.9); if (verse % 2) I.clarinet(t, m, l * 0.7, 0.03, 0.2); } else if (verse % 2) { I.clarinet(t, m, l * 0.9, 0.045, -0.1); } else { I.pluck(t, m, 0.09, -0.15, 0.6, 0.7); I.bell(t, m + 12, 0.014, 0.35, 0.5); } });
+  },
+  stings: {
+    won: (t, I) => { ['D4', 'F4', 'A4', 'D5', 'F5', 'A5', 'D6'].forEach((n, i) => { I.pluck(t + i * 0.09, midi(n), 0.1, -0.3 + i * 0.1, 0.8, 0.8); I.bell(t + i * 0.09, midi(n) + 12, 0.02, 0.3, 0.5); }); ['D3', 'A3', 'D4', 'F#4', 'A4', 'D5'].forEach((n, j) => I.bell(t + 0.8 + j * 0.03, midi(n), 0.07, (j - 2.5) * 0.25, 2.2)); I.bass(t + 0.8, 38, 1.2, 0.22); I.drum(t + 0.8, 108, 46, 0.35, 0.25); return 3.2; },
+    lost: (t, I) => { ['A4', 'G4', 'F4', 'E4'].forEach((n, i) => I.clarinet(t + i * 0.4, midi(n), 0.36, 0.07, -0.1)); ['D3', 'A3', 'D4', 'F4'].forEach((n, j) => I.bell(t + 1.7 + j * 0.05, midi(n), 0.09, (j - 1.5) * 0.3, 2)); I.bass(t + 1.7, 38, 1, 0.16); return 4; },
+  },
+};
+// The band follows what is on screen, not what the rules already know. K changes the volume, outside play.
+const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title', level = 2;
+const say = text => { try { return tr(text); } catch { return text; } };   // games in more than one language have tr()
+const setLevel = i => { level = i; MUSIC.level = LEVELS[i]; $('music-level').textContent = say(NAMES[i]); };
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setLevel(i); if (!FIXED_SEED) saved.set('music', i); });
+setLevel(FIXED_SEED ? 2 : saved.get('music', 2));
+function conduct() {
+  MUSIC.on = !_muted; MUSIC.under = state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+  const ended = state === 'won' || state === 'over'; if (ended && was !== state) MUSIC.sting(state === 'won' ? 'won' : 'lost'); was = state;
+  if (state === 'playing') MUSIC.mood = onScreen(); else if (ended || state === 'title') MUSIC.mood = 'title';
+}
+// Scoring climbs the scale the band is playing in; tone(i) picks from the chord it is playing now.
+const rung = (i, top = 17) => { const k = Math.max(0, Math.min(i, top)), n = STEPS.length; return base * 2 ** ((STEPS[k % n] + 12 * Math.floor(k / n)) / 12); };
+const tone = i => { const c = heard?.comp ?? [55, 59, 64]; return 440 * 2 ** ((c[i % c.length] + 12 - 69) / 12); };
+return { PIECE, conduct, rung, tone, relabel: () => setLevel(level) };   // relabel() after a change of language
+})();
+// ---- END OF THE MUSIC
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? tr('New best!') : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = false;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause')) {
+    location.href = '../';                                      // back to all games, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../';   // back to all games, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+speak();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
