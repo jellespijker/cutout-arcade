@@ -298,8 +298,18 @@
   // Any tap closes the help, unless it was a scroll or the tap that opened it.
   let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
   addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
+  // A finger that lands in a list longer than its box may be about to scroll: the game hears of it only once it lifts without having moved.
+  // A list that is dragged from says so with data-drag.
+  let resting = null; const longList = el => { for (let e = el; e && e !== document.body && e.nodeType === 1; e = e.parentElement) { if (e.matches('[data-drag]')) return false; if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; } return false; };
+  addEventListener('pointerdown', e => {
+    resting = null; if (!e.isTrusted || e.pointerType !== 'touch' || layer.contains(e.target) || e.target.closest?.('[data-key],input,textarea') || !longList(e.target)) return;
+    e.stopImmediatePropagation(); resting = { el: e.target, id: e.pointerId, x: e.clientX, y: e.clientY };
+  }, true);
+  addEventListener('pointermove', e => { if (resting?.id === e.pointerId && Math.hypot(e.clientX - resting.x, e.clientY - resting.y) > 10) resting = null; }, true);
+  addEventListener('pointercancel', () => { resting = null; }, true);
+  addEventListener('pointerup', e => { const r = resting; resting = null; if (r?.id === e.pointerId && r.el.isConnected) r.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: e.pointerId, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1, clientX: r.x, clientY: r.y })); }, true);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
-  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted && !e.target.closest?.('input,textarea')) device('keys'); }, true);   // a phone's own keyboard is not a keyboard to play with
   addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
   const ready = () => {
     let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
