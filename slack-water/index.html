@@ -1,0 +1,1620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slack Water</title>
+<meta name="description" content="Six buoys, six tides: choose the order, and everything on the rocks has an opinion about getting wet">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: Georgia, 'Noto Serif', 'Liberation Serif', serif; }
+  canvas { display: block; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--ink) 30%, transparent); z-index: 4; }
+  .screen.show { display: grid; }
+  .screen > div { padding: 22px 38px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 18px 26px 16px 28px; box-shadow: 8px 9px 0 color-mix(in srgb, var(--ink) 55%, transparent); max-width: 720px; box-sizing: border-box; }
+  .screen button, .screen [data-click], .screen [data-key] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 10px; font-size: 54px; line-height: 1; letter-spacing: 3px; color: var(--sea); font-weight: 800; text-shadow: 2px 2px 0 var(--ink); }
+  .screen p { margin: 8px 0; font-size: 17px; line-height: 1.4; }
+  #title.show { background: none; place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { width: min(440px, 44vw); } #title h1 { font-size: min(52px, 4.9vw); letter-spacing: 2px; }
+  @media (orientation: portrait) { #title.show { place-items: end center; padding: 0 0 4vh; } #title > div { width: 88vw; } }
+  #tongue { display: inline-flex; align-items: center; gap: .4em; min-height: 46px; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 0 18px; margin: 0 !important; }
+  .key { color: var(--coral); font-weight: 800; } .screen .dim { color: color-mix(in srgb, var(--ink) 78%, var(--paper)); }
+  #help table { margin: 6px auto; border-spacing: 16px 4px; font-size: 16px; text-align: left; } #help .dim { font-size: 14.5px; } #help > div { pointer-events: auto; max-height: 96vh; overflow: auto; }
+
+  /* Everything in the round is sized in em of #ui, which follows the window. */
+  #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; line-height: 1.3; } #ui.off { display: none; } #ui > * { position: absolute; box-sizing: border-box; }
+  .slip { background: var(--paper); color: var(--ink); border: .14em solid var(--ink); border-radius: .8em 1.1em .7em 1.2em; box-shadow: .3em .35em 0 color-mix(in srgb, var(--ink) 50%, transparent); display: none; } .slip.show { display: block; }
+  .slip h2 { margin: 0; font-size: 1.4em; line-height: 1.1; } .slip p { margin: .35em 0; } .slip .dim { color: color-mix(in srgb, var(--ink) 74%, var(--paper)); font-size: max(.9em, 11px); }
+  #fade { inset: 0; background: var(--ink); opacity: 0; }
+  #post { left: 1em; top: 1em; width: 17.5em; padding: .6em .9em .7em; background: var(--paper); color: var(--ink); border: .14em solid var(--ink); border-radius: .5em 1em .6em .9em; box-shadow: .3em .35em 0 color-mix(in srgb, var(--ink) 50%, transparent); }
+  #post .day { display: flex; justify-content: space-between; gap: .6em; font-weight: 800; font-size: max(1em, 11px); } #post .day i { font-style: normal; color: var(--deep); } #post .boss i { color: var(--coral); }
+  #post .wx { font-size: max(.86em, 11px); margin: .15em 0 .3em; min-height: 2.5em; }
+  #post .big { font-size: 2.5em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } #post .big small { font-size: .5em; font-weight: 600; }
+  #post .meter { height: .5em; background: color-mix(in srgb, var(--ink) 20%, transparent); margin: .3em 0 .35em; border-radius: .3em; overflow: hidden; } #post .meter i { display: block; height: 100%; background: var(--deep); transform-origin: left; transition: transform .3s; } #post .meter.met i { background: var(--gold); }
+  #post .row { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: max(1.05em, 11px); } #post svg { width: 1.3em; height: 1.3em; vertical-align: -.25em; } #post .gone { opacity: .22; }
+  #card { right: 1em; top: 1em; width: 19em; padding: .7em 1em; } #card h2 small { font-size: max(.62em, 11px); font-weight: 600; margin-left: .5em; white-space: nowrap; } #card .st { font-size: max(.92em, 11px); font-style: italic; margin: .2em 0; } #card svg { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+  #rope { left: 50%; bottom: 1.1em; transform: translateX(-50%); display: flex; gap: .55em; align-items: flex-end; padding: 0 1.2em; border-top: .16em solid var(--rope); pointer-events: auto; }
+  #rope:empty { display: none; }
+  .buoy { position: relative; width: 3.3em; height: 3.9em; margin-top: .5em; border-radius: 45% 45% 50% 50% / 38% 38% 62% 62%; background: var(--coral); border: .16em solid var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 800; font-size: 1.15em; cursor: pointer; transition: transform .12s; box-shadow: inset 0 -.9em 0 color-mix(in srgb, var(--ink) 22%, transparent); min-width: 44px; min-height: 48px; box-sizing: border-box; }
+  .buoy::before { content: ''; position: absolute; left: 50%; top: -.62em; width: .14em; height: .5em; background: var(--rope); } .buoy b { font-size: 1.5em; line-height: 1; margin-top: -.25em; text-shadow: 0 .06em 0 var(--ink); } .buoy b.word { font-size: .8em; }
+  .buoy.on { transform: translateY(-.75em) scale(1.14); background: var(--gold); color: var(--ink); z-index: 1; } .buoy.on b { text-shadow: none; } .buoy.s { background: var(--deep); } .buoy.s.on { background: var(--gold); }
+  .buoy i { position: absolute; right: -.35em; top: -.3em; width: 1.25em; height: 1.25em; border-radius: 50%; background: var(--paper); color: var(--ink); border: .1em solid var(--ink); font-size: .68em; font-style: normal; display: grid; place-items: center; } .buoy em { position: absolute; left: 50%; bottom: -.1em; transform: translateX(-50%); font-size: max(.5em, 11px); font-style: normal; white-space: nowrap; color: var(--ink); background: var(--paper); border: .1em solid var(--ink); border-radius: .5em; padding: 0 .35em; }
+  #tide { left: 50%; bottom: 7.6em; transform: translateX(-50%); width: max-content; max-width: 46em; text-align: center; padding: .35em 1em; background: var(--ink); color: var(--paper); border-radius: .7em; font-size: 1.05em; } #tide:empty { display: none; } #tide b { color: var(--gold); font-size: 1.25em; } #tide small { display: block; font-size: max(.82em, 11px); opacity: .9; }
+  #hint { left: 50%; top: 1em; transform: translateX(-50%); max-width: 34em; width: max-content; text-align: center; padding: .45em 1.1em; background: var(--ink); color: var(--paper); border-radius: .7em; opacity: 0; transition: opacity .25s; z-index: 3; font-size: max(1em, 11px); } #hint.show { opacity: 1; } #hint .key { color: var(--gold); }
+  #stamp { left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: 4.6em; font-weight: 800; opacity: 0; text-align: center; width: max-content; max-width: 92vw; line-height: 1; color: var(--paper); text-shadow: 0 0 .2em var(--ink), 0 .05em 0 var(--ink), .05em 0 0 var(--ink), -.05em 0 0 var(--ink), 0 -.05em 0 var(--ink); z-index: 2; } #stamp small { display: block; font-size: .3em; font-weight: 700; margin: .3em auto 0; line-height: 1.25; max-width: 30em; } #stamp.go { animation: stamp var(--t, 1s) ease-out; } @keyframes stamp { 0% { opacity: 0; scale: 1.6; } 14% { opacity: 1; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+  #tags { inset: 0; } .tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .2em; padding: .12em .5em .12em .3em; background: var(--paper); color: var(--ink); border: .12em solid var(--ink); border-radius: 1em; font-weight: 800; font-size: max(1em, 12px); white-space: nowrap; pointer-events: auto; cursor: pointer; }
+  .tag svg { width: 1.25em; height: 1.25em; } .tag .zz { font-style: italic; color: var(--deep); font-size: max(.85em, 11px); } .tag .x2 { color: var(--coral); font-size: max(.85em, 11px); } .tag .dot { width: .55em; height: .55em; border-radius: 50%; border: .12em solid var(--ink); box-sizing: border-box; } .tag .dot.full { background: var(--ink); }
+  .tag.sel { background: var(--gold); } .tag.hid { opacity: .6; } .pre { position: absolute; left: 0; top: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: .15em; font-weight: 800; font-size: max(1em, 12px); white-space: nowrap; } .pre svg { width: 1.2em; height: 1.2em; }
+  .pre u { text-decoration: none; background: var(--gold); color: var(--ink); border: .12em solid var(--ink); border-radius: .6em; padding: 0 .4em; font-size: 1.3em; animation: bobble .7s ease-in-out infinite alternate; } .pre u.dusk { background: var(--paper); font-size: .9em; animation: none; display: flex; align-items: center; gap: .15em; }
+  @keyframes bobble { from { translate: 0 0; } to { translate: 0 -.3em; } }
+  #floats { inset: 0; } .float { position: absolute; font-weight: 800; white-space: nowrap; text-shadow: 0 0 .25em var(--ink), 0 .05em 0 var(--ink), .05em 0 0 var(--ink), -.05em 0 0 var(--ink); animation: rise var(--t, 1s) ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; translate: 0 .4em; scale: .5; } 15% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -1.3em; } }
+  /* the hut */
+  #hut { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(66em, 96vw); max-height: 96vh; padding: .9em 1.2em; pointer-events: auto; } #hut.show { display: flex; flex-direction: column; gap: .5em; }
+  #hut .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; } #hut .head h2, #hut .head > b { white-space: nowrap; } #hut .head span { font-size: max(.92em, 11px); flex: 1; } #hut svg { width: 1.2em; height: 1.2em; vertical-align: -.22em; }
+  #hut .tiles { display: flex; gap: .5em; align-items: stretch; } #hut .tile { flex: 1 1 0; min-width: 0; min-height: 46px; padding: .35em .5em; border: .14em solid var(--ink); border-radius: .6em; cursor: pointer; background: color-mix(in srgb, var(--paper) 86%, var(--ink)); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+  #hut .tile b { display: block; font-size: max(.98em, 11px); line-height: 1.15; overflow-wrap: anywhere; } #hut .stairs .tile b { font-size: max(.86em, 11px); } #hut .tile small { font-size: max(.82em, 11px); } #hut .tile.on { outline: .22em solid var(--coral); outline-offset: .08em; background: var(--paper); } #hut .tile.off { opacity: .5; } #hut .tile.sold { opacity: .35; text-decoration: line-through; } #hut .tile.held { background: var(--gold); }
+  #hut .stairs { align-items: flex-end; } #hut .stairs .tile { min-height: calc(46px + var(--h) * .55em); justify-content: flex-start; text-align: center; padding: .3em .2em; } #hut .stairs .wet { background: color-mix(in srgb, var(--sea) 55%, var(--paper)); } #hut .stairs .tile i { font-style: normal; font-size: max(.8em, 11px); opacity: .8; } #hut .stairs .bucket { border-style: dashed; margin-left: .3em; } #hut .stairs .gull { box-shadow: inset 0 -.4em 0 var(--coral); }
+  #hut .info { min-height: 3.9em; font-size: max(1em, 11px); border-top: .1em solid color-mix(in srgb, var(--ink) 40%, transparent); padding-top: .4em; } #hut .info b { margin-right: .4em; }
+  #hut .foot { display: flex; gap: .5em; } #hut .foot .tile { flex: 0 1 auto; padding: .35em 1.2em; text-align: center; font-weight: 800; } #hut .foot .go { margin-left: auto; background: var(--sea); }
+  #ui.tall #rope { bottom: 1.4em; }
+  @media (max-height: 500px) {
+    .screen > div { padding: 8px 20px; max-width: 680px; border-radius: 12px; box-shadow: 4px 5px 0 color-mix(in srgb, var(--ink) 55%, transparent); } .screen h1 { font-size: 30px; margin-bottom: 3px; text-shadow: 1px 1px 0 var(--ink); } .screen p { font-size: 13px; margin: 4px 0; line-height: 1.3; } #title > div { width: 48vw; } #title h1 { font-size: 32px; } #help table { font-size: 12px; border-spacing: 10px 0; margin: 2px auto; } #help .dim { font-size: 11.5px; }
+    #post { left: calc(.5em + env(safe-area-inset-left)); top: .5em; width: 16em; padding: .35em .6em .4em; } #post .big { font-size: 1.9em; } #post .wx { min-height: 0; margin: .1em 0 .2em; }
+    #card { right: 64px; top: .5em; width: 19em; padding: .4em .7em; } #card h2 { font-size: 1.15em; } #card p { margin: .2em 0; }
+    #rope { left: 148px; right: 196px; transform: none; justify-content: center; bottom: .5em; gap: .25em; padding: 0 .3em; } .buoy { width: 44px; height: 50px; font-size: 1em; } .buoy.on { transform: translateY(-.5em) scale(1.08); }
+    #tide { left: calc(148px + (100vw - 344px) / 2); bottom: 68px; max-width: calc(100vw - 350px); padding: .25em .7em; font-size: 1em; }
+    #hint { top: .5em; left: calc(17.5em + (100vw - 17.5em - 64px) / 2); max-width: calc(100vw - 17.5em - 90px); padding: .3em .7em; } #stamp { font-size: 3.2em; top: 40%; }
+    #ui:has(#hint.show) #card { top: 4.3em; }
+    [data-device=touch] #tide [data-as] { display: inline-block; padding: .5em .8em !important; }
+    #ui.inhut #post { display: none; } #ui.inhut #hint { left: 50%; max-width: 90vw; }
+    #hut { top: calc(50% + 1.4em); width: calc(100vw - 16px); max-height: calc(100vh - 8px); padding: .4em .7em; gap: .3em; font-size: 12px; } #hut h2 { font-size: 1.15em; } #hut .info { min-height: 3.2em; padding-top: .25em; } #hut .stairs .tile { min-height: calc(44px + var(--h) * .3em); } #hut .foot .tile { min-height: 44px; }
+    body #touch #touch-acts { max-width: 190px; } body #touch #touch-acts b { font-size: 14px; padding: 0 10px; min-width: 58px; }
+  }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="Slack Water"><meta property="og:description" content="You decide the order of today's six tides. Everything on the rocks has an opinion about getting wet.">
+<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>
+</head>
+<body>
+<div id="ui" class="off">
+  <div id="tags"></div><div id="floats"></div>
+  <div id="fade"></div>
+  <div id="post"></div>
+  <div id="card" class="slip"></div>
+  <div id="tide"></div>
+  <div id="rope"></div>
+  <div id="hut" class="slip"></div>
+  <div id="stamp"></div><div id="hint"></div>
+  <span hidden><span id="score"></span><span id="best"></span></span>
+</div>
+
+<div id="title" class="screen show"><div>
+  <h1 data-t>SLACK WATER</h1>
+  <p data-t>Six buoys, six tides. You decide the order. Everything on the rocks has an opinion about getting wet.</p>
+  <p data-t>Reach each day’s target before dusk, nine days running, and keep at least one sandcastle standing.</p>
+  <p id="begin"></p>
+  <p id="tongue"></p>
+  <p class="dim" data-t><span class="key" data-key="?">?</span> for all controls</p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1 data-t>PAUSED</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level">normal</b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
+  <p class="dim" data-t>The shore is saved after every tide. The sea will wait; it has nowhere else to be.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> for a new shore</p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1 data-t>CONTROLS</h1>
+  <table>
+    <tr><td class="key" data-t>← → · tap a buoy</td><td data-t>Choose a buoy: the bright line shows where the sea will go</td></tr>
+    <tr><td data-t><span class="key" data-key="Space">Space</span></td><td data-t>Send the tide · gather shells · open the hut · choose</td></tr>
+    <tr><td class="key">↑ ↓</td><td data-t>The cork buoy: one higher or one lower</td></tr>
+    <tr><td data-t><span class="key" data-key="e">E</span> · tap a creature</td><td data-t>Read the next creature · step out of the hut</td></tr>
+    <tr><td class="key" data-t>W S · A D · left stick</td><td data-t>Walk and turn: up the dry ledges, to the shells, the bottle, the hut</td></tr>
+    <tr><td class="key" data-t>drag · right stick</td><td data-t>Look round</td></tr>
+    <tr><td class="key">Esc / P · M · L</td><td data-t>Pause · sound on or off · language on the title page</td></tr>
+  </table>
+  <p class="dim" data-t>After buoy N, ledges N and below are wet. Drop: pays when wetted. Sun: pays when dry or drying. Wave: pays while wet. Its size is added to every payout.<br>The last buoy is dusk: wet creatures grow a size and sleep in tomorrow, dry ones leave a shell and pay double on their first wetting tomorrow.<br>Nobody grows two nights running, and nobody has two shells to give away. Miss a day’s target and a sandcastle goes.</p>
+  <p class="dim" data-t>Press any key to close</p>
+</div></div>
+
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
+<!-- CONTROLS START -->
+<script>
+// CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
+// into the keys the game already knows. The game says what they mean right now with
+//   window.CONTROLS = () => ({ walk: true, pad: { x: 'r', y: 'Tab' }, touch: [['Space', 'Push'], ['r', 'Wait']] })
+// pad names: a b x y lb rb lt rt back l3 r3 up down left right. a is Space, b is nothing, the d-pad the arrows unless told otherwise.
+// INPUT.move and INPUT.look are the sticks, -1..1 with y down. With walk false the left stick steps like the d-pad.
+// Any element with data-key="Space" shows the name of that button on the device in hand, and can be tapped.
+(() => {
+  const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
+  const LABELS = {
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Menu' },
+    ps: { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options' },
+  };
+  for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
+  const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  // Phones let sound start only as a finger lifts, so wake the game's sound then too.
+  const Sound = window.AudioContext, sounds = []; if (Sound) window.AudioContext = class extends Sound { constructor(...a) { super(...a); sounds.push(this); } };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { for (const s of sounds) if (s.state !== 'running') s.resume().catch(() => {}); }, true);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const shown = id => document.getElementById(id)?.classList.contains('show');
+  const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
+  const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q', y: 'k' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
+  const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
+  const down = new Map();                                    // what is held: by which button, which key
+  const press = (id, key) => { if (!key || down.has(id)) return; down.set(id, key); fire('keydown', key); };
+  const release = id => { const key = down.get(id); if (key === undefined) return; down.delete(id); if (![...down.values()].includes(key)) fire('keyup', key); };
+  const tap = key => { press('tap', key); setTimeout(release, 90, 'tap'); };
+  function device(name) { if (INPUT.device === name) return; INPUT.device = name; document.documentElement.dataset.device = name; relabel(); }
+  function rumble(strength = 0.5, ms = 120) { if (INPUT.device === 'touch') navigator.vibrate?.(Math.min(ms, 60)); else if (pad && INPUT.device !== 'keys') pad.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); }
+
+  // Names on screen follow the device in hand.
+  const original = new WeakMap();
+  function nameOf(key, keys, pressed) {
+    if (INPUT.device === 'keys') return keys;
+    const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
+    return LABELS[INPUT.device][button] ?? keys;
+  }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+
+  // Gamepad.
+  let pad = null, stepAt = 0, stepWay = '';
+  const kind = p => /054c|dualsense|dualshock|playstation|sony/i.test(p.id) ? 'ps' : 'xbox';
+  const stick = (p, i) => { const x = p.axes[i] ?? 0, y = p.axes[i + 1] ?? 0, l = Math.hypot(x, y); if (l < 0.18) return { x: 0, y: 0 }; const k = Math.min(1, (l - 0.18) / 0.77) / l; return { x: x * k, y: y * k }; };
+  let touchMove = { x: 0, y: 0 };
+  function poll(now) {
+    requestAnimationFrame(poll);
+    const all = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected && p.buttons.length >= 10);
+    const busy = all.find(p => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)); if (busy) pad = busy;
+    pad = pad && all.find(p => p.index === pad.index) || all[0] || null;
+    let move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+    if (pad && document.hasFocus()) {
+      move = stick(pad, 0); look = stick(pad, 2);
+      if (busy) device(kind(pad));
+      const map = padMap();
+      NAMES.forEach((name, i) => { const b = pad.buttons[i]; if (b && (b.pressed || b.value > 0.5)) press('pad' + name, map[name] ?? null); else release('pad' + name); });
+    } else for (const name of NAMES) release('pad' + name);
+    const walking = screen() === 'playing' && wants().walk;
+    if (!walking) {                                           // the stick steps through choices
+      const big = Math.max(Math.abs(move.x), Math.abs(move.y)) > 0.55, way = !big ? '' : Math.abs(move.x) > Math.abs(move.y) ? (move.x > 0 ? 'right' : 'left') : move.y > 0 ? 'down' : 'up';
+      if (way !== stepWay || (way && now > stepAt)) { release('step'); if (way) { press('step', padMap()[way]); stepAt = now + (way === stepWay ? 170 : 380); } stepWay = way; }
+      move = { x: 0, y: 0 };
+    } else if (stepWay) { release('step'); stepWay = ''; }
+    INPUT.move = walking && (touchMove.x || touchMove.y) ? touchMove : move; INPUT.look = look;
+    paint(walking);
+  }
+
+  // Touch: a stick on the left, the actions of the moment on the right, pause at the top.
+  const style = document.createElement('style');
+  style.textContent = `html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  [data-key]{cursor:pointer;pointer-events:auto}
+  [data-device=touch] #hud{padding-right:70px}
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;font:600 15px/1.1 system-ui,sans-serif;color:var(--foreground,#ddd)} [data-device=touch] #touch{display:block}
+  #touch>*{position:absolute;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 62%,transparent);touch-action:none}
+  #touch-stick{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;pointer-events:auto}
+  #touch-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:color-mix(in srgb,var(--foreground,#ddd) 70%,transparent)}
+  #touch-pause{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;pointer-events:auto;display:grid;place-items:center} #touch-pause i{width:16px;height:18px;border:solid currentColor;border-width:0 5px}
+  #touch-acts{border:0!important;background:none!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap;gap:10px;justify-content:flex-start;align-items:flex-end;max-width:50vw}
+  #touch-acts b{pointer-events:auto;min-width:64px;min-height:56px;padding:0 14px;border-radius:28px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 72%,transparent);touch-action:none} #touch-acts b:first-child{min-height:68px;min-width:84px;border-color:var(--accent,#e90);border-radius:34px} #touch-acts b.on{background:var(--accent,#e90);color:var(--background,#111)}
+  #touch-turn{display:none;inset:0;border:0!important;background:var(--background,#111)!important;place-items:center;text-align:center;font-size:20px;padding:30px;pointer-events:auto} @media (orientation:portrait) and (max-width:700px){#touch-turn{display:grid!important}}`;
+  const layer = document.createElement('div'); layer.id = 'touch';
+  layer.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-acts"></div><div id="touch-pause" aria-label="Pause"><i></i></div><div id="touch-turn">Please turn your phone sideways</div>';
+  const $$ = id => layer.querySelector('#' + id), stickEl = $$('touch-stick'), knob = $$('touch-knob'), acts = $$('touch-acts');
+  let finger = null, drawn = '';
+  const aim = e => { const r = stickEl.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.max(1, Math.hypot(x, y)); touchMove = Math.hypot(x, y) < 0.15 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; knob.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
+  const letGo = () => { finger = null; touchMove = { x: 0, y: 0 }; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerdown', e => { finger = e.pointerId; stickEl.setPointerCapture(finger); aim(e); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === finger) aim(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(type, e => { if (e.pointerId === finger) letGo(); });
+  acts.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { b.classList.add('on'); press('touch' + e.pointerId, b.dataset.act); } });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { release('touch' + e.pointerId); acts.querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, true);
+  $$('touch-pause').addEventListener('pointerdown', () => tap('Escape'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'contextmenu']) layer.addEventListener(type, e => { e.stopPropagation(); if (e.cancelable && type !== 'pointerdown') e.preventDefault(); });   // a finger on a button is not one on the world
+  function paint(walking) {
+    const playing = screen() === 'playing'; stickEl.hidden = !walking; stickEl.style.display = walking ? '' : 'none'; $$('touch-pause').style.display = playing ? '' : 'none';
+    if (!walking && finger !== null) letGo();
+    const list = playing && INPUT.device === 'touch' ? wants().touch ?? [] : [], key = JSON.stringify(list);
+    if (key !== drawn) { drawn = key; acts.replaceChildren(...list.map(([k, label]) => { const b = document.createElement('b'); b.dataset.act = k; b.textContent = label; return b; })); }
+    relabel();
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') device('touch');
+    const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
+  }, true);
+  // Any tap closes the help, unless it was a scroll or the tap that opened it.
+  let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
+  const ready = () => {
+    let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
+    document.head.append(style); document.body.append(layer); document.documentElement.dataset.device = INPUT.device;
+    for (const [id, keys] of [['title', { space: 'Space', '?': '?' }], ['paused', { esc: 'Escape', q: 'q' }], ['over', { space: 'Space' }]]) for (const el of document.querySelectorAll(`#${id} .key`)) { const k = keys[el.textContent.trim().toLowerCase()]; if (k && !el.dataset.key) el.dataset.key = k; }
+    requestAnimationFrame(poll);
+  };
+  if (document.body) ready(); else addEventListener('DOMContentLoaded', ready);
+})();
+</script>
+<!-- CONTROLS END -->
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'slack-water';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString(lang);
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: [], right: [], turnLeft: ['a'], turnRight: ['d'], up: ['w'], down: ['s'], prev: ['ArrowLeft'], next: ['ArrowRight'], more: ['ArrowUp'], less: ['ArrowDown'], look: ['e'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
+};
+const keyBinding = event => {
+  const key = event.key.toLowerCase();
+  return /^[a-z/?]$/.test(key) ? key : event.code;
+};
+const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
+const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
+addEventListener('keydown', event => {
+  const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
+  if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(key); _stepPressed.add(key); }
+  _held.set(event.code, key);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); MUSIC.start(_audio, BAND.PIECE); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME
+// =============================================================================
+// ---- KIT: paper cut-outs in a 3D world. Tested; build on it, and delete what the game does not use.
+const DARK = PALETTE.mode === 'dark';
+const BLOOM = DARK;
+const mix = (a, b, t) => '#' + new THREE.Color(PALETTE[a] ?? a).lerp(new THREE.Color(PALETTE[b] ?? b), t).getHexString();
+const PAPER = DARK ? mix('foreground', '#ffffff', 0.72) : mix('background', '#ffffff', 0.6);
+const INK = mix(DARK ? 'background' : 'foreground', '#000000', 0.55);
+const BONE = DARK ? mix('foreground', '#ffffff', 0.5) : mix('background', '#ffffff', 0.5);
+const shade = (c, k = 0.3) => mix(c, '#000000', k), pale = (c, k = 0.4) => mix(c, '#ffffff', k), bright = name => mix(name, DARK ? '#ffffff' : '#000000', 0.25);
+const WHITE = new THREE.Color('#ffffff'), tmp = new THREE.Vector3();
+const V2 = pts => pts.map(([x, y]) => new THREE.Vector2(x, y));
+const poly = pts => new THREE.Shape(V2(pts));
+const flip = pts => pts.map(([x, y]) => [-x, y]);
+const curve = (pts, closed) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), closed, 'centripetal');
+const blob = pts => new THREE.Shape(curve(pts, true).getPoints(pts.length * 7).slice(0, -1).map(p => new THREE.Vector2(p.x, p.y)));
+const oval = (rx, ry = rx, n = 36) => poly(Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * rx, Math.sin(i / n * 6.2832) * ry]));
+const spiky = (n, r1, r2, turn = Math.PI / 2, ry = 1) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = turn + i / n * Math.PI, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r * ry]; }));
+const petal = (n, r, dent) => poly(Array.from({ length: n * 12 }, (_, i) => { const a = i / (n * 12) * 6.2832, q = r * (1 - dent + dent * Math.abs(Math.cos(a * n / 2))); return [Math.cos(a) * q, Math.sin(a) * q]; }));
+// A strip following a line, as wide as width(t): tentacles, kelp, ropes, ribs.
+function ribbon(pts, width, n = 26) {
+  const c = curve(pts, false), w = typeof width === 'function' ? width : t => width * (1 - t * 0.85), left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), k = Math.max(0.008, w(t)); left.push([p.x - d.y * k, p.y + d.x * k]); right.push([p.x + d.y * k, p.y - d.x * k]); }
+  return poly([...left, ...right.reverse()]);
+}
+// A fixed scatter for looks only, so it never moves the round's own luck.
+const scatter = (() => { let s = 12345; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
+
+let grain, inkMaterial, composer = null, cards = new Map(), swaying = false;   // cards: one set of materials per colour; start a new Map per model so it can flash alone
+const swell = { value: 0 };                                                     // set to the time every frame: what is cut with sway leans with it
+// Paper with a drawn grain: flecks, and short strokes of hatching.
+function paperTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { const v = scatter() > 0.5 ? 255 : 160; g.fillStyle = `rgba(${v},${v},${v},.12)`; g.fillRect(scatter(0, 512), scatter(0, 512), scatter(1, 4), 1); }
+  for (let i = 0; i < 60; i++) { const x = scatter(0, 512), y = scatter(0, 512), n = Math.floor(scatter(3, 8)), l = scatter(14, 34); g.strokeStyle = 'rgba(20,20,20,.2)'; g.lineWidth = 1.6; for (let k = 0; k < n; k++) { g.beginPath(); g.moveTo(x + k * 6, y + scatter(-3, 3)); g.lineTo(x + k * 6 - l * 0.6, y + l + scatter(-5, 5)); g.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 0.3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+// Plants lean with the swell: the further from its root, the more a point moves.
+function sways(m) {
+  m.onBeforeCompile = s => { s.uniforms.swell = swell; s.vertexShader = `attribute float sway;\nuniform float swell;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += (sin(swell * 1.1 + position.z * 1.7 + position.y * 0.7) + 0.4) * sway;'); };
+  m.customProgramCacheKey = () => 'sways';
+  return m;
+}
+const face = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, map: grain, roughness: 1, emissive: glow ? color : '#000000', emissiveIntensity: glow });
+function stock(color, glow = 0) {
+  const key = color + glow;
+  if (!cards.has(key)) { const mats = [face(color, glow), new THREE.MeshStandardMaterial({ color: mix(color, '#ffffff', 0.4), roughness: 1 }), inkMaterial]; if (swaying) mats.forEach((m, i) => { mats[i] = sways(i === 2 ? m.clone() : m); }); cards.set(key, mats); }
+  return cards.get(key);
+}
+// One flat piece: its face, its cut edge, and a line of ink drawn just inside the outline.
+function sheet(shape, thick, ink) {
+  const body = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 });
+  // A sliver with no area has no direction, and one such point would black out the glow.
+  const N = body.attributes.normal; for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 0.5)) N.setXYZ(i, 0, 0, 1);
+  if (!ink) return body;
+  const p = shape.getPoints(10), n = p.length, pts = p[0].distanceTo(p[n - 1]) < 1e-6 ? p.slice(0, -1) : p, m = pts.length, way = THREE.ShapeUtils.area(pts) > 0 ? 1 : -1;
+  const inner = pts.map((q, i) => { const a = pts[(i + m - 1) % m], b = pts[(i + 1) % m], e = new THREE.Vector2(q.x - a.x, q.y - a.y).normalize(), f = new THREE.Vector2(b.x - q.x, b.y - q.y).normalize(), x = -(e.y + f.y), y = e.x + f.x, l = Math.hypot(x, y) || 1, w = ink * (0.75 + 0.5 * Math.abs(Math.sin(i * 0.37))); return [q.x + x / l * w * way, q.y + y / l * w * way]; });
+  const position = [...body.attributes.position.array], normal = [...body.attributes.normal.array], uv = [...body.attributes.uv.array], start = position.length / 3, z = thick + 0.012;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, A = [pts[i].x, pts[i].y], B = [pts[j].x, pts[j].y], C = inner[j], D = inner[i]; for (const q of way > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) { position.push(q[0], q[1], z); normal.push(0, 0, 1); uv.push(q[0], q[1]); } }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  for (const g of body.groups) out.addGroup(g.start, g.count, g.materialIndex);
+  out.addGroup(start, position.length / 3 - start, 2);
+  return out;
+}
+function cut(parent, shape, color, at = [0, 0, 0], { glow = 0, turn = 0, size = 1, thick = 0.06, mats = null, ink = 0.035, sway = 0 } = {}) {
+  const mesh = new THREE.Mesh(sheet(shape, thick, ink), mats ?? stock(PALETTE[color] ?? color, glow));
+  mesh.position.set(...at); mesh.rotation.z = turn; mesh.scale.set(size, size, 1); mesh.userData.sway = sway;
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function joint(parent, at, sway = 0) { const j = new THREE.Group(); j.position.set(...at); j.userData.sway = sway; parent.add(j); return j; }
+const frond = (h, lean, w) => { const pts = []; for (let i = 0; i <= 5; i++) pts.push([lean * (i / 5) ** 2 + (i % 2 ? 0.16 : -0.16) * h * 0.25, h * i / 5]); return ribbon(pts, t => w * (0.55 + 0.6 * Math.abs(Math.sin(t * 11))) * (1 - t ** 3 * 0.9), 44); };
+let motes, sparks; const sparkBits = [];
+function buildSparks() {
+  const make = (n, size, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  motes = make(90, 0.13, 0.55); sparks = make(320, 0.2, 1);
+  const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, scatter(-6, 6), scatter(0.2, 6), scatter(-20, -3));
+  for (let i = 0; i < 320; i++) { sparkBits.push({ life: 0, v: new THREE.Vector3() }); sparks.geometry.attributes.position.setY(i, -50); }
+}
+let sparkNext = 0;
+function burst(x, y, z, color, n, power = 4) {
+  const p = sparks.geometry.attributes.position, c = sparks.geometry.attributes.color, col = new THREE.Color(PALETTE[color] ?? color);
+  for (let k = 0; k < n; k++) { const i = sparkNext = (sparkNext + 1) % sparkBits.length, a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = power * (0.3 + Math.random()); p.setXYZ(i, x, y, z); c.setXYZ(i, col.r, col.g, col.b); sparkBits[i].life = 0.6 + Math.random() * 0.7; sparkBits[i].v.set(Math.cos(a) * s * v, u * v + 1.5, Math.sin(a) * s * v); }
+  c.needsUpdate = true;
+}
+
+// Sparks and drifting motes: call every frame.
+function drawSparks(dt, time) {
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + dt * (0.08 + (i % 5) * 0.03); if (y > 6) y = 0.1; mp.setXYZ(i, mp.getX(i) + Math.sin(time * 0.6 + i) * dt * 0.12, y, mp.getZ(i)); } mp.needsUpdate = true;
+  const sp = sparks.geometry.attributes.position; sparkBits.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.v.multiplyScalar(1 - 1.6 * dt); b.v.y -= 5 * dt; if (b.life <= 0) sp.setXYZ(i, 0, -50, 0); else sp.setXYZ(i, sp.getX(i) + b.v.x * dt, sp.getY(i) + b.v.y * dt, sp.getZ(i) + b.v.z * dt); }); sp.needsUpdate = true;
+}
+// Glow for dark themes. Keep it faint: paper is matte.
+function buildGlow() {
+  if (!DARK) return;
+  composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.5, 0.85)); composer.addPass(new THREE.OutputPass());
+}
+// Sky as a vertical fade into the fog colour, which everything far off takes on.
+function setSky(top, haze, near = 11, far = 40) {
+  if (!scene.background?.isTexture) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace; }
+  const g = scene.background.image.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 256); fall.addColorStop(0, top); fall.addColorStop(0.45, haze); fall.addColorStop(1, haze); g.fillStyle = fall; g.fillRect(0, 0, 8, 256); scene.background.needsUpdate = true;
+  scene.fog.color.set(haze); scene.fog.near = near; scene.fog.far = far;
+}
+// The queue: rules settle at once, the screen then acts them out step by step. Run stepQueue from update(dt), and take input only when !busy().
+let seq = [], seqTime = 0, tweens = [];
+const busy = () => seq.length > 0 || seqTime > 0, then = (wait, fn) => seq.push([wait, fn]), tween = (seconds, fn) => tweens.push({ t: 0, seconds, fn }), ease = t => t * t * (3 - 2 * t);
+function stepQueue(dt) {
+  for (const t of tweens) { t.t = Math.min(1, t.t + dt / t.seconds); t.fn(t.t); }
+  tweens = tweens.filter(t => t.t < 1);
+  if (!busy()) { seqTime = 0; return; }
+  seqTime -= dt;
+  while (seqTime <= 0 && seq.length && state === 'playing') { const [wait, fn] = seq.shift(), rest = seq; seq = []; fn(); seq = [...seq, ...rest]; seqTime += wait; }   // what fn queues comes before the rest
+  if (!seq.length && seqTime < 0) seqTime = 0;
+}
+function clearQueue() { seq = []; seqTime = 0; tweens = []; }
+// Words that pop over the scene. floatAt takes a point in the world.
+function float(text, x, y, color, size = 1.6, seconds = 1) { const el = document.createElement('div'); el.className = 'float'; el.textContent = text; el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}em;--t:${seconds}s;transform:translate(-50%,-50%)`; el.addEventListener('animationend', () => el.remove()); $('floats').append(el); }
+function floatAt(text, point, color, size = 2, seconds = 1.2) { tmp.copy(point).project(camera); if (tmp.z < 1) float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, color, size, seconds); }
+// First-person walking without pointer lock, which would swallow Esc: W/S and A/D walk, arrows turn, dragging looks round.
+const me = { x: 0, z: 0, yaw: 0, pitch: -0.06, bob: 0, eye: 1.65 }; let dragging = null;
+renderer.domElement.addEventListener('pointerdown', e => { dragging = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { dragging = null; });
+addEventListener('pointermove', e => { if (!dragging || state !== 'playing') return; me.yaw += (e.clientX - dragging[0]) * 0.0035; me.pitch = THREE.MathUtils.clamp(me.pitch + (e.clientY - dragging[1]) * 0.002, -0.5, 0.4); dragging = [e.clientX, e.clientY]; });
+function walk(dt, speed = 3, allowed = () => true) {   // returns how far you moved
+  me.yaw += ((isHeld('turnLeft') ? 1 : 0) - (isHeld('turnRight') ? 1 : 0)) * 1.7 * dt - INPUT.look.x * 2.3 * dt;
+  me.pitch = THREE.MathUtils.clamp(me.pitch - INPUT.look.y * 1.4 * dt, -0.5, 0.4);
+  const f = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0) - INPUT.move.y, s = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0) + INPUT.move.x, l = Math.hypot(f, s); if (l < 0.05) return 0;
+  const step = speed * dt * Math.min(1, l) / l, dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * step, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * step, x0 = me.x, z0 = me.z;
+  if (allowed(me.x + dx, me.z)) me.x += dx; if (allowed(me.x, me.z + dz)) me.z += dz;
+  const moved = Math.hypot(me.x - x0, me.z - z0); me.bob += moved; return moved;
+}
+function placeEye() { camera.position.set(me.x, me.eye + Math.abs(Math.sin(me.bob * 2.2)) * 0.05, me.z); camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+let U = 16; const uiScale = () => { U = Math.min(innerWidth / 80, innerHeight / 50); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight); };   // #ui is 80em x 50em, or wider or taller
+// ---- END OF KIT
+
+// ---- THE RULES of Slack Water. No drawing here: a game is plain data in G, the same from the same seed.
+// badge: drop pays when wetted, sun when dry or drying, wave while wet.
+const KINDS = {
+  anemone: { name: 'Anemone', badge: 'wave', price: 2, text: '+1 each tide it is wet.' },
+  barnacle: { name: 'Barnacle', badge: 'drop', price: 2, text: '+2 when wetted.' },
+  crab: { name: 'Crab', badge: 'sun', price: 3, text: '+3 when it dries.' },
+  starfish: { name: 'Starfish', badge: 'drop', price: 4, text: 'When wetted, the creature one ledge below scores its last payout again.' },
+  limpet: { name: 'Limpet', badge: 'wave', price: 3, text: '+1, then +2, then +3 for tides wet in a row.' },
+  kelp: { name: 'Kelp', badge: 'wave', price: 3, text: 'Each tide wet: +1 for every wet ledge above it.' },
+  seal: { name: 'Seal', badge: 'sun', price: 4, text: '+6 on its third dry tide in a row, +4 each dry tide after.' },
+  mussel: { name: 'Mussel', badge: 'drop', price: 4, text: 'When wetted: +1 for every creature wetted this tide.' },
+  hermit: { name: 'Hermit crab', badge: 'drop', price: 3, text: '+2 when wetted. On its third wetting of the day it scuttles one ledge up, swapping places, for +4.' },
+  urchin: { name: 'Urchin', badge: 'wave', price: 3, text: '+5 when the sea stops exactly at its ledge.' },
+  shrimp: { name: 'Shrimp', badge: 'drop', price: 3, text: '+2 whenever the waterline crosses it, up or down.' },
+  oyster: { name: 'Oyster\u00adcatcher', badge: 'sun', price: 4, text: 'Dry, when the tide falls: +1, and +1 for every dry creature below it.' },
+  periwinkle: { name: 'Peri\u00adwinkle', badge: 'sun', price: 2, text: 'Scores nothing. Dry at dusk it leaves 2 shells, every night, and 1 more for each size.' },
+  sponge: { name: 'Sponge', badge: 'wave', price: 3, text: '+2 each tide it is wet, and it stays wet one tide after the water leaves.' },
+};
+const BUOYS = {
+  spare: { name: 'Spare 3', price: 4, text: 'A second buoy 3: one more tide every day.' },
+  half: { name: 'Half buoy', price: 4, text: 'One more tide: the sea stays where it is, and everything that stays wet or dry scores again.' },
+  bell: { name: 'Bell buoy', price: 5, text: 'Clipped to buoy {0}: that tide scores twice.' },
+  storm: { name: 'Storm buoy', price: 6, text: 'One more tide: the sea floods every ledge, then falls back to where it was.' },
+  lantern: { name: 'Lantern buoy', price: 6, text: 'At dusk wet creatures grow 2 sizes, not 1.' },
+  net: { name: 'Net buoy', price: 4, text: 'At dusk every dry creature leaves 1 more shell.' },
+  cork: { name: 'Cork buoy', price: 3, text: 'Clipped to buoy {0}: it may also be played one higher or one lower.' },
+  morning: { name: 'Morning buoy', price: 5, text: 'The first tide of the day scores twice.' },
+};
+const WEATHER = ['swell', 'ripple', 'gull', 'gull', 'ripple', 'swell', 'calm'];
+const TARGETS = [12, 22, 24, 40, 56, 60, 84, 98, 136], BOSS = { 3: 'neap', 6: 'fog', 9: 'spring' }, DAYS = 9, BUCKET = 2, MOVE_COST = 2;
+const FORECASTS = {
+  calm: { name: 'Calm', text: 'Nothing to report. The sea does as it is told.' },
+  swell: { name: 'Swell', text: 'A tide that rises 3 ledges or more pays +{0}.' },
+  ripple: { name: 'Ripple', text: 'A tide that moves the sea just one ledge pays +{0}.' },
+  gull: { name: 'Gull', text: 'A gull stands on ledge {0} all day. Whoever lives there hides: no score, no growing, no shell.' },
+  neap: { name: 'Neap tide', text: 'A lazy sea: only buoys 2 to 5 today.' },
+  fog: { name: 'Fog', text: 'Tides must take turns, up then down. A tide that goes the same way as the last one scores nothing.' },
+  spring: { name: 'Spring tide', text: 'A seventh ledge shows itself, and there is a buoy 7.' },
+};
+
+function rnd(G) { G.rng = (G.rng + 0x6d2b79f5) >>> 0; let t = Math.imul(G.rng ^ (G.rng >>> 15), G.rng | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const pickOf = (G, list) => list[Math.floor(rnd(G) * list.length)];
+function creature(G, k) { return { id: ++G.uid, k, size: 1, wet: false, sated: false, parched: false, full: false, bare: false, run: 0, dry: 0, wets: 0, last: 0, hold: 0 }; }
+const copy = G => ({ ...G, ledges: G.ledges.map(c => c && { ...c }), bucket: G.bucket.map(c => ({ ...c })), hand: G.hand.map(h => ({ ...h })), buoys: { ...G.buoys }, forecast: { ...G.forecast }, next: G.next && { ...G.next }, offers: G.offers.map(o => ({ ...o })), lastDay: G.lastDay && { ...G.lastDay } });
+const swellBonus = (G, k = G.forecast.k) => k === 'ripple' ? Math.ceil(G.day / 2) : G.day;
+
+function newGame(seed) {
+  const G = { seed, rng: seed >>> 0, uid: 0, day: 1, phase: 'tide', L: 6, sea: 0, ledges: [null, null, null, null, null, null, null, null], bucket: [], buoys: {}, shells: 0, earned: 0, castles: 3, total: 0, made: 0, target: 0, t: 0, dir: 0, noon: 3, hand: [], forecast: { k: 'calm' }, next: null, offers: [], free: 0, rerolls: 0, bottle: true, lastDay: null };
+  for (let i = 0; i < 5; i++) rnd(G);
+  ['anemone', 'barnacle', 'barnacle'].forEach((k, i) => { G.ledges[i + 1] = creature(G, k); });
+  startDay(G); return G;
+}
+function startDay(G) {
+  const boss = BOSS[G.day]; G.L = boss === 'spring' ? 7 : 6; G.hand = [];
+  for (let n = boss === 'neap' ? 2 : 1; n <= (boss === 'neap' ? 5 : G.L); n++) G.hand.push({ n });
+  if (G.buoys.spare) G.hand.push({ n: 3, spare: true }); if (G.buoys.half) G.hand.push({ s: 'half' }); if (G.buoys.storm) G.hand.push({ s: 'storm' });
+  G.hand.sort((a, b) => (a.n ?? 9) - (b.n ?? 9));
+  Object.assign(G, { t: 0, dir: 0, made: 0, phase: 'tide', bottle: true, target: TARGETS[G.day - 1], noon: 3, forecast: boss ? { k: boss } : G.next ?? { k: 'calm' }, next: null });
+  for (const c of G.ledges) if (c) Object.assign(c, { run: 0, dry: 0, wets: 0, last: 0 });
+}
+const gullAt = G => G.forecast.k === 'gull' ? G.forecast.ledge : 0;
+// What a hand buoy may be played as: its own number, and with the cork one either side.
+function heights(G, i) { const h = G.hand[i]; if (!h || h.s) return [null]; const out = [h.n]; if (G.buoys.cork === h.n) { if (h.n > 0) out.unshift(h.n - 1); if (h.n < G.L) out.push(h.n + 1); } return out; }
+function plays(G) { const out = []; G.hand.forEach((h, i) => { for (const as of heights(G, i)) out.push({ i, as }); }); return out; }
+const isDusk = G => G.hand.length === 1;
+
+// One tide. Returns what happened, in order, for the screen to act out.
+function tide(G, i, as = null) {
+  const h = G.hand[i]; if (G.phase !== 'tide' || !h) return null;
+  const ev = [], P = G.sea, fog = G.forecast.k === 'fog'; G.hand.splice(i, 1); G.t++;
+  let total = 0, broke = false, mult = 1;
+  if (h.s === 'storm') { const rises = P < G.L; if (fog && !(rises && G.dir !== 1)) broke = true; if (rises) G.dir = -1; total += pass(G, G.L, ev, true); total += pass(G, P, ev, true); }
+  else { const N = h.s === 'half' ? P : as ?? h.n, dir = Math.sign(N - P); if (fog && (dir === 0 || dir === G.dir)) broke = true; if (dir) G.dir = dir; total += pass(G, N, ev, false); }
+  if (h.n && G.buoys.bell === h.n) { mult *= 2; ev.push({ t: 'times', why: 'bell' }); }
+  if (G.buoys.morning && G.t === 1) { mult *= 2; ev.push({ t: 'times', why: 'morning' }); }
+  total *= mult;
+  if (broke) { total = 0; ev.push({ t: 'fog' }); }
+  G.made += total; G.total += total; ev.push({ t: 'total', a: total, made: G.made, mult, broke });
+  if (!G.hand.length) dusk(G, ev);
+  return ev;
+}
+function pass(G, N, ev, storm) {
+  const P = G.sea, gull = gullAt(G), done = new Set(); let sum = 0;
+  ev.push({ t: 'sea', from: P, to: N, storm }); G.sea = N;
+  let wetted = 0; for (let j = 1; j <= Math.min(N, G.L); j++) { const c = G.ledges[j]; if (c && !c.wet && j !== gull) wetted++; }
+  if ((G.forecast.k === 'swell' && N - P >= 3) || (G.forecast.k === 'ripple' && Math.abs(N - P) === 1 && !storm)) { sum += swellBonus(G); ev.push({ t: 'bonus', why: G.forecast.k, a: swellBonus(G) }); }
+  const one = i => {
+    const c = G.ledges[i]; if (!c || done.has(c.id)) return; done.add(c.id);
+    const was = c.wet, under = i <= N; let now = under;
+    if (c.k === 'sponge') { if (under) c.hold = 0; else if (was && !c.hold) { now = true; c.hold = 1; } else c.hold = 0; }
+    const what = !was && now ? 'wetted' : was && !now ? 'dried' : now ? 'wet' : 'dry';
+    c.wet = now; if (now) { c.run++; c.dry = 0; } else { c.dry++; c.run = 0; } if (what === 'wetted') c.wets++;
+    if (c.sated && G.t > G.noon) { c.sated = false; ev.push({ t: 'wake', ledge: i, id: c.id, why: 'noon' }); }
+    const pays = []; let scuttle = false;
+    if (c.k === 'anemone' && now) pays.push(1);
+    if (c.k === 'barnacle' && what === 'wetted') pays.push(2);
+    if (c.k === 'crab' && what === 'dried') pays.push(3);
+    if (c.k === 'limpet' && now) pays.push(Math.min(3, c.run));
+    if (c.k === 'kelp' && under && N > i) pays.push(Math.min(N, G.L) - i);
+    if (c.k === 'seal' && !now && c.dry >= 3) pays.push(c.dry === 3 ? 6 : 4);
+    if (c.k === 'mussel' && what === 'wetted') pays.push(wetted);
+    if (c.k === 'hermit' && what === 'wetted') { pays.push(2); if (c.wets === 3) { pays.push(4); scuttle = true; } }
+    if (c.k === 'urchin' && N === i) pays.push(5);
+    if (c.k === 'shrimp' && (what === 'wetted' || what === 'dried')) pays.push(2);
+    if (c.k === 'sponge' && now) pays.push(2);
+    if (c.k === 'oyster' && N < P && !now) { let n = 0; for (let j = 1; j < i; j++) if (G.ledges[j] && !G.ledges[j].wet && j !== gull) n++; pays.push(n + 1); }
+    let echo = false; if (c.k === 'starfish' && what === 'wetted') { const b = G.ledges[i - 1]; if (b && b.last > 0 && i - 1 !== gull) { pays.push(b.last); echo = true; } }
+    if (i === gull) { if (pays.length) ev.push({ t: 'mute', ledge: i, id: c.id, why: 'gull' }); }
+    else if (c.sated) { if (what === 'dried') { c.sated = false; ev.push({ t: 'wake', ledge: i, id: c.id, why: 'dried' }); } else if (pays.length) ev.push({ t: 'mute', ledge: i, id: c.id, why: 'sated' }); }
+    else { const twice = what === 'wetted' && c.parched; if (what === 'wetted') c.parched = false;
+      pays.forEach((p, n) => { const a = (p + c.size - 1) * (twice ? 2 : 1); sum += a; c.last = a; ev.push({ t: 'pay', ledge: i, id: c.id, a, what, twice, echo, scuttle: scuttle && n === 1 }); }); }
+    if (what === 'wetted' && i !== gull) c.parched = false;
+    if (scuttle && i < G.L) { const other = G.ledges[i + 1]; G.ledges[i + 1] = c; G.ledges[i] = other; c.wet = i + 1 <= N; ev.push({ t: 'scuttle', from: i, to: i + 1, id: c.id, other: other?.id ?? 0 }); if (other) one(i); }
+  };
+  for (let i = 1; i <= G.L; i++) one(i);
+  return sum;
+}
+function dusk(G, ev) {
+  const gull = gullAt(G), by = G.buoys.lantern ? 2 : 1; ev.push({ t: 'dusk' });
+  for (let i = 1; i <= G.L; i++) { const c = G.ledges[i]; if (!c) continue; if (i === gull) { c.sated = c.parched = c.full = c.bare = false; continue; }
+    // nobody grows two nights running, and nobody has two shells to give away
+    if (c.wet) { const grows = !c.full; if (grows) { c.size += by; ev.push({ t: 'grow', ledge: i, id: c.id, by, size: c.size }); } else ev.push({ t: 'idle', ledge: i, id: c.id, why: 'full' }); Object.assign(c, { full: grows, sated: grows, bare: false, parched: false }); }
+    else { const sheds = !c.bare || c.k === 'periwinkle'; if (sheds) { const n = (c.k === 'periwinkle' ? 1 + c.size : 1) + (G.buoys.net ? 1 : 0); G.shells += n; G.earned += n; ev.push({ t: 'shell', ledge: i, id: c.id, n }); } else ev.push({ t: 'idle', ledge: i, id: c.id, why: 'bare' }); Object.assign(c, { bare: sheds, parched: sheds, full: false, sated: false }); } }
+  const ok = G.made >= G.target; if (!ok) G.castles--; G.lastDay = { day: G.day, made: G.made, target: G.target, ok };
+  ev.push({ t: 'day', made: G.made, target: G.target, ok, castles: G.castles });
+  if (G.castles <= 0) G.phase = 'lost'; else if (G.day >= DAYS) G.phase = 'won';
+  else { G.phase = 'hut'; G.free = 1; G.rerolls = 0; G.next = forecast(G); restock(G); if (G.day === 1 && G.bucket.length < BUCKET) G.bucket.push(creature(G, 'crab')); }
+}
+// Tomorrow's weather, known at the hut so the free move can answer it.
+function forecast(G) {
+  const day = G.day + 1; if (BOSS[day]) return { k: BOSS[day] }; if (day === 2) return { k: 'swell' };
+  const k = pickOf(G, WEATHER); if (k !== 'gull') return { k };
+  const full = [1, 2, 3, 4, 5, 6].filter(i => G.ledges[i]); return { k, ledge: pickOf(G, full.length ? full : [1]) };
+}
+function restock(G) {
+  const kinds = Object.keys(KINDS), free = Object.keys(BUOYS).filter(b => !G.buoys[b]), out = [];
+  const one = () => { let k; do k = pickOf(G, kinds); while (out.some(o => o.k === k)); out.push({ k, price: KINDS[k].price }); };
+  one(); one(); if (free.length) { const b = pickOf(G, free), o = { b, price: BUOYS[b].price }; if (b === 'bell' || b === 'cork') o.n = 2 + Math.floor(rnd(G) * 4); out.push(o); } else one();
+  G.offers = out;
+}
+const rerollCost = G => 1 + G.rerolls;
+function reroll(G) { if (G.phase !== 'hut' || G.shells < rerollCost(G)) return false; G.shells -= rerollCost(G); G.rerolls++; restock(G); return true; }
+function canBuy(G, i) { const o = G.offers[i]; return G.phase === 'hut' && !!o && !o.sold && G.shells >= o.price && (o.b || G.bucket.length < BUCKET); }
+function buy(G, i) { if (!canBuy(G, i)) return false; const o = G.offers[i]; G.shells -= o.price; o.sold = true; if (o.b) G.buoys[o.b] = o.n ?? true; else G.bucket.push(creature(G, o.k)); return true; }
+// Places are ledge numbers, or 'b0', 'b1' for the bucket. One move is free, the next cost shells.
+const ledgesAtHut = G => G.day + 1 === DAYS ? 7 : 6, moveCost = G => G.free > 0 ? 0 : MOVE_COST;
+const at = (G, p) => typeof p === 'number' ? G.ledges[p] : G.bucket[Number(p[1])] ?? null;
+function canMove(G, a, b) { if (G.phase !== 'hut' || a === b || G.shells < moveCost(G)) return false; const A = at(G, a), B = at(G, b); if (!A && !B) return false; if (typeof a !== 'number' && typeof b !== 'number') return false; for (const p of [a, b]) if (typeof p === 'number' && (p < 1 || p > ledgesAtHut(G))) return false; return true; }
+function move(G, a, b) {
+  if (!canMove(G, a, b)) return false; const A = at(G, a), B = at(G, b), cost = moveCost(G); G.shells -= cost; if (!cost) G.free--;
+  const put = (p, c) => { if (typeof p === 'number') { G.ledges[p] = c; if (c) c.wet = p <= G.sea; } else if (c) { Object.assign(c, { wet: false, sated: false, parched: false, full: false, bare: false, hold: 0 }); G.bucket.push(c); } };
+  if (typeof a !== 'number') G.bucket.splice(Number(a[1]), 1); if (typeof b !== 'number') G.bucket.splice(Number(b[1]), 1);
+  put(a, B); put(b, A); return true;
+}
+function release(G, b) { if (G.phase !== 'hut' || !G.bucket[b]) return false; G.bucket.splice(b, 1); G.shells++; return true; }
+function leaveHut(G) { if (G.phase !== 'hut') return false; G.day++; startDay(G); return true; }
+function takeBottle(G) { if (!G.bottle || G.phase === 'won' || G.phase === 'lost') return false; G.bottle = false; G.shells++; G.earned++; return true; }
+// What a play would do, without doing it.
+function preview(G, i, as = null) { const g = copy(G), ev = tide(g, i, as), by = {}; let total = 0; for (const e of ev) { if (e.t === 'pay') by[e.id] = (by[e.id] ?? 0) + e.a; if (e.t === 'total') total = e.a; } const h = G.hand[i]; return { total, by, ev, to: h.s === 'half' ? G.sea : h.s === 'storm' ? G.sea : as ?? h.n, after: g }; }
+
+// ---- THE CUT-OUTS: every creature its own silhouette, drawn with its foot at 0,0 and looking along +z.
+const C = { coral: mix('red', 'orange', 0.45), slate: mix(mix('blue', 'muted', 0.5), DARK ? 'foreground' : 'background', 0.25), sand: mix(mix('yellow', 'orange', 0.25), PAPER, 0.55), glass: mix('green', 'cyan', 0.45), pink: mix('red', PAPER, 0.45), wood: mix(mix('orange', 'red', 0.2), INK, 0.45), kelp: mix('green', INK, 0.25), shell: mix(PAPER, 'orange', 0.22), grey: mix('muted', PAPER, 0.45), plum: mix('magenta', 'blue', 0.35), seal: mix(mix('blue', 'cyan', 0.4), PAPER, 0.55) };
+const box = (w, h, y = 0) => poly([[-w / 2, y], [w / 2, y], [w / 2, y + h], [-w / 2, y + h]]);
+const dot = (g, x, y, z, r, color = INK) => cut(g, oval(r, r, 14), color, [x, y, z], { ink: 0 });
+// Two round eyes that look a little to one side: friendly, not fierce.
+function eyes(g, x, y, z, gap, r, look = 0.2) { for (const s of [-1, 1]) { cut(g, oval(r, r, 18), BONE, [x + s * gap, y, z], { ink: r * 0.16 }); dot(g, x + s * gap + r * look, y - r * 0.12, z + 0.07, r * 0.52); dot(g, x + s * gap + r * (look + 0.2), y + r * 0.14, z + 0.14, r * 0.17, '#ffffff'); } }
+const smile = (g, x, y, z, w, color = INK) => cut(g, ribbon([[x - w, y + w * 0.3], [x, y - w * 0.25], [x + w, y + w * 0.3]], () => w * 0.14, 10), color, [0, 0, z], { ink: 0 });
+const stalk = (g, x0, y0, x1, y1, z, w, color) => cut(g, ribbon([[x0, y0], [(x0 + x1) / 2 + (y1 - y0) * 0.12, (y0 + y1) / 2], [x1, y1]], () => w, 8), color, [0, 0, z], { ink: 0.012 });
+const ART = {
+  anemone(g) {
+    const top = joint(g, [0, 0.5, 0]); g.userData.wave = top;
+    for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.3; cut(top, ribbon([[0, 0], [Math.sin(a) * 0.3, 0.3], [Math.sin(a) * 0.62 + Math.sin(i * 2.1) * 0.05, 0.62 - Math.abs(a) * 0.16]], t => 0.07 * (1 - t * 0.5), 12), i % 2 ? C.coral : mix(C.coral, 'yellow', 0.4), [0, 0, (i % 2) * 0.04 - 0.04], { ink: 0.018 }); }
+    cut(g, blob([[-0.36, 0], [-0.3, 0.42], [-0.22, 0.62], [0.22, 0.62], [0.3, 0.42], [0.36, 0]]), 'red', [0, 0, 0.08]); eyes(g, 0, 0.36, 0.16, 0.13, 0.085); smile(g, 0, 0.2, 0.16, 0.07);
+  },
+  barnacle(g) {
+    cut(g, poly([[-0.48, 0], [-0.3, 0.5], [-0.16, 0.62], [0.16, 0.62], [0.3, 0.5], [0.48, 0]]), C.grey, [0, 0, 0]);
+    for (const x of [-0.3, -0.1, 0.1, 0.3]) cut(g, poly([[x - 0.02, 0.04], [x * 0.55 - 0.012, 0.56], [x * 0.55 + 0.012, 0.56], [x + 0.02, 0.04]]), shade(C.grey, 0.25), [0, 0, 0.07], { ink: 0 });
+    cut(g, oval(0.17, 0.09, 18), INK, [0, 0.6, 0.08], { ink: 0 }); const top = joint(g, [0, 0.6, 0]); g.userData.wave = top;
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.32; cut(top, ribbon([[0, 0], [Math.sin(a) * 0.16, 0.2], [Math.sin(a) * 0.36, 0.34]], () => 0.016, 8), C.pink, [0, 0, 0.1], { ink: 0 }); }
+    eyes(g, 0, 0.3, 0.14, 0.12, 0.075, -0.2); smile(g, 0, 0.16, 0.14, 0.05);
+  },
+  crab(g) {
+    for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) stalk(g, s * 0.36, 0.26, s * (0.66 + i * 0.08), 0.02 + i * 0.03, -0.04, 0.03, shade(PALETTE.orange, 0.2)); const claw = joint(g, [s * 0.5, 0.42, 0.06]); (g.userData.claws ??= []).push(claw); stalk(claw, 0, 0, s * 0.2, 0.2, 0, 0.045, PALETTE.orange); cut(claw, blob([[s * 0.1, 0.18], [s * 0.2, 0.46], [s * 0.34, 0.5], [s * 0.3, 0.34], [s * 0.42, 0.42], [s * 0.4, 0.2], [s * 0.26, 0.12]]), 'orange', [0, 0, 0.05]); }
+    cut(g, oval(0.5, 0.3), 'orange', [0, 0.32, 0.05]); for (const s of [-1, 1]) { stalk(g, s * 0.14, 0.55, s * 0.17, 0.74, 0.02, 0.022, shade(PALETTE.orange, 0.2)); }
+    eyes(g, 0, 0.78, 0.1, 0.17, 0.085); smile(g, 0, 0.28, 0.14, 0.1);
+  },
+  starfish(g) { const s = joint(g, [0, 0.5, 0]); g.userData.spin = s; cut(s, spiky(5, 0.56, 0.24), C.pink, [0, 0, 0]); cut(s, spiky(5, 0.36, 0.13), mix(C.pink, 'yellow', 0.35), [0, 0, 0.07], { ink: 0 }); for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + i * 1.2566; dot(s, Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.1, 0.028, PALETTE.red); } eyes(s, 0, 0.03, 0.14, 0.1, 0.075); smile(s, 0, -0.12, 0.14, 0.06); },
+  limpet(g) {
+    cut(g, poly([[-0.5, 0], [-0.36, 0.08], [0, 0.56], [0.36, 0.08], [0.5, 0]]), mix(C.shell, 'yellow', 0.25), [0, 0.12, 0.05]);
+    for (const x of [-0.3, -0.15, 0, 0.15, 0.3]) cut(g, poly([[x - 0.015, 0.14], [x * 0.2 - 0.008, 0.6], [x * 0.2 + 0.008, 0.6], [x + 0.015, 0.14]]), shade(C.shell, 0.35), [0, 0, 0.12], { ink: 0 });
+    cut(g, box(0.62, 0.16), mix(C.wood, PAPER, 0.4), [0, 0, 0]); eyes(g, 0, 0.11, 0.08, 0.13, 0.062, 0.3);
+  },
+  kelp(g) {
+    const top = joint(g, [0, 0, 0]); g.userData.wave = top; g.userData.waveBy = 0.05;
+    for (const [x, h, lean, z] of [[-0.22, 1.0, -0.2, 0], [0.2, 1.15, 0.22, 0.02], [0, 1.4, 0.06, 0.08]]) cut(top, frond(h, lean, 0.13), z ? C.kelp : shade(C.kelp, 0.2), [x, 0, z]);
+    cut(g, blob([[-0.3, 0], [-0.2, 0.14], [0.2, 0.14], [0.3, 0]]), shade(C.kelp, 0.35), [0, 0, 0.12]); eyes(top, 0.04, 0.72, 0.16, 0.085, 0.065); smile(top, 0.04, 0.6, 0.16, 0.04, BONE);
+  },
+  seal(g) {
+    cut(g, blob([[-0.72, 0.06], [-0.6, 0.3], [-0.2, 0.44], [0.1, 0.5], [0.22, 0.9], [0.44, 0.98], [0.6, 0.8], [0.56, 0.4], [0.5, 0.04], [0, 0]]), C.seal, [0, 0, 0]);
+    cut(g, blob([[-0.72, 0.1], [-0.98, 0.3], [-0.9, 0.05], [-0.98, -0.02]].map(([x, y]) => [x, y + 0.04])), shade(C.seal, 0.25), [0, 0, -0.04]); cut(g, blob([[0.1, 0.06], [0.3, 0.3], [0.44, 0.1], [0.34, 0]]), shade(C.seal, 0.25), [0, 0, 0.07]);
+    cut(g, oval(0.14, 0.1, 16), pale(C.seal, 0.5), [0.46, 0.68, 0.07], { ink: 0 }); dot(g, 0.47, 0.72, 0.14, 0.04); for (const s of [-1, 1]) for (const k of [0, 1]) cut(g, poly([[0.46, 0.67 - k * 0.03], [0.46 + s * 0.3, 0.7 - k * 0.1], [0.46 + s * 0.3, 0.71 - k * 0.1]]), INK, [0, 0, 0.13], { ink: 0 });
+    eyes(g, 0.44, 0.83, 0.1, 0.1, 0.06, 0.3);
+  },
+  mussel(g) {
+    const lid = joint(g, [0, 0.12, 0]); g.userData.lid = lid; cut(g, blob([[-0.44, 0.14], [-0.2, 0.02], [0.3, 0.02], [0.5, 0.2], [0.2, 0.3], [-0.2, 0.3]]), shade(PALETTE.blue, 0.45), [0, 0, 0]);
+    cut(g, box(0.6, 0.14, 0.24), INK, [0, 0, 0.04], { ink: 0 }); eyes(g, 0.02, 0.33, 0.1, 0.11, 0.06);
+    cut(lid, blob([[-0.46, 0.2], [-0.3, 0.52], [0.1, 0.7], [0.42, 0.56], [0.52, 0.26], [0.2, 0.3], [-0.2, 0.28]]), mix('blue', C.plum, 0.4), [0, 0, 0.14]); for (const r of [0.75, 0.5]) cut(lid, ribbon([[-0.36 * r, 0.26 + 0.2 * r], [0.06, 0.3 + 0.34 * r], [0.42 * r, 0.3 + 0.2 * r]], () => 0.012, 12), pale(PALETTE.blue, 0.35), [0, 0, 0.21], { ink: 0 });
+  },
+  hermit(g) {
+    for (const s of [-1, 1]) { stalk(g, s * 0.12, 0.2, s * 0.42, 0.02, 0.02, 0.028, shade(C.coral, 0.2)); const claw = joint(g, [s * 0.2, 0.24, 0.16]); (g.userData.claws ??= []).push(claw); cut(claw, blob([[0, 0], [s * 0.1, 0.2], [s * 0.26, 0.22], [s * 0.2, 0.12], [s * 0.3, 0.1], [s * 0.2, -0.02]]), C.coral, [0, 0, 0]); }
+    cut(g, blob([[-0.26, 0.06], [-0.3, 0.3], [0.1, 0.4], [0.3, 0.3], [0.26, 0.06]]), C.coral, [0, 0, 0.08]);
+    cut(g, blob([[-0.3, 0.34], [-0.44, 0.7], [-0.2, 1.0], [0.16, 1.02], [0.44, 0.76], [0.4, 0.4], [0.1, 0.3]]), C.shell, [0, 0, 0.04]);
+    cut(g, ribbon([[0.3, 0.5], [0.2, 0.82], [-0.14, 0.86], [-0.26, 0.62], [-0.06, 0.5], [0.08, 0.62], [0, 0.7]], () => 0.02, 26), shade(C.shell, 0.4), [0, 0, 0.11], { ink: 0 });
+    for (const s of [-1, 1]) stalk(g, s * 0.08, 0.34, s * 0.12, 0.48, 0.12, 0.016, shade(C.coral, 0.2)); eyes(g, 0, 0.5, 0.18, 0.12, 0.06); smile(g, 0, 0.18, 0.16, 0.06);
+  },
+  urchin(g) { const s = joint(g, [0, 0.46, 0]); g.userData.spin = s; g.userData.spinBy = 0.12; cut(s, spiky(17, 0.56, 0.3), C.plum, [0, 0, 0]); cut(g, oval(0.33, 0.31), mix(C.plum, 'magenta', 0.5), [0, 0.46, 0.08]); eyes(g, 0, 0.5, 0.16, 0.12, 0.075); smile(g, 0, 0.34, 0.16, 0.06, BONE); },
+  shrimp(g) {
+    const b = joint(g, [0, 0.1, 0]); g.userData.wave = b; g.userData.waveBy = 0.08;
+    cut(b, ribbon([[-0.5, 0.12], [-0.34, 0.5], [0, 0.72], [0.34, 0.6], [0.46, 0.34]], t => 0.05 + 0.14 * Math.sin(Math.min(1, t * 1.25) * Math.PI), 22), C.pink, [0, 0, 0.04]);
+    cut(b, poly([[-0.5, 0.14], [-0.74, 0.3], [-0.66, 0.08], [-0.74, -0.06]]), mix(C.pink, 'red', 0.4), [0, 0, 0]);
+    for (const [x, y, a] of [[-0.3, 0.5, 0.9], [-0.1, 0.66, 0.4], [0.12, 0.7, 0], [0.3, 0.62, -0.5]]) cut(b, box(0.016, 0.22, -0.11), mix(C.pink, 'red', 0.5), [x, y, 0.11], { ink: 0, turn: a });
+    for (let i = 0; i < 4; i++) stalk(b, -0.2 + i * 0.14, 0.42, -0.26 + i * 0.14, 0.16, 0, 0.014, mix(C.pink, 'red', 0.4));
+    for (const k of [0, 1]) cut(b, ribbon([[0.44, 0.44], [0.7, 0.8 + k * 0.1], [0.56 - k * 0.3, 1.1]], () => 0.01, 12), mix(C.pink, 'red', 0.5), [0, 0, 0.02], { ink: 0 });
+    eyes(b, 0.36, 0.5, 0.12, 0.085, 0.06, 0.3);
+  },
+  oyster(g) {
+    for (const x of [-0.08, 0.1]) cut(g, box(0.03, 0.4), C.pink, [x, 0, 0], { ink: 0.008 });
+    cut(g, blob([[-0.56, 0.5], [-0.3, 0.38], [0.2, 0.4], [0.34, 0.66], [0.2, 0.9], [-0.2, 0.84]]), INK, [0, 0, 0.04], { ink: 0 }); cut(g, blob([[-0.3, 0.4], [0.2, 0.42], [0.26, 0.6], [-0.1, 0.62]]), BONE, [0, 0, 0.1]);
+    const head = joint(g, [0.26, 0.92, 0.1]); g.userData.nod = head; cut(head, oval(0.17), INK, [0, 0, 0], { ink: 0 }); cut(head, poly([[0.1, 0.05], [0.72, -0.04], [0.72, -0.07], [0.1, -0.07]]), 'orange', [0, 0, 0.05], { ink: 0.01 });
+    cut(head, oval(0.06, 0.06, 14), 'orange', [0.04, 0.04, 0.08], { ink: 0 }); dot(head, 0.05, 0.04, 0.14, 0.03); dot(head, 0.06, 0.055, 0.2, 0.01, '#ffffff');
+  },
+  periwinkle(g) {
+    cut(g, blob([[-0.5, 0], [-0.56, 0.12], [-0.2, 0.2], [0.4, 0.18], [0.56, 0.06], [0.5, 0]]), mix(C.grey, 'green', 0.2), [0, 0, 0]);
+    cut(g, oval(0.34, 0.32), mix('yellow', C.shell, 0.4), [0.06, 0.46, 0.05]); cut(g, ribbon([[0.34, 0.4], [0.22, 0.68], [-0.1, 0.7], [-0.18, 0.44], [0.02, 0.32], [0.16, 0.46], [0.06, 0.54]], () => 0.022, 26), shade(PALETTE.yellow, 0.4), [0, 0, 0.12], { ink: 0 });
+    for (const s of [0, 1]) stalk(g, -0.4 + s * 0.1, 0.16, -0.5 + s * 0.14, 0.44, 0.03, 0.018, mix(C.grey, 'green', 0.2)); eyes(g, -0.43, 0.48, 0.08, 0.07, 0.055, -0.3);
+  },
+  sponge(g) {
+    cut(g, blob([[-0.4, 0], [-0.5, 0.3], [-0.36, 0.56], [-0.4, 0.84], [-0.16, 0.92], [0, 0.7], [0.14, 0.98], [0.42, 0.9], [0.4, 0.5], [0.5, 0.26], [0.4, 0]]), mix('yellow', 'orange', 0.3), [0, 0, 0]);
+    for (const [x, y, r] of [[-0.26, 0.74, 0.05], [0.26, 0.82, 0.06], [-0.3, 0.16, 0.04], [0.3, 0.16, 0.05], [0.34, 0.5, 0.03], [-0.36, 0.44, 0.03], [0.1, 0.12, 0.03]]) cut(g, oval(r, r * 1.2, 12), shade(PALETTE.orange, 0.45), [x, y, 0.07], { ink: 0 });
+    eyes(g, 0, 0.46, 0.1, 0.13, 0.08); smile(g, 0, 0.3, 0.1, 0.08);
+  },
+  gull(g) {
+    for (const x of [-0.06, 0.1]) cut(g, box(0.028, 0.32), 'orange', [x, 0, 0], { ink: 0.008 });
+    cut(g, blob([[-0.6, 0.44], [-0.2, 0.3], [0.24, 0.34], [0.36, 0.6], [0.2, 0.84], [-0.2, 0.7]]), BONE, [0, 0, 0.04]); cut(g, blob([[-0.66, 0.46], [-0.2, 0.42], [0.1, 0.56], [-0.2, 0.7]]), C.grey, [0, 0, 0.1]); cut(g, poly([[-0.62, 0.42], [-0.86, 0.5], [-0.6, 0.52]]), INK, [0, 0, 0.02], { ink: 0 });
+    const head = joint(g, [0.24, 0.9, 0.1]); g.userData.nod = head; cut(head, oval(0.18), BONE, [0, 0, 0]); cut(head, poly([[0.12, 0.04], [0.44, -0.02], [0.4, -0.1], [0.12, -0.08]]), 'yellow', [0, 0, 0.05], { ink: 0.01 }); dot(head, 0.05, 0.04, 0.08, 0.035); cut(head, poly([[-0.06, 0.12], [0.12, 0.08], [0.12, 0.1]]), INK, [0, 0, 0.09], { ink: 0 });
+  },
+};
+// Things on the beach.
+const PROP = {
+  shell(g) { cut(g, poly([[0, 0], ...Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (0.12 + i * 0.095); return [Math.cos(a) * 0.2, 0.04 + Math.sin(a) * 0.2]; })]), C.shell, [0, 0, 0], { ink: 0.014 }); for (const a of [0.9, 1.25, 1.57, 1.9, 2.25]) cut(g, poly([[0, 0.02], [Math.cos(a) * 0.19, 0.04 + Math.sin(a) * 0.19], [Math.cos(a + 0.03) * 0.19, 0.04 + Math.sin(a + 0.03) * 0.19]]), shade(C.shell, 0.35), [0, 0, 0.07], { ink: 0 }); },
+  bottle(g) { cut(g, blob([[-0.1, 0], [-0.11, 0.26], [-0.04, 0.34], [-0.04, 0.46], [0.04, 0.46], [0.04, 0.34], [0.11, 0.26], [0.1, 0]]), mix(C.glass, PAPER, 0.3), [0, 0, 0], { glow: DARK ? 0.25 : 0 }); cut(g, box(0.1, 0.06, 0.45), C.wood, [0, 0, 0.05], { ink: 0.008 }); cut(g, box(0.1, 0.14, 0.08), BONE, [0, 0, 0.07], { ink: 0.008, turn: 0.1 }); },
+  castle(g) {
+    cut(g, poly([[-0.55, 0], [-0.5, 0.42], [-0.34, 0.42], [-0.34, 0.5], [-0.2, 0.5], [-0.2, 0.42], [-0.07, 0.42], [-0.07, 0.5], [0.07, 0.5], [0.07, 0.42], [0.2, 0.42], [0.2, 0.5], [0.34, 0.5], [0.34, 0.42], [0.5, 0.42], [0.55, 0]]), C.sand, [0, 0, 0]);
+    cut(g, poly([[-0.2, 0.3], [-0.17, 0.8], [-0.1, 0.8], [-0.1, 0.87], [-0.03, 0.87], [-0.03, 0.8], [0.03, 0.8], [0.03, 0.87], [0.1, 0.87], [0.1, 0.8], [0.17, 0.8], [0.2, 0.3]]), shade(C.sand, 0.08), [0, 0, 0.06]);
+    cut(g, poly([[-0.08, 0], [-0.08, 0.2], [0, 0.28], [0.08, 0.2], [0.08, 0]]), shade(C.sand, 0.5), [0, 0, 0.12], { ink: 0 }); cut(g, box(0.018, 0.34, 0.86), C.wood, [0, 0, 0.02], { ink: 0 }); cut(g, poly([[0.01, 1.2], [0.26, 1.12], [0.01, 1.04]]), 'red', [0, 0, 0.04], { ink: 0.012 });
+  },
+  post(g) {
+    cut(g, box(0.16, 2.5), C.wood, [0, 0, 0]); cut(g, poly([[-0.1, 2.5], [0, 2.62], [0.1, 2.5]]), shade(C.wood, 0.2), [0, 0, 0.02], { ink: 0 });
+    cut(g, poly([[-0.85, 1.5], [0.85, 1.56], [0.87, 2.34], [-0.83, 2.3]]), mix(C.wood, PAPER, 0.25), [0, 0, 0.06]); for (const [x, y] of [[-0.7, 1.62], [0.72, 1.68], [-0.69, 2.2], [0.73, 2.24]]) dot(g, x, y, 0.13, 0.025);
+    cut(g, blob([[-0.4, 0], [-0.2, 0.16], [0.24, 0.14], [0.42, 0]]), shade(C.sand, 0.12), [0, 0, 0.1]);
+  },
+  hut(g) {
+    const hue = ['red', 'cyan']; for (let i = 0; i < 6; i++) cut(g, box(0.42, 2.3), i % 2 ? BONE : mix(hue[0], PAPER, 0.15), [-1.05 + i * 0.42, 0.25, 0], { ink: 0.012 });
+    cut(g, poly([[-1.6, 2.5], [0, 3.6], [1.6, 2.5]]), mix('blue', INK, 0.35), [0, 0, 0.07]); cut(g, poly([[-1.3, 2.55], [0, 3.4], [1.3, 2.55]]), mix('blue', PAPER, 0.2), [0, 0, 0.13], { ink: 0 });
+    cut(g, box(0.84, 1.75, 0.25), C.wood, [0.1, 0, 0.08]); cut(g, box(0.68, 1.56, 0.3), INK, [0.1, 0, 0.14], { ink: 0 }); cut(g, oval(0.2, 0.2, 20), mix('yellow', PAPER, 0.4), [-0.8, 1.9, 0.08], { glow: DARK ? 0.5 : 0.1 });
+    cut(g, box(2.9, 0.27), shade(C.wood, 0.15), [0, 0, 0.1]); for (const x of [-1.2, 1.2]) cut(g, box(0.1, 0.25), shade(C.wood, 0.4), [x, 0, 0.16], { ink: 0 });
+    cut(g, box(0.5, 0.28, 2.85), BONE, [0, 0, 0.2], { ink: 0.014 }); cut(g, poly([[-0.2, 2.9], [-0.2, 3.08], [-0.05, 3.0], [0.2, 3.08], [0.2, 2.9]]), 'yellow', [0, 0, 0.26], { ink: 0 });
+  },
+  rock(g, i = 0) { const w = 1.6 + (i % 3) * 0.5, h = 1.3 + (i * 7 % 4) * 0.45; cut(g, poly([[-w, 0], [-w * 0.86, h * 0.5], [-w * 0.5, h * 0.72], [-w * 0.2, h], [w * 0.26, h * 0.9], [w * 0.6, h * 0.56], [w * 0.92, h * 0.4], [w, 0]]), shade(C.slate, 0.12 + (i % 2) * 0.12), [0, 0, 0], { ink: 0.05 }); cut(g, poly([[-w * 0.5, h * 0.7], [-w * 0.2, h * 0.98], [w * 0.2, h * 0.88], [-w * 0.1, h * 0.6]]), pale(C.slate, 0.18), [0, 0, 0.07], { ink: 0 }); },
+  cloud(g, i = 0) { const w = 2.4 + i % 3; cut(g, blob([[-w, 0], [-w * 0.7, 0.5], [-w * 0.3, 0.45], [0, 0.95], [w * 0.4, 0.6], [w * 0.75, 0.7], [w, 0.1], [0, -0.1]]), mix(C.pink, PAPER, 0.55), [0, 0, 0], { ink: 0.05 }); },
+  boat(g) { cut(g, poly([[-0.9, 0.3], [-0.7, 0], [0.7, 0], [1.0, 0.34]]), 'red', [0, 0, 0]); cut(g, box(0.04, 1.3, 0.3), C.wood, [-0.1, 0, -0.03], { ink: 0 }); cut(g, poly([[-0.06, 0.5], [-0.06, 1.6], [0.7, 0.5]]), BONE, [0, 0, 0.04]); cut(g, poly([[-0.16, 0.6], [-0.16, 1.4], [-0.6, 0.6]]), mix(BONE, 'yellow', 0.3), [0, 0, 0.04]); },
+};
+
+// ---- THE SHORE: seven ledges like a broad staircase, a sea that is one flat tinted sheet, a hut, a post and three sandcastles.
+const STEP_H = 0.7, STEP_D = 1.0, Z0 = -2.2, HALF = 6.2, WALL = HALF - 1.5, HOME = { x: -0.5, z: 8.6, yaw: 0, pitch: 0.1 }, HUT = { x: 7.9, z: -5.8 }, POST = { x: -5.2, z: -1.1 };
+const ledgeY = i => i * STEP_H, ledgeZ = i => Z0 - (i - 0.3) * STEP_D, ledgeX = i => -4.3 + (i - 1) * 1.42, seaY = n => n <= 0 ? 0.06 : n * STEP_H + 0.13;
+const shore = { ledges: [], tops: [], sea: null, front: null, foam: null, ghost: null, top7: null, castles: [], board: null, boardKey: '', hut: null, post: null, bottle: null, gull: null, sunDisc: null, clouds: [], wet: null, dry: null, gold: null };
+function standee(make, x, y, z, arg, size = 1) { cards = new Map(); const g = new THREE.Group(); make(g, arg); g.position.set(x, y, z); g.scale.set(size, size, 0.3 * size); scene.add(g); return g; }
+function buildShore() {
+  const sandColor = C.sand, plane = new THREE.PlaneGeometry(90, 60); plane.rotateX(-Math.PI / 2); plane.attributes.uv.array.forEach((v, i, all) => { all[i] = v * 30; });
+  const sand = new THREE.Mesh(plane, new THREE.MeshStandardMaterial({ map: grain, color: sandColor, roughness: 1 })); sand.position.set(0, 0, 4); sand.receiveShadow = true; scene.add(sand);
+  shore.dry = new THREE.Color(C.slate); shore.wet = new THREE.Color(mix(C.slate, mix(C.glass, INK, 0.6), 0.62)); shore.gold = new THREE.Color(mix('yellow', 'orange', 0.45));
+  const riser = new THREE.MeshStandardMaterial({ map: grain, color: shade(C.slate, 0.32), roughness: 1 }), side = new THREE.MeshStandardMaterial({ color: shade(C.slate, 0.45), roughness: 1 }), planks = new THREE.MeshStandardMaterial({ map: grain, color: mix(C.wood, PAPER, 0.35), roughness: 1 });
+  for (let i = 1; i <= 7; i++) {
+    const g = new THREE.Group(), top = new THREE.MeshStandardMaterial({ map: grain, color: shore.dry.clone(), roughness: 1 });
+    const block = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2, ledgeY(i), STEP_D), [side, side, top, side, riser, side]); block.position.set(0, ledgeY(i) / 2, Z0 - (i - 0.5) * STEP_D); block.receiveShadow = true; block.castShadow = true; g.add(block);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2, 0.035, 0.05), inkMaterial); lip.position.set(0, ledgeY(i), Z0 - (i - 1) * STEP_D + 0.01); g.add(lip);
+    // cracks and tufts so no two ledges look alike
+    cards = new Map(); const marks = new THREE.Group(); marks.position.set(0, 0, Z0 - (i - 1) * STEP_D + 0.012); marks.scale.z = 0.2;
+    for (let k = 0; k < 5; k++) { const x = scatter(-HALF + 0.4, HALF - 0.4), y = ledgeY(i) - scatter(0.05, 0.12), l = scatter(0.12, 0.26); cut(marks, poly([[x, y], [x + l * 0.4, y - l], [x + l * 0.4 + 0.02, y - l], [x + 0.03, y]]), INK, [0, 0, 0], { ink: 0 }); }
+    for (let k = 0; k < 3; k++) { const x = scatter(-HALF + 0.5, WALL - 0.4); if (Math.abs(x - ledgeX(i)) < 0.9) continue; cut(marks, frond(scatter(0.25, 0.5), scatter(-0.15, 0.15), 0.06), k % 2 ? C.kelp : mix(C.kelp, 'yellow', 0.3), [x, ledgeY(i), 0.3], { ink: 0.012 }); }
+    g.add(marks);
+    // wings: rocks to left and right, so the stairs sit in the shore
+    for (const s of [-1, 1]) { if (s > 0 && i < 6) continue; const r = standee(PROP.rock, s * (HALF + 1.5 + (i % 2) * 0.5), ledgeY(i) * 0.35, Z0 - (i - 0.75) * STEP_D, i + (s > 0 ? 3 : 0), 0.8 + i * 0.06); scene.remove(r); g.add(r); }
+    // a low wall keeps the sea off the planks, so there is always a dry way up
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.14, ledgeY(i) + 0.24, STEP_D), side); wall.position.set(WALL, (ledgeY(i) + 0.24) / 2, Z0 - (i - 0.5) * STEP_D); wall.castShadow = true; g.add(wall);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, STEP_D), inkMaterial); cap.position.set(WALL, ledgeY(i) + 0.24, Z0 - (i - 0.5) * STEP_D); g.add(cap);
+    for (let k = 0; k < 4; k++) { const plank = new THREE.Mesh(new THREE.BoxGeometry(HALF - WALL - 0.22, 0.05, STEP_D / 4 - 0.07), planks); plank.position.set((WALL + HALF) / 2 + 0.02, ledgeY(i) + 0.025, Z0 - (i - 1) * STEP_D - (k + 0.5) * STEP_D / 4); plank.rotation.y = scatter(-0.03, 0.03); plank.receiveShadow = true; g.add(plank); }
+    scene.add(g); shore.ledges[i] = g; shore.tops[i] = top;
+  }
+  shore.top7 = shore.ledges[7]; shore.top7.visible = false;
+  // the cliff behind, and what is far away
+  for (let k = 0; k < 7; k++) standee(PROP.rock, -13 + k * 4.4, 0.6, Z0 - 7 * STEP_D - 1.4 - (k % 2), k * 5 + 1, 3.4 + (k % 3) * 0.6);
+  for (const [x, z, k, s] of [[-9.5, -1.5, 2, 1.1], [-8.2, 1.6, 4, 0.5], [12.5, -5, 6, 1.5], [10.6, -1.4, 3, 0.6], [-12, 4, 1, 0.8]]) standee(PROP.rock, x, 0, z, k, s);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(140, 5), new THREE.MeshBasicMaterial({ color: mix(C.glass, PAPER, 0.35), fog: false })); far.position.set(0, 1.2, -58); scene.add(far); shore.far = far;
+  shore.sunDisc = new THREE.Mesh(new THREE.CircleGeometry(5, 40), new THREE.MeshBasicMaterial({ color: mix('yellow', PAPER, 0.5), fog: false })); shore.sunDisc.position.set(-17, 7, -60); scene.add(shore.sunDisc);
+  for (let k = 0; k < 5; k++) { const c = standee(PROP.cloud, -34 + k * 17 + scatter(-3, 3), 11 + scatter(0, 6), -52, k, 2.2); c.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material.forEach?.(q => { q.fog = false; }); } }); shore.clouds.push(c); }
+  const boat = standee(PROP.boat, 9, 3.2, -54, 0, 1.6); boat.traverse(m => { if (m.isMesh) m.castShadow = false; }); shore.boat = boat;
+  // the sea: one flat sheet with a cut front edge
+  const glass = new THREE.MeshBasicMaterial({ color: C.glass, transparent: true, opacity: 0.55, depthWrite: false }), SEA_W = WALL + HALF + 0.2, SEA_X = (WALL - HALF - 0.34) / 2, sheet = new THREE.PlaneGeometry(SEA_W, 7 * STEP_D + 0.3); sheet.rotateX(-Math.PI / 2);
+  shore.sea = new THREE.Mesh(sheet, glass); shore.sea.position.set(SEA_X, 0.06, Z0 - 3.5 * STEP_D + 0.1); shore.sea.renderOrder = 2; scene.add(shore.sea);
+  const frontGeo = new THREE.PlaneGeometry(SEA_W, 1); frontGeo.translate(0, 0.5, 0);
+  shore.front = new THREE.Mesh(frontGeo, new THREE.MeshBasicMaterial({ color: mix(C.glass, 'blue', 0.25), transparent: true, opacity: 0.2, depthWrite: false })); shore.front.position.set(SEA_X, 0, Z0 + 0.22); shore.front.renderOrder = 3; scene.add(shore.front);
+  cards = new Map(); shore.foam = new THREE.Group(); const pts = []; for (let k = 0; k <= 44; k++) pts.push([-SEA_W / 2 + k * SEA_W / 44, Math.sin(k * 1.4) * 0.035]);
+  cut(shore.foam, ribbon(pts, () => 0.045, 88), BONE, [0, 0, 0], { ink: 0.012 }); shore.foam.scale.z = 0.3; shore.foam.position.set(SEA_X, 0.06, Z0 + 0.24); shore.foam.traverse(m => { m.castShadow = false; }); scene.add(shore.foam);
+  // the ghost of the tide you are about to send
+  shore.ghost = new THREE.Group(); const line = new THREE.Mesh(new THREE.BoxGeometry(SEA_W, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: bright('yellow'), transparent: true, opacity: 0.9 })); line.position.z = Z0 + 0.26;
+  const film = new THREE.Mesh(sheet, new THREE.MeshBasicMaterial({ color: bright('yellow'), transparent: true, opacity: 0.2, depthWrite: false })); film.position.z = Z0 - 3.5 * STEP_D + 0.1; film.renderOrder = 4; shore.ghost.add(line, film); shore.ghost.position.x = SEA_X; shore.ghost.visible = false; scene.add(shore.ghost);
+  // post, hut, castles, bottle, gull
+  shore.post = standee(PROP.post, POST.x, 0, POST.z, 0, 1.2); shore.post.rotation.y = 0.3;
+  const bc = document.createElement('canvas'); bc.width = 512; bc.height = 256; shore.board = new THREE.CanvasTexture(bc); shore.board.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.62), new THREE.MeshBasicMaterial({ map: shore.board, transparent: true })); sign.position.set(0.01, 1.92, 0.5); sign.rotation.z = 0.03; shore.post.add(sign);
+  shore.hut = standee(PROP.hut, HUT.x, 0, HUT.z, 0, 1.15); shore.hut.rotation.y = -0.3;
+  for (let k = 0; k < 3; k++) { const c = standee(PROP.castle, 1.2 + k * 1.35, 0, -0.5 - k * 0.3, 0, 0.95); shore.castles.push(c); }
+  shore.bottle = standee(PROP.bottle, 0, 0, 0, 0, 1); shore.bottle.rotation.z = 0.5;
+  shore.gull = standee(ART.gull, 0, 0, 0, 0, 0.8); shore.gull.visible = false;
+}
+// The board on the post: today's total over today's target, in paint.
+function paintBoard(made, target, day) {
+  const key = made + '/' + target + '/' + day; if (key === shore.boardKey) return; shore.boardKey = key;
+  const c = shore.board.image, g = c.getContext('2d'); g.clearRect(0, 0, 512, 256); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 150px Georgia, serif'; g.fillText(`${made}`, 150, 128);
+  g.font = '800 90px Georgia, serif'; g.fillText(`/ ${target}`, 380, 150); shore.board.needsUpdate = true;
+}
+// Where you can stand: the sand, and any ledge the sea has left dry.
+const ledgeAt = (x, z) => z > Z0 || Math.abs(x) > HALF ? 0 : Math.min(8, Math.ceil((Z0 - z) / STEP_D));
+
+const GAME_TITLE = 'Slack Water';
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment.
+function speak() {
+  document.documentElement.lang = lang; document.title = tr(GAME_TITLE); const touch = INPUT.device === 'touch';
+  for (const el of document.querySelectorAll('[data-t]')) { el.source ??= el.innerHTML.trim(); let html = tr(el.source); if (touch && lang === 'nl') html = html.replace(/Druk op (<span class="key" data-key="Space">)/g, '$1').replace(/Druk op (<span class="key" data-key)/g, 'Tik $1'); if (touch && lang !== 'en') html = html.replace(/<span class="key" data-key="Space">[^<]*<\/span>/g, `<span class="key">${tr('Tap here')}</span>`).replace(/<span class="key" data-key="(Escape|q|k)">[^<]*<\/span>/g, (_, k) => `<span class="key" data-key="${k}">${tr('here')}</span>`); el.innerHTML = html; }
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+// The Dutch. Words: tide = tij, buoy = boei, ledge = richel, dusk = schemering, shell = schelp, size = maat, hut = strandhuisje, bucket = emmer, target = dagdoel, move = verhuizing, creature = dier.
+WORDS.nl = {
+  'Tap here': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag', 'off': 'uit', 'soft': 'zacht', 'normal': 'gewoon', 'loud': 'hard', 'Space': 'Spatie',
+  'Slack Water': 'Kentering', 'SLACK WATER': 'KENTERING',
+  'Six buoys, six tides. You decide the order. Everything on the rocks has an opinion about getting wet.': 'Zes boeien, zes getijden. Jij bepaalt de volgorde. Alles wat op de rotsen woont, heeft een mening over nat worden.',
+  'Reach each day’s target before dusk, nine days running, and keep at least one sandcastle standing.': 'Haal negen dagen achter elkaar het dagdoel voor de schemering, en zorg dat er minstens één zandkasteel blijft staan.',
+  '<span class="key" data-key="?">?</span> for all controls': '<span class="key" data-key="?">?</span> voor alle knoppen',
+  'PAUSED': 'PAUZE', 'Press <span class="key" data-key="Escape">Esc</span> to resume': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan',
+  'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen',
+  'The shore is saved after every tide. The sea will wait; it has nowhere else to be.': 'Na elk tij wordt alles bewaard. De zee wacht wel; die hoeft toch nergens heen.',
+  'Press <span class="key" data-key="Space">Space</span> for a new shore': 'Druk op <span class="key" data-key="Space">Spatie</span> voor een nieuw strand',
+  'CONTROLS': 'KNOPPEN', '← → · tap a buoy': '← → · tik op een boei', 'Choose a buoy: the bright line shows where the sea will go': 'Kies een boei: de lichte lijn laat zien tot waar de zee komt',
+  '<span class="key" data-key="Space">Space</span>': '<span class="key" data-key="Space">Spatie</span>', 'Send the tide · gather shells · open the hut · choose': 'Het tij sturen · schelpen rapen · het huisje in · kiezen',
+  'The cork buoy: one higher or one lower': 'De kurkboei: eentje hoger of eentje lager', '<span class="key" data-key="e">E</span> · tap a creature': '<span class="key" data-key="e">E</span> · tik op een dier',
+  'Read the next creature · step out of the hut': 'Het volgende dier bekijken · het huisje uit', 'W S · A D · left stick': 'W S · A D · linkerstick',
+  'Walk and turn: up the dry ledges, to the shells, the bottle, the hut': 'Lopen en draaien: de droge richels op, naar de schelpen, de fles, het huisje', 'drag · right stick': 'slepen · rechterstick', 'Look round': 'Rondkijken',
+  'Pause · sound on or off · language on the title page': 'Pauze · geluid aan of uit · taal op het titelblad',
+  'After buoy N, ledges N and below are wet. Drop: pays when wetted. Sun: pays when dry or drying. Wave: pays while wet. Its size is added to every payout.<br>The last buoy is dusk: wet creatures grow a size and sleep in tomorrow, dry ones leave a shell and pay double on their first wetting tomorrow.<br>Nobody grows two nights running, and nobody has two shells to give away. Miss a day’s target and a sandcastle goes.': 'Na boei N staan richel N en alles daaronder onder water. Druppel: betaalt bij nat worden. Zon: betaalt bij droog staan of opdrogen. Golf: betaalt zolang het nat is. De maat komt er bij elke uitbetaling bovenop.<br>De laatste boei is de schemering: natte dieren groeien een maat en slapen morgen uit, droge laten een schelp achter en betalen morgen dubbel als ze voor het eerst nat worden.<br>Niemand groeit twee nachten achter elkaar, en niemand heeft twee schelpen te vergeven. Haal je het dagdoel niet, dan gaat er een zandkasteel.',
+  'Press any key to close': 'Druk op een toets om te sluiten',
+  'Anemone': 'Zee\u00adanemoon', '+1 each tide it is wet.': '+1 bij elk tij onder water.', 'Barnacle': 'Zeepok', '+2 when wetted.': '+2 bij nat worden.', 'Crab': 'Krab', '+3 when it dries.': '+3 bij opdrogen.',
+  'Starfish': 'Zeester', 'When wetted, the creature one ledge below scores its last payout again.': 'Wordt de zeester nat, dan betaalt het dier één richel lager zijn laatste bedrag nog eens.',
+  'Limpet': 'Schaal\u00adhoorn', '+1, then +2, then +3 for tides wet in a row.': '+1, dan +2, dan +3 voor getijden achter elkaar onder water.', 'Kelp': 'Kelp', 'Each tide wet: +1 for every wet ledge above it.': 'Elk tij onder water: +1 voor elke natte richel erboven.',
+  'Seal': 'Zeehond', '+6 on its third dry tide in a row, +4 each dry tide after.': '+6 bij het derde droge tij op rij, +4 voor elk droog tij daarna.', 'Mussel': 'Mossel', 'When wetted: +1 for every creature wetted this tide.': 'Bij nat worden: +1 voor elk dier dat dit tij nat wordt.',
+  'Hermit crab': 'Heremiet\u00adkreeft', '+2 when wetted. On its third wetting of the day it scuttles one ledge up, swapping places, for +4.': '+2 bij nat worden. De derde keer op een dag schuifelt hij een richel omhoog, ruilt van plek, en dat geeft +4.',
+  'Urchin': 'Zee-egel', '+5 when the sea stops exactly at its ledge.': '+5 als de zee precies op zijn richel blijft staan.', 'Shrimp': 'Garnaal', '+2 whenever the waterline crosses it, up or down.': '+2 telkens als de waterlijn erlangs komt, omhoog of omlaag.',
+  'Oyster\u00adcatcher': 'Schol\u00adekster', 'Dry, when the tide falls: +1, and +1 for every dry creature below it.': 'Droog, en het tij zakt: +1, en +1 voor elk droog dier lager op de rots.',
+  'Peri\u00adwinkle': 'Ali\u00adkruik', 'Scores nothing. Dry at dusk it leaves 2 shells, every night, and 1 more for each size.': 'Scoort niets. Droog bij schemering laat hij 2 schelpen achter, elke avond weer, en 1 extra per maat.',
+  'Sponge': 'Spons', '+2 each tide it is wet, and it stays wet one tide after the water leaves.': '+2 bij elk tij onder water, en hij blijft nog één tij nat als het water al weg is.',
+  'Spare 3': 'Reserve-3', 'A second buoy 3: one more tide every day.': 'Een tweede boei 3: elke dag een tij extra.', 'Half buoy': 'Halve boei', 'One more tide: the sea stays where it is, and everything that stays wet or dry scores again.': 'Een tij extra: de zee blijft staan waar ze staat, en alles wat nat of droog blijft, betaalt nog eens.',
+  'Bell buoy': 'Belboei', 'Clipped to buoy {0}: that tide scores twice.': 'Hangt aan boei {0}: dat tij telt dubbel.', 'Storm buoy': 'Stormboei', 'One more tide: the sea floods every ledge, then falls back to where it was.': 'Een tij extra: de zee overspoelt alle richels en zakt dan terug naar waar ze stond.',
+  'Lantern buoy': 'Lantaarn\u00adboei', 'At dusk wet creatures grow 2 sizes, not 1.': 'Bij schemering groeien natte dieren 2 maten in plaats van 1.', 'Net buoy': 'Netboei', 'At dusk every dry creature leaves 1 more shell.': 'Bij schemering laat elk droog dier 1 schelp extra achter.',
+  'Cork buoy': 'Kurkboei', 'Clipped to buoy {0}: it may also be played one higher or one lower.': 'Hangt aan boei {0}: die mag ook eentje hoger of eentje lager gespeeld worden.', 'Morning buoy': 'Ochtend\u00adboei', 'The first tide of the day scores twice.': 'Het eerste tij van de dag telt dubbel.',
+  'Calm': 'Kalm', 'Nothing to report. The sea does as it is told.': 'Niets te melden. De zee doet wat haar gezegd wordt.', 'Swell': 'Deining', 'A tide that rises 3 ledges or more pays +{0}.': 'Een tij dat 3 richels of meer stijgt, geeft +{0}.',
+  'Ripple': 'Kabbeling', 'A tide that moves the sea just one ledge pays +{0}.': 'Een tij dat de zee maar één richel verzet, geeft +{0}.',
+  'Gull': 'Meeuw', 'A gull stands on ledge {0} all day. Whoever lives there hides: no score, no growing, no shell.': 'Op richel {0} staat de hele dag een meeuw. Wie daar woont, houdt zich schuil: geen punten, geen groei, geen schelp.',
+  'Neap tide': 'Doodtij', 'A lazy sea: only buoys 2 to 5 today.': 'Een luie zee: vandaag alleen boei 2 tot en met 5.', 'Fog': 'Mist', 'Tides must take turns, up then down. A tide that goes the same way as the last one scores nothing.': 'De getijden gaan om en om, op en neer. Een tij dat dezelfde kant op gaat als het vorige, levert niets op.',
+  'Spring tide': 'Springtij', 'A seventh ledge shows itself, and there is a buoy 7.': 'Er duikt een zevende richel op, en er is een boei 7.',
+  'Choose a buoy with {0} {1}: the bright line is where the sea will go, and the numbers are what it pays. {2} sends the tide.': 'Kies een boei met {0} {1}: de lichte lijn is waar de zee komt, en de getallen zijn wat het oplevert. {2} stuurt het tij.',
+  'Tap a buoy: the bright line is where the sea will go, and the numbers are what it pays. Tap it again to send the tide.': 'Tik op een boei: de lichte lijn is waar de zee komt, en de getallen zijn wat het oplevert. Tik er nog eens op en het tij gaat.',
+  'Tap it again to send it': 'Tik nog eens om het te sturen',
+  'A drop pays when it gets wet. A wave pays every tide it is wet. Each buoy is played once.': 'Een druppel betaalt bij nat worden. Een golf betaalt elk tij onder water. Elke boei speel je één keer.',
+  'Your last buoy is dusk. Wet creatures grow a size; dry ones leave a shell. The line shows who does what.': 'Je laatste boei is de schemering. Natte dieren groeien een maat; droge laten een schelp achter. De lijn laat zien wie wat doet.',
+  'Shells! {0} gathers them, or walk up the planks and fetch them yourself.': 'Schelpen! Met {0} raap je ze op, of loop de planken op en haal ze zelf.',
+  'The hut is open. {0} to go in, or walk there. A bottle lies on the sand, for those who walk.': 'Het huisje is open. {0} om naar binnen te gaan, of loop erheen. Er ligt een fles in het zand, voor wie graag wandelt.',
+  'Shells buy creatures and buoys. Then pick a creature up and put it down: one move a night is free.': 'Met schelpen koop je dieren en boeien. Til daarna een dier op en zet het neer: één verhuizing per avond is gratis.',
+  'A sun pays when it dries. Whoever grew last night sleeps in: it scores nothing until it has dried once, or until three tides have passed.': 'Een zon betaalt bij opdrogen. Wie vannacht gegroeid is, slaapt uit: geen punten tot hij één keer is opgedroogd, of tot er drie getijden voorbij zijn.',
+  'Nobody grows two nights running, and nobody has two shells to give away. End high one day and low the next.': 'Niemand groeit twee nachten achter elkaar, en niemand heeft twee schelpen te vergeven. Eindig de ene dag hoog en de andere laag.',
+  'Whoever left a shell is thirsty: its first wetting today pays double.': 'Wie een schelp heeft achtergelaten, heeft dorst: de eerste keer nat worden betaalt vandaag dubbel.',
+  'Drop: pays when wetted.': 'Druppel: betaalt bij nat worden.', 'Sun: pays when dry or drying.': 'Zon: betaalt bij droog staan of opdrogen.', 'Wave: pays while wet.': 'Golf: betaalt zolang het nat is.',
+  'Step out': 'Naar buiten', 'Hurry': 'Vlugger', 'Gather': 'Rapen', 'Hut': 'Huisje', 'Read': 'Bekijk', 'Send': 'Stuur',
+  '{0} to go on with day {1}': '{0} om verder te gaan met dag {1}', '{0} to start afresh': '{0} om opnieuw te beginnen', '{0} to walk down to the shore': '{0} om naar het strand te lopen',
+  'hiding': 'schuilt', 'zzz': 'zzz', 'awake!': 'wakker!', 'scuttle!': 'schuifel!', 'Bell buoy: twice!': 'Belboei: dubbel!', 'Morning buoy: twice!': 'Ochtendboei: dubbel!', 'Same way twice: lost in the fog': 'Twee keer dezelfde kant op: verdwaald in de mist',
+  'DUSK': 'SCHEMERING', 'The wet grow. The dry leave a shell.': 'Wie nat is, groeit. Wie droog is, laat een schelp achter.', 'size {0}': 'maat {0}', 'still full': 'zit nog vol', 'no shell left': 'schelpen zijn op',
+  'TARGET MET': 'DAGDOEL GEHAALD', '{0} of {1}': '{0} van {1}', 'SHORT BY {0}': '{0} TE WEINIG', 'The tide takes a sandcastle.': 'Het tij neemt een zandkasteel mee.', 'The tide takes the last sandcastle.': 'Het tij neemt het laatste zandkasteel mee.',
+  'HIGH AND DRY': 'HOOG EN DROOG', 'Nine days, {0} points, and {1} still standing.': 'Negen dagen, {0} punten, en nog {1} overeind.', 'one sandcastle': 'één zandkasteel', '{0} sandcastles': '{0} zandkastelen',
+  'WASHED OUT': 'WEGGESPOELD', 'The third sandcastle went on day {0}. {1} points, and the creatures enjoyed themselves.': 'Op dag {0} ging het derde zandkasteel. {1} punten, en de dieren hebben het erg naar hun zin gehad.', 'New best!': 'Nieuw record!',
+  'Sold. To you, as it happens.': 'Verkocht. Aan jou, toevallig.', 'Not enough shells.': 'Te weinig schelpen.', 'The bucket is full: put somebody out on a ledge first.': 'De emmer is vol: zet eerst iemand op een richel.', 'Nobody here to pick up.': 'Hier valt niemand op te tillen.',
+  'A second move costs 2 shells, and you have not got them.': 'Een tweede verhuizing kost 2 schelpen, en die heb je niet.', 'That will not go there.': 'Dat past daar niet.', 'Pick up somebody from the bucket first.': 'Til eerst iemand uit de emmer.', 'DAY {0}': 'DAG {0}',
+  'Sleeping it off: scores nothing until it has dried once, or until three tides have passed.': 'Slaapt uit: geen punten tot hij één keer is opgedroogd, of tot er drie getijden voorbij zijn.', 'Grew last night: will not grow tonight.': 'Vannacht gegroeid: groeit vanavond niet.',
+  'Thirsty: its first wetting today pays double.': 'Dorstig: de eerste keer nat worden betaalt vandaag dubbel.', 'Left a shell last night: has none to leave tonight.': 'Gisteravond een schelp achtergelaten: heeft er vanavond geen meer.',
+  'Other wares': 'Iets anders', 'bucket': 'emmer', 'The hut keeper looks under the counter for three other things.': 'De strandwacht kijkt onder de toonbank of er nog drie andere dingen liggen.',
+  'Ledge {0}: empty, and under water tonight.': 'Richel {0}: leeg, en vannacht onder water.', 'Ledge {0}: empty, and dry tonight.': 'Richel {0}: leeg, en vannacht droog.', 'The bucket: room for somebody you have bought and not yet put out.': 'De emmer: plaats voor iemand die je gekocht hebt en nog niet hebt uitgezet.',
+  'Now choose where it goes: an empty place, or somebody to swap with.': 'Kies nu waar het heen gaat: een lege plek, of iemand om mee te ruilen.', 'Pick up, then put down. The next move costs {0} shells.': 'Optillen, dan neerzetten. De volgende verhuizing kost {0} schelpen.',
+  'Pick up, then put down. Tonight’s first move is free.': 'Optillen, dan neerzetten. De eerste verhuizing van vanavond is gratis.',
+  'Somebody in the bucket you do not want? Pick it up, then let it go here: it leaves you 1 shell for the trouble.': 'Zit er iemand in de emmer die je niet wilt? Til hem op en laat hem hier los: je krijgt 1 schelp voor de moeite.',
+  'Step outside for a look at the rocks. The hut stays open.': 'Even naar buiten om naar de rotsen te kijken. Het huisje blijft open.', 'Sleep. The sea stays where you left it: at ledge {0}.': 'Slapen. De zee blijft staan waar je haar liet: bij richel {0}.',
+  'The hut': 'Het strandhuisje', 'Tomorrow, day {0}: {1}': 'Morgen, dag {0}: {1}', 'Let it go': 'Loslaten', 'Sleep till morning': 'Slapen tot de ochtend', 'A bottle, and a shell in it': 'Een fles, met een schelp erin',
+  'Day {0} of {1}': 'Dag {0} van {1}', 'Buoy {0}': 'Boei {0}', 'storm': 'storm', 'dusk': 'avond',
+  'the sea floods every ledge, then falls back to ledge {0}': 'de zee overspoelt alle richels en zakt terug naar richel {0}', 'the sea stays at ledge {0}': 'de zee blijft bij richel {0}', 'the sea leaves every ledge dry': 'de zee laat alle richels droog', 'the sea goes to ledge {0}': 'de zee gaat naar richel {0}',
+  'Same way as the last tide: in this fog it scores nothing.': 'Dezelfde kant op als het vorige tij: in deze mist levert dat niets op.', 'A tide that goes nowhere scores nothing in this fog.': 'Een tij dat nergens heen gaat, levert in deze mist niets op.', 'Dusk: {0} grow, {1} shells. Then {2} of {3}.': 'Schemering: {0} groeien, {1} schelpen. Daarna {2} van {3}.', '{0} sends it': '{0} stuurt het',
+  'ledge {0} · size {1}': 'richel {0} · maat {1}', 'Its size adds +{0} to each payout.': 'De maat geeft +{0} bij elke uitbetaling.', 'Hiding from the gull, all day.': 'Houdt zich de hele dag schuil voor de meeuw.', 'grows': 'groeit',
+};
+
+// ---- THE VIEW. Rules settle at once in G; what is below acts them out, step by step, through the queue.
+const num = n => Math.round(n).toLocaleString(lang);
+// On a phone in another language a key with no button of its own reads as a tap.
+const k_ = (key, text) => key === 'Space' && lang !== 'en' && INPUT.device === 'touch' && !(state === 'playing' && CONTROLS().touch?.some(([k]) => k === key)) ? `<span class="key">${tr('Tap here')}</span>` : `<span class="key" data-key="${key}">${tr(text)}</span>`;
+const svg = body => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
+const ICON = {
+  drop: svg('<path d="M10 2 C10 2 4 9 4 13 a6 6 0 0 0 12 0 C16 9 10 2 10 2Z" fill="var(--sea)"/>'),
+  sun: svg('<circle cx="10" cy="10" r="4" fill="var(--gold)"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2 2M14.4 14.4l2 2M3.6 16.4l2-2M14.4 5.6l2-2"/>'),
+  wave: svg('<path d="M1 8q2.25-4 4.5 0t4.5 0 4.5 0 4.5 0M1 14q2.25-4 4.5 0t4.5 0 4.5 0 4.5 0" stroke="var(--deep)" stroke-width="2.4"/>'),
+  shell: svg('<path d="M10 17L2 9a8 7 0 0 1 16 0Z" fill="var(--shell)"/><path d="M10 17L6 4.5M10 17V3M10 17l4-12.5"/>'),
+  castle: svg('<path d="M2 18L3 9h2.5v2h2V9h1V4h1v1.5h1V4h1v5h1v2h2V9H17l1 9Z" fill="var(--sand)"/>'),
+};
+const TEACH = {
+  first: 'Choose a buoy with {0} {1}: the bright line is where the sea will go, and the numbers are what it pays. {2} sends the tide.',
+  firstTouch: 'Tap a buoy: the bright line is where the sea will go, and the numbers are what it pays. Tap it again to send the tide.',
+  badges: 'A drop pays when it gets wet. A wave pays every tide it is wet. Each buoy is played once.',
+  dusk: 'Your last buoy is dusk. Wet creatures grow a size; dry ones leave a shell. The line shows who does what.',
+  gather: 'Shells! {0} gathers them, or walk up the planks and fetch them yourself.',
+  hut: 'The hut is open. {0} to go in, or walk there. A bottle lies on the sand, for those who walk.',
+  shop: 'Shells buy creatures and buoys. Then pick a creature up and put it down: one move a night is free.',
+  sun: 'A sun pays when it dries. Whoever grew last night sleeps in: it scores nothing until it has dried once, or until three tides have passed.',
+  turn: 'Nobody grows two nights running, and nobody has two shells to give away. End high one day and low the next.',
+  parched: 'Whoever left a shell is thirsty: its first wetting today pays double.',
+};
+const BADGE = { drop: 'Drop: pays when wetted.', sun: 'Sun: pays when dry or drying.', wave: 'Wave: pays while wet.' };
+const views = new Map();
+let G = null, time = 0, focus = 0, alt = null, pv = null, pvKey = '', look = 0, lookWalk = false, hutUI = null, loose = [], taught = {}, hintText = '', hintKey = '';
+let seaLevel = 0, seaTo = 0.06, seaShown = 0.06, shownMade = 0, shownCastles = 3, tideSum = 0, duskNow = 0, duskTo = 0, fadeNow = 0, fadeTo = 0, glide = null, ground = 0, hemi = null, nearHut = false, awayFromHut = true, rise7 = 0, ending = false;
+let fogNow = 0, postKey = '', ropeKey = '', tideKey = '', cardKey = '', hutKey = '', skyKey = -1;
+
+window.CONTROLS = () => {
+  const base = { menu: { x: 'n', lb: 'l' } }, pad = { y: 'e', x: 'e', lb: 'ArrowLeft', rb: 'ArrowRight' };
+  if (!G || state !== 'playing') return base;
+  if (hutUI) return { ...base, walk: false, pad: { b: 'e', y: 'e' }, touch: [] };   // in the hut every tile is its own button
+  if (busy() || glide) return { ...base, walk: false, pad, touch: [['Space', tr('Hurry')]] };
+  if (G.phase === 'hut') return { ...base, walk: true, pad, touch: [['Space', tr(loose.length ? 'Gather' : 'Hut')], ['e', tr('Read')]] };
+  return { ...base, walk: true, pad, touch: [['Space', tr('Send')], ['e', tr('Read')]] };
+};
+function mood() { if (state === 'title' || !G) return 'title'; if (G.phase !== 'tide') return 'calm'; if (BOSS[G.day]) return 'boss'; return G.castles === 1 || (G.t >= 3 && G.made < G.target * G.t / (G.t + G.hand.length) * 0.8) ? 'tense' : 'calm'; }
+// THE scoring sound: one water-drop note per scoring creature, a step higher for every ledge up.
+function scoreNote(step, echo = false, volume = 0.14) {
+  const f = BAND.rung(step);
+  const g = f * (echo ? 1.5 : 1); sound(g, 0.24, 'sine', g * 1.5, volume); sound(g * 2, 0.07, 'triangle', g * 1.4, volume * 0.35);
+}
+
+function build() {
+  if (INPUT.lite) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  grain = paperTexture(); grain.repeat.set(0.6, 0.6); inkMaterial = new THREE.MeshBasicMaterial({ color: INK });
+  hemi = scene.children.find(o => o.isHemisphereLight); const size = INPUT.lite ? 1024 : 2048; sun.shadow.mapSize.set(size, size); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.position.set(-9, 12, 9); sun.target.position.set(0, 0, -6); scene.add(sun.target);
+  for (const [name, value] of Object.entries({ paper: PAPER, ink: INK, sea: mix(C.glass, PAPER, 0.25), deep: mix(C.glass, INK, 0.5), coral: mix(C.coral, INK, 0.12), gold: mix('yellow', PAPER, 0.25), rope: mix(C.wood, PAPER, 0.3), shell: C.shell, sand: C.sand })) document.documentElement.style.setProperty(`--${name}`, value);
+  buildShore(); buildSparks(); motes.material.opacity = 0.16; { const mp = motes.geometry.attributes.position, mc = motes.geometry.attributes.color, col = new THREE.Color(BONE); for (let i = 0; i < mp.count; i++) { mp.setXYZ(i, scatter(-9, 9), scatter(0.3, 6), scatter(-16, 2)); mc.setXYZ(i, col.r, col.g, col.b); } }
+  if (!INPUT.lite) buildGlow();
+  $('rope').addEventListener('pointerdown', e => { const b = e.target.closest('.buoy'); if (!b || state !== 'playing' || busy() || glide || G.phase !== 'tide') return; const i = Number(b.dataset.i); if (focus === i && pv) send(); else { setFocus(i); sound(520, 0.05, 'triangle', 620, 0.06); } });
+  $('tide').addEventListener('pointerdown', e => { const a = e.target.closest('[data-as]'); if (a && !busy()) { alt = Number(a.dataset.as); pvKey = ''; } });
+  $('tags').addEventListener('pointerdown', e => { const t = e.target.closest('.tag'); if (t && state === 'playing' && !hutUI) { look = look === Number(t.dataset.ledge) ? 0 : Number(t.dataset.ledge); lookWalk = false; } });
+  $('hut').addEventListener('pointerdown', e => { const t = e.target.closest('[data-r]'); if (!t || !hutUI || state !== 'playing' || busy()) return; const r = Number(t.dataset.r), c = Number(t.dataset.c); if (hutUI.row === r && hutUI.col === c) hutAct(); else { hutUI.row = r; hutUI.col = c; sound(520, 0.04, 'triangle', 600, 0.05); } });
+  $('tongue').addEventListener('pointerdown', () => { _unlockSound(); screenInput('l'); });
+}
+function resized() {
+  U = innerHeight <= 500 ? 12 : Math.min(innerWidth / 80, innerHeight / 50, 24); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight);
+  const half = Math.max(Math.tan(THREE.MathUtils.degToRad(21)), 0.6 / camera.aspect); camera.fov = THREE.MathUtils.radToDeg(Math.atan(half)) * 2; camera.updateProjectionMatrix();
+}
+function relabel() {
+  postKey = ropeKey = tideKey = cardKey = hutKey = hintKey = ''; for (const v of views.values()) v.key = '';
+  const s = FIXED_SEED ? null : saved.get('state', null), space = INPUT.device === 'touch' && lang !== 'en' ? `<span class="key">${tr('Tap here')}</span>` : k_('Space', 'Space');
+  $('begin').innerHTML = readable(s) ? `${tr('{0} to go on with day {1}', space, s.G.day)} \u00b7 ${tr('{0} to start afresh', k_('n', 'N'))}` : tr('{0} to walk down to the shore', space);
+  $('tongue').innerHTML = `${INPUT.device === 'touch' ? '' : k_('l', 'L')} ${Object.entries(LANGUAGES).map(([code, name]) => code === lang ? `<b>${name}</b>` : name).join(' \u00b7 ')}`;
+}
+const readable = s => !!s?.G && Array.isArray(s.G.ledges) && Array.isArray(s.G.hand) && ['tide', 'hut'].includes(s.G.phase);
+function save() { if (!FIXED_SEED && G && ['tide', 'hut'].includes(G.phase)) saved.set('state', { G, taught }); }
+const forget = () => { if (!FIXED_SEED) saved.remove('state'); };
+function screenInput(key) { if (key === 'l' && state === 'title') { setLang(nextLang()); sound(392, 0.1, 'triangle', 523, 0.08); return true; } if (key === 'n' && state === 'title') { forget(); startRound(); return true; } return false; }
+
+function reset() {
+  clearQueue(); $('floats').innerHTML = ''; for (const v of views.values()) dropView(v); views.clear(); for (const l of loose) scene.remove(l.g); loose = [];
+  const s = FIXED_SEED ? null : saved.get('state', null);
+  if (readable(s)) { G = s.G; taught = s.taught ?? {}; } else { G = newGame(Math.floor(random() * 2 ** 31)); taught = {}; }
+  Object.assign(me, HOME, { bob: 0 }); glide = null; ground = 0; hutUI = null; look = 0; ending = false; focus = 0; alt = null; hintText = ''; fadeNow = fadeTo = 0; tideSum = 0; awayFromHut = true;
+  duskNow = duskTo = G.phase === 'hut' ? 1 : 0; syncAll(); seaShown = seaTo; rise7 = shore.top7.visible ? 1 : 0; score = G.total; teach();
+}
+function dropView(v) { scene.remove(v.g); v.g.traverse(m => m.geometry?.dispose()); v.el.remove(); v.up.remove(); }
+const flags = c => ({ sated: c.sated, parched: c.parched, full: c.full, bare: c.bare });
+function viewOf(c, ledge) {
+  let v = views.get(c.id); if (v) return v;
+  cards = new Map(); const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); ART[c.k](inner); inner.scale.z = 0.3; scene.add(g);
+  const el = document.createElement('div'); el.className = 'tag'; $('tags').append(el); const up = document.createElement('div'); up.className = 'pre'; $('tags').append(up);
+  v = { id: c.id, k: c.k, g, inner, ledge, size: c.size, hop: 0, pulse: 0, phase: scatter(0, 6), st: flags(c), el, up, key: '', pre: 0, dusk: '' };
+  g.position.set(ledgeX(ledge), ledgeY(ledge), ledgeZ(ledge)); views.set(c.id, v); return v;
+}
+// Snap everything on screen to the rules as they stand.
+function syncAll() {
+  const seen = new Set();
+  for (let i = 1; i <= 7; i++) { const c = G.ledges[i]; if (!c) continue; const v = viewOf(c, i); v.ledge = i; v.size = c.size; v.st = flags(c); seen.add(c.id); }
+  for (const [id, v] of views) if (!seen.has(id)) { dropView(v); views.delete(id); }
+  seaLevel = G.sea; seaTo = seaY(G.sea); shownMade = G.made; shownCastles = G.castles; shore.top7.visible = G.L === 7 || (G.phase === 'hut' && G.day === DAYS - 1);
+  shore.castles.forEach((c, i) => { c.visible = i < G.castles; c.position.y = 0; c.rotation.z = 0; });
+  const spots = [[-6.6, 3.2], [-4.2, 7.6], [6.8, 3.6], [-7.4, 0.6], [4.2, 7.4], [9.4, 1.4]], sp = spots[(G.seed + G.day * 5) % spots.length]; shore.bottle.position.set(sp[0], 0.02, sp[1]); shore.bottle.visible = G.bottle;
+  pvKey = ''; if (focus >= G.hand.length) focus = Math.max(0, G.hand.length - 1);
+}
+const shellsShown = () => G.shells - loose.reduce((a, l) => a + l.n, 0);
+const weatherName = f => tr(FORECASTS[f.k].name), weatherText = (f, day) => tr(FORECASTS[f.k].text, f.k === 'gull' ? f.ledge : swellBonus({ day }, f.k));
+function setFocus(i) { focus = (i + G.hand.length) % G.hand.length; alt = null; pvKey = ''; look = 0; }
+const asOf = () => { const h = G.hand[focus]; return !h || h.s ? null : alt !== null && heights(G, focus).includes(alt) ? alt : h.n; };
+
+// ---- one hint at a time, and only the first time
+function hint(html) { hintText = html; }
+function teach() {
+  const say = (id, ...keys) => { if (taught[id]) return false; taught[id] = 1; hint(tr(TEACH[id], ...keys)); return true; };
+  if (G.phase === 'tide') {
+    if (G.day === 1 && G.t === 0) { taught.first = 1; return hint(INPUT.device === 'touch' ? tr(TEACH.firstTouch) : tr(TEACH.first, k_('ArrowLeft', '\u2190'), k_('ArrowRight', '\u2192'), k_('Space', 'Space'))); }
+    if (G.day === 1 && G.t === 1 && say('badges')) return; if (G.day === 1 && isDusk(G) && say('dusk')) return;
+    if (G.day === 2 && G.t === 0 && say('sun')) return; if (G.day === 2 && G.t === 2 && say('parched')) return; if (G.day === 2 && isDusk(G) && say('turn')) return;
+    return hint('');
+  }
+  if (G.phase === 'hut' && !hutUI) { if (loose.length) return hint(G.day === 1 ? tr(TEACH.gather, k_('Space', 'Space')) : ''); if (G.day <= 2) return hint(tr(TEACH.hut, k_('Space', 'Space'))); }
+  if (G.phase === 'hut' && hutUI && G.day === 1) return hint(tr(TEACH.shop));
+  hint('');
+}
+
+// ---- playing a tide
+function send() {
+  const h = G.hand[focus]; if (!h || busy()) return; const as = asOf(), last = isDusk(G); look = 0; hint(''); pv = null; pvKey = 'x';
+  for (const v of views.values()) { v.pre = 0; v.dusk = ''; }
+  const far = Math.hypot(me.x - HOME.x, me.z - HOME.z) > 0.3 || Math.abs(me.yaw) > 0.05 || Math.abs(me.pitch - HOME.pitch) > 0.05;
+  if (far) { glide = { ...HOME, then: null }; then(0.75, () => {}); }
+  const ev = tide(G, focus, as); save(); score = G.total; sound(330, 0.1, 'triangle', 500, 0.08);
+  act(ev, last);
+}
+function popAt(v, text, color, size = 2) { tmp.set(v.g.position.x, v.g.position.y + 1.2 * v.g.scale.y, v.g.position.z); floatAt(text, tmp, color, size, 1.1); }
+const midFloat = (text, color, size = 3, y = 0.56) => float(text, innerWidth / 2, innerHeight * y, color, size, 1.3);
+function act(ev, last) {
+  let sum = 0;
+  for (const e of ev) {
+    if (e.t === 'sea') then(e.to === e.from ? 0.35 : 0.95, () => { const up = e.to > e.from; seaLevel = Math.min(seaLevel, e.to); seaTo = seaY(e.to); if (e.to !== e.from) { noise(0.95, 0.15, up ? 1100 : 600); sound(up ? 98 : 147, 0.85, 'sine', up ? 165 : 82, 0.08); } });
+    else if (e.t === 'pay') then(0.34, () => { const v = views.get(e.id); seaLevel = G.sea; sum += e.a; tideSum = sum; if (v) { v.hop = 1; if (e.twice) v.st.parched = false; popAt(v, `+${num(e.a)}`, e.echo ? bright('magenta') : e.twice ? bright('red') : bright('yellow'), 1.9 + Math.min(1.3, e.a / 12)); burst(v.g.position.x, v.g.position.y + 0.7, v.g.position.z + 0.3, e.echo ? 'magenta' : 'yellow', 8 + Math.min(30, e.a * 2), 2.5); } scoreNote(e.ledge - 1, e.echo); if (e.a >= 12) INPUT.rumble(0.3, 80); });
+    else if (e.t === 'bonus') then(0.4, () => { sum += e.a; tideSum = sum; midFloat(`${weatherName({ k: e.why })} +${num(e.a)}`, bright('cyan'), 2.2, 0.46); sound(660, 0.18, 'triangle', 990, 0.1); });
+    else if (e.t === 'mute') then(0.12, () => { const v = views.get(e.id); if (v) popAt(v, e.why === 'gull' ? tr('hiding') : tr('zzz'), PAPER, 1.2); });
+    else if (e.t === 'wake') then(0.3, () => { const v = views.get(e.id); if (v) { v.st.sated = false; v.hop = 0.6; popAt(v, tr('awake!'), PAPER, 1.3); sound(520, 0.12, 'sine', 780, 0.07); } });
+    else if (e.t === 'scuttle') then(0.6, () => { const a = views.get(e.id), b = views.get(e.other); if (a) { a.ledge = e.to; a.hop = 1; popAt(a, tr('scuttle!'), bright('orange'), 1.5); } if (b) b.ledge = e.from; for (let k = 0; k < 5; k++) sound(700 + k * 90, 0.05, 'square', 500, 0.03); });
+    else if (e.t === 'times') then(0.5, () => { sum *= 2; tideSum = sum; midFloat(tr(e.why === 'bell' ? 'Bell buoy: twice!' : 'Morning buoy: twice!'), bright('yellow'), 2.4, 0.46); sound(988, 0.5, 'sine', 988, 0.12); sound(1480, 0.4, 'sine', 1480, 0.06); });
+    else if (e.t === 'fog') then(0.7, () => { tideSum = 0; midFloat(tr('Same way twice: lost in the fog'), PAPER, 2, 0.46); sound(140, 0.5, 'sine', 90, 0.12); });
+    else if (e.t === 'total') then(0.75, () => { shownMade = e.made; tideSum = 0; midFloat(`+${num(e.a)}`, bright('yellow'), 3 + Math.min(2.5, e.a / 25)); for (const k of [0, 4, 7]) sound(330 * 2 ** (k / 12), 0.3, 'triangle', 330 * 2 ** (k / 12), 0.07); INPUT.rumble(Math.min(1, 0.25 + e.a / 80), 140); if (e.a >= 20) shake = 0.12; });
+    else if (e.t === 'dusk') then(1.5, () => { duskTo = 1; stamp(tr('DUSK'), tr('The wet grow. The dry leave a shell.'), 1.5); for (const k of [0, 3, 7]) sound(139 * 2 ** (k / 12), 1.2, 'sine', 139 * 2 ** (k / 12), 0.08); });
+    else if (e.t === 'grow') then(0.42, () => { const v = views.get(e.id); if (v) { v.size = e.size; v.pulse = 1; v.st = { sated: true, full: true }; popAt(v, tr('size {0}', e.size), bright('green'), 1.6); } sound(247, 0.5, 'sine', 247, 0.12); sound(370, 0.5, 'sine', 370, 0.06); });
+    else if (e.t === 'shell') then(0.34, () => { const v = views.get(e.id); if (v) { v.st = { parched: true, bare: true }; v.hop = 0.5; } dropShell(e.ledge, e.n); noise(0.05, 0.25, 3500); sound(1200, 0.04, 'square', 800, 0.05); });
+    else if (e.t === 'idle') then(0.25, () => { const v = views.get(e.id); if (v) { v.st = {}; popAt(v, e.why === 'full' ? tr('still full') : tr('no shell left'), PAPER, 1.1); } });
+    else if (e.t === 'day') then(1.9, () => {
+      if (e.ok) { stamp(tr('TARGET MET'), tr('{0} of {1}', num(e.made), num(e.target)), 1.8); for (const [k, at] of [[0, 0], [4, 0.1], [7, 0.2], [12, 0.3]]) setTimeout(() => sound(494 * 2 ** (k / 12), 0.35, 'triangle', 494 * 2 ** (k / 12), 0.09), at * 1000); INPUT.rumble(0.5, 200); }
+      else { stamp(tr('SHORT BY {0}', num(e.target - e.made)), tr(e.castles > 0 ? 'The tide takes a sandcastle.' : 'The tide takes the last sandcastle.'), 1.8); washCastle(e.castles); sound(160, 0.9, 'sawtooth', 60, 0.1); noise(0.9, 0.2, 500); INPUT.rumble(0.9, 350); shake = 0.3; }
+    });
+  }
+  then(0.15, () => { syncAll(); if (G.phase === 'won' || G.phase === 'lost') { ending = true; then(2, finish); } else teach(); });
+}
+function stamp(big, small = '', seconds = 1.4) { const el = $('stamp'); el.innerHTML = `${big}<small>${small}</small>`; el.style.setProperty('--t', `${seconds}s`); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+function washCastle(left) { const c = shore.castles[left]; if (c) c.userData.wash = 1; }
+function dropShell(ledge, n) { const g = standee(PROP.shell, ledgeX(ledge) - 0.75, ledgeY(ledge) + 0.02, ledgeZ(ledge) + 0.3, 0, 1.1 + (n - 1) * 0.25); g.userData.pop = 1; loose.push({ g, ledge, n }); }
+function takeShell(l, i = 0) { loose = loose.filter(x => x !== l); l.g.userData.fly = 1; l.g.userData.gone = 0; setTimeout(() => { sound(900 + i * 120, 0.07, 'square', 1400 + i * 120, 0.05); noise(0.04, 0.15, 4000); }, i * 90); flying.push(l.g); if (!loose.length) { then(0.4, () => { teach(); }); save(); } }
+const flying = [];
+function finish() {
+  const won = G.phase === 'won'; score = G.total; forget();
+  endRound(won, won ? { title: tr('HIGH AND DRY'), detail: tr('Nine days, {0} points, and {1} still standing.', num(G.total), G.castles === 1 ? tr('one sandcastle') : tr('{0} sandcastles', G.castles)) } : { title: tr('WASHED OUT'), detail: tr('The third sandcastle went on day {0}. {1} points, and the creatures enjoyed themselves.', G.day, num(G.total)) });
+  if ($('over-best').textContent) $('over-best').textContent = tr('New best!');
+}
+
+// ---- the hut
+function hutCells(row) {
+  if (row === 0) return [...G.offers.map((o, i) => ({ t: 'offer', i })), { t: 'reroll' }];
+  if (row === 1) { const out = []; for (let i = 1; i <= ledgesAtHut(G); i++) out.push({ t: 'place', p: i }); for (let b = 0; b < BUCKET; b++) out.push({ t: 'place', p: 'b' + b }); return out; }
+  return [{ t: 'out' }, { t: 'free' }, { t: 'sleep' }];
+}
+const placeOf = p => typeof p === 'number' ? G.ledges[p] : G.bucket[Number(p[1])] ?? null;
+function openHut() { hutUI = { row: 0, col: 0, held: null, why: '' }; hutKey = ''; look = 0; sound(300, 0.12, 'triangle', 450, 0.08); teach(); }
+function closeHut() { hutUI = null; awayFromHut = false; teach(); }
+const buzz = why => { hutUI.why = why; sound(150, 0.14, 'sawtooth', 110, 0.07); };
+function hutAct() {
+  const cell = hutCells(hutUI.row)[hutUI.col]; hutUI.why = ''; hutKey = '';
+  if (cell.t === 'offer') { const o = G.offers[cell.i]; if (buy(G, cell.i)) { sound(660, 0.1, 'triangle', 990, 0.1); sound(990, 0.2, 'sine', 990, 0.06); INPUT.rumble(0.3, 80); save(); } else buzz(o.sold ? 'Sold. To you, as it happens.' : G.shells < o.price ? 'Not enough shells.' : 'The bucket is full: put somebody out on a ledge first.'); }
+  else if (cell.t === 'reroll') { if (reroll(G)) { noise(0.2, 0.12, 2500); save(); } else buzz('Not enough shells.'); }
+  else if (cell.t === 'place') {
+    if (hutUI.held === null) { if (placeOf(cell.p)) { hutUI.held = cell.p; sound(440, 0.06, 'triangle', 560, 0.07); } else buzz('Nobody here to pick up.'); }
+    else if (hutUI.held === cell.p) hutUI.held = null;
+    else if (canMove(G, hutUI.held, cell.p)) { move(G, hutUI.held, cell.p); hutUI.held = null; sound(392, 0.08, 'triangle', 294, 0.09); noise(0.06, 0.12, 1800); syncAll(); save(); }
+    else buzz(G.shells < moveCost(G) ? 'A second move costs 2 shells, and you have not got them.' : 'That will not go there.');
+  }
+  else if (cell.t === 'free') { if (typeof hutUI.held === 'string' && release(G, Number(hutUI.held[1]))) { hutUI.held = null; sound(700, 0.1, 'sine', 900, 0.07); save(); } else buzz('Pick up somebody from the bucket first.'); }
+  else if (cell.t === 'out') closeHut();
+  else if (cell.t === 'sleep') { hutUI = null; hint(''); then(0.7, () => { fadeTo = 1; sound(220, 0.6, 'sine', 110, 0.08); }); then(0.9, () => { leaveHut(G); save(); for (const l of loose) scene.remove(l.g); loose = []; duskNow = duskTo = 0; Object.assign(me, HOME); glide = null; focus = 0; alt = null; syncAll(); seaShown = seaTo; fadeTo = 0; awayFromHut = true; }); then(1.7, () => { const f = G.forecast; stamp(tr('DAY {0}', G.day), `${weatherName(f)}. ${weatherText(f, G.day)}`, 2.4); for (const k of [0, 5, 9]) sound(247 * 2 ** (k / 12), 0.4, 'triangle', 247 * 2 ** (k / 12), 0.07); if (BOSS[G.day]) INPUT.rumble(0.6, 250); }); then(0.1, teach); }
+}
+const statusLines = c => [c.sated && tr('Sleeping it off: scores nothing until it has dried once, or until three tides have passed.'), c.full && tr('Grew last night: will not grow tonight.'), c.parched && tr('Thirsty: its first wetting today pays double.'), c.bare && tr('Left a shell last night: has none to leave tonight.')].filter(Boolean);
+function paintHut() {
+  const el = $('hut'); $('ui').classList.toggle('inhut', !!hutUI); if (!hutUI) { if (hutKey !== 'off') { hutKey = 'off'; el.classList.remove('show'); } return; }
+  const key = JSON.stringify([hutUI, G.shells, G.offers, G.bucket, G.ledges.map(c => c && [c.id, c.size]), G.free, G.rerolls, lang, INPUT.device]); if (key === hutKey) return; hutKey = key;
+  const on = (r, c) => hutUI.row === r && hutUI.col === c ? ' on' : '', n = ledgesAtHut(G), cell = hutCells(hutUI.row)[hutUI.col], f = G.next;
+  const offers = G.offers.map((o, i) => `<div class="tile${on(0, i)}${o.sold ? ' sold' : canBuy(G, i) ? '' : ' off'}" data-r="0" data-c="${i}"><b>${o.k ? ICON[KINDS[o.k].badge] + ' ' + tr(KINDS[o.k].name) : tr(BUOYS[o.b].name) + (o.n ? ' ' + o.n : '')}</b><small>${ICON.shell} ${o.price}</small></div>`).join('') + `<div class="tile${on(0, G.offers.length)}${G.shells < rerollCost(G) ? ' off' : ''}" data-r="0" data-c="${G.offers.length}"><b>${tr('Other wares')}</b><small>${ICON.shell} ${rerollCost(G)}</small></div>`;
+  let stairs = ''; for (let i = 1; i <= n; i++) { const c = G.ledges[i]; stairs += `<div class="tile${on(1, i - 1)}${i <= G.sea ? ' wet' : ''}${hutUI.held === i ? ' held' : ''}${f.k === 'gull' && f.ledge === i ? ' gull' : ''}" style="--h:${i}" data-r="1" data-c="${i - 1}"><i>${i}</i>${c ? `<b>${tr(KINDS[c.k].name)}</b><small>${ICON[KINDS[c.k].badge]} ${c.size}</small>` : '<b>\u00b7</b>'}</div>`; }
+  for (let b = 0; b < BUCKET; b++) { const c = G.bucket[b]; stairs += `<div class="tile bucket${on(1, n + b)}${hutUI.held === 'b' + b ? ' held' : ''}" style="--h:0" data-r="1" data-c="${n + b}"><i>${tr('bucket')}</i>${c ? `<b>${tr(KINDS[c.k].name)}</b><small>${ICON[KINDS[c.k].badge]} ${c.size}</small>` : '<b>\u00b7</b>'}</div>`; }
+  let info = '';
+  if (cell.t === 'offer') { const o = G.offers[cell.i]; info = o.k ? `<b>${tr(KINDS[o.k].name)}</b>${tr(KINDS[o.k].text)} <span class="dim">${tr(BADGE[KINDS[o.k].badge])}</span>` : `<b>${tr(BUOYS[o.b].name)}</b>${tr(BUOYS[o.b].text, o.n)}`; }
+  else if (cell.t === 'reroll') info = tr('The hut keeper looks under the counter for three other things.');
+  else if (cell.t === 'place') { const c = placeOf(cell.p); info = c ? `<b>${tr(KINDS[c.k].name)} \u00b7 ${tr('size {0}', c.size)}</b>${tr(KINDS[c.k].text)} <span class="dim">${statusLines(c).join(' ')}</span>` : typeof cell.p === 'number' ? tr(cell.p <= G.sea ? 'Ledge {0}: empty, and under water tonight.' : 'Ledge {0}: empty, and dry tonight.', cell.p) : tr('The bucket: room for somebody you have bought and not yet put out.'); info += `<br><span class="dim">${hutUI.held !== null ? tr('Now choose where it goes: an empty place, or somebody to swap with.') : tr(moveCost(G) ? 'Pick up, then put down. The next move costs {0} shells.' : 'Pick up, then put down. Tonight\u2019s first move is free.', MOVE_COST)}</span>`; }
+  else if (cell.t === 'free') info = tr('Somebody in the bucket you do not want? Pick it up, then let it go here: it leaves you 1 shell for the trouble.');
+  else if (cell.t === 'out') info = tr('Step outside for a look at the rocks. The hut stays open.');
+  else info = tr('Sleep. The sea stays where you left it: at ledge {0}.', G.sea);
+  if (hutUI.why) info = `<b>${tr(hutUI.why)}</b><br>${info}`;
+  el.innerHTML = `<div class="head"><h2>${tr('The hut')}</h2><span>${tr('Tomorrow, day {0}: {1}', G.day + 1, `<b>${weatherName(f)}</b>. ${weatherText(f, G.day + 1)}`)}</span><b>${ICON.shell} ${num(G.shells)}</b></div>
+<div class="tiles">${offers}</div><div class="tiles stairs">${stairs}</div><div class="info">${info}</div>
+<div class="foot tiles"><div class="tile${on(2, 0)}" data-r="2" data-c="0">${tr('Step out')}</div><div class="tile${on(2, 1)}${typeof hutUI.held === 'string' ? '' : ' off'}" data-r="2" data-c="1">${tr('Let it go')}</div><div class="tile go${on(2, 2)}" data-r="2" data-c="2">${tr('Sleep till morning')}</div></div>`;
+  el.classList.add('show');
+}
+
+// ---- the round, step by step
+function canStand(x, z) {
+  if (Math.hypot(x - HUT.x, z - HUT.z) < 1.6 || Math.hypot(x - POST.x, z - POST.z) < 0.5) return false;
+  if (z > Z0 + 0.25) return x > -11 && x < 12.5 && z < 11;
+  const i = ledgeAt(x, z); if (!i || i > (shore.top7.visible ? 7 : 6) || Math.abs(x) > HALF - 0.25 || z < Z0 - i * STEP_D + 0.3) return false;
+  return x > WALL + 0.2 || i > seaLevel;
+}
+function update(dt) {
+  const hurry = busy() && isHeld('action') ? 3 : 1; stepQueue(dt * hurry);
+  if (glide) { const k = 1 - Math.exp(-dt * 6); me.x += (glide.x - me.x) * k; me.z += (glide.z - me.z) * k; me.yaw += (glide.yaw - me.yaw) * k; me.pitch += (glide.pitch - me.pitch) * k; if (Math.hypot(glide.x - me.x, glide.z - me.z) < 0.03 && Math.abs(glide.yaw - me.yaw) < 0.01) { me.x = glide.x; me.z = glide.z; me.yaw = glide.yaw; me.pitch = glide.pitch; const next = glide.then; glide = null; next?.(); } return; }
+  if (ending) return;
+  if (hutUI) {
+    if (busy()) return; const cells = hutCells(hutUI.row);
+    if (wasPressed('prev') || wasPressed('next')) { hutUI.col = (hutUI.col + (wasPressed('next') ? 1 : -1) + cells.length) % cells.length; sound(520, 0.04, 'triangle', 600, 0.05); }
+    if (wasPressed('more') || wasPressed('less')) { const from = hutUI.col / Math.max(1, cells.length - 1); hutUI.row = (hutUI.row + (wasPressed('less') ? 1 : 2)) % 3; hutUI.col = Math.round(from * (hutCells(hutUI.row).length - 1)); sound(520, 0.04, 'triangle', 600, 0.05); }
+    if (wasPressed('action')) hutAct(); else if (wasPressed('look')) closeHut();
+    return;
+  }
+  if (busy()) return;
+  const moved = walk(dt, 3.4, canStand);
+  if (moved) { while (me.yaw > Math.PI) me.yaw -= Math.PI * 2; while (me.yaw < -Math.PI) me.yaw += Math.PI * 2; let near = 0, d = 2.3; for (const v of views.values()) { const q = Math.hypot(v.g.position.x - me.x, v.g.position.z - me.z); if (q < d) { d = q; near = v.ledge; } } if (near) { look = near; lookWalk = true; } else if (lookWalk) look = 0;
+    for (const l of [...loose]) if (Math.hypot(l.g.position.x - me.x, l.g.position.z - me.z) < 1.3) takeShell(l);
+    if (G.bottle && Math.hypot(shore.bottle.position.x - me.x, shore.bottle.position.z - me.z) < 1.1 && takeBottle(G)) { shore.bottle.visible = false; float(tr('A bottle, and a shell in it'), innerWidth / 2, innerHeight * 0.5, bright('green'), 1.8, 1.6); sound(880, 0.12, 'sine', 1320, 0.1); sound(1320, 0.25, 'sine', 1760, 0.06); save(); } }
+  const dHut = Math.hypot(me.x - HUT.x, me.z - HUT.z); if (dHut > 5.5) awayFromHut = true; nearHut = dHut < 4.2;
+  if (wasClicked(0)) { const meshes = [...views.values()].map(v => v.g), hit = pick(meshes); if (hit) { let o = hit.object; while (o.parent && !meshes.includes(o)) o = o.parent; const v = [...views.values()].find(q => q.g === o); if (v) { look = look === v.ledge ? 0 : v.ledge; lookWalk = false; } } }
+  if (wasPressed('look')) { const full = []; for (let i = 1; i <= 7; i++) if (G.ledges[i]) full.push(i); const at = full.indexOf(look); look = at === full.length - 1 ? 0 : full[at + 1] ?? 0; lookWalk = false; sound(520, 0.04, 'triangle', 600, 0.05); }
+  if (G.phase === 'tide') {
+    if (wasPressed('prev')) { setFocus(focus - 1); sound(520, 0.05, 'triangle', 620, 0.06); } if (wasPressed('next')) { setFocus(focus + 1); sound(520, 0.05, 'triangle', 620, 0.06); }
+    if (wasPressed('more') || wasPressed('less')) { const hs = heights(G, focus); if (hs.length > 1) { const at = hs.indexOf(asOf()); alt = hs[THREE.MathUtils.clamp(at + (wasPressed('more') ? 1 : -1), 0, hs.length - 1)]; pvKey = ''; sound(600, 0.05, 'triangle', 700, 0.06); } }
+    if (wasPressed('action')) send();
+  } else if (G.phase === 'hut') {
+    if (wasPressed('action')) { if (loose.length) [...loose].forEach((l, i) => takeShell(l, i)); else if (nearHut) openHut(); else { glide = { x: HUT.x - 2.2, z: HUT.z + 7.5, yaw: -0.286, pitch: 0.09, then: openHut }; hint(''); } }
+    else if (nearHut && awayFromHut && !loose.length && moved) { awayFromHut = false; openHut(); }
+  }
+}
+function paintPost() {
+  const f = G.forecast, boss = !!BOSS[G.day], key = [G.day, f.k, f.ledge, shownMade, G.target, shownCastles, shellsShown(), lang].join(); if (key === postKey) return; postKey = key;
+  $('post').innerHTML = `<div class="day${boss ? ' boss' : ''}"><span>${tr('Day {0} of {1}', G.day, DAYS)}</span><i>${weatherName(f)}</i></div><div class="wx">${weatherText(f, G.day)}</div>
+<div class="big">${num(shownMade)} <small>/ ${num(G.target)}</small></div><div class="meter${shownMade >= G.target ? ' met' : ''}"><i style="transform:scaleX(${Math.min(1, shownMade / G.target)})"></i></div>
+<div class="row"><span>${[0, 1, 2].map(i => `<span class="${i < shownCastles ? '' : 'gone'}">${ICON.castle}</span>`).join('')}</span><span>${ICON.shell} ${num(shellsShown())}</span></div>`;
+  paintBoard(num(shownMade), num(G.target), G.day);
+}
+const buoyName = h => h.s === 'half' ? tr('Half buoy') : h.s === 'storm' ? tr('Storm buoy') : h.spare ? tr('Spare 3') : tr('Buoy {0}', h.n);
+function paintRope() {
+  const show = G.phase === 'tide' && !hutUI, key = show ? JSON.stringify([G.hand, focus, G.buoys, lang, busy()]) : ''; if (key === ropeKey) return; ropeKey = key;
+  $('rope').innerHTML = !show ? '' : G.hand.map((h, i) => `<div class="buoy${h.s ? ' s' : ''}${i === focus && !busy() ? ' on' : ''}" data-i="${i}"><b${h.s ? ' class="word"' : ''}>${h.s === 'half' ? '\u00bd' : h.s === 'storm' ? tr('storm') : h.n}</b>${h.n && G.buoys.bell === h.n ? '<i>\u00d72</i>' : ''}${h.n && G.buoys.cork === h.n ? '<i style="top:auto;bottom:.9em">\u00b1</i>' : ''}${isDusk(G) ? `<em>${tr('dusk')}</em>` : ''}</div>`).join('');
+}
+// What the focused buoy would do: ghost line, hopping numbers, the tide's total.
+function paintPreview() {
+  const show = G.phase === 'tide' && !busy() && !glide && !hutUI && !ending && G.hand.length > 0, key = show ? [focus, asOf(), G.t, G.day, lang, INPUT.device].join() : 'off';
+  if (key !== pvKey) { pvKey = key; pv = show ? preview(G, focus, asOf()) : null; for (const v of views.values()) { v.pre = pv?.by[v.id] ?? 0; v.dusk = ''; } if (pv) for (const e of pv.ev) { const v = views.get(e.id); if (v && e.t === 'grow') v.dusk = 'grow'; if (v && e.t === 'shell') v.dusk = 'shell' + e.n; } tideKey = ''; }
+  shore.ghost.visible = !!pv; if (pv) { const h = G.hand[focus]; shore.ghost.position.y = seaY(h.s === 'storm' ? G.L : pv.to) + 0.02; shore.ghost.children[0].material.opacity = 0.6 + 0.35 * Math.sin(time * 5); }
+  const tkey = pv ? pvKey : busy() && tideSum ? 'sum' + tideSum : ''; if (tkey === tideKey) return; tideKey = tkey;
+  if (!pv) { $('tide').innerHTML = tideSum && busy() ? `<b>+${num(tideSum)}</b>` : ''; return; }
+  const h = G.hand[focus], hs = heights(G, focus), to = pv.to, grow = pv.ev.filter(e => e.t === 'grow').length, shells = pv.ev.filter(e => e.t === 'shell').reduce((a, e) => a + e.n, 0), fogged = pv.ev.some(e => e.t === 'fog');
+  const where = h.s === 'storm' ? tr('the sea floods every ledge, then falls back to ledge {0}', to) : h.s === 'half' ? tr('the sea stays at ledge {0}', to) : to === 0 ? tr('the sea leaves every ledge dry') : tr('the sea goes to ledge {0}', to);
+  const pick = hs.length > 1 ? ' ' + hs.map(a => `<span class="key" data-as="${a}" style="pointer-events:auto;cursor:pointer;padding:0 .5em;${a === to ? 'text-decoration:underline' : ''}">${a}</span>`).join('') : '';
+  $('tide').innerHTML = `${buoyName(h)}: ${where}${pick} \u00b7 <b>+${num(pv.total)}</b><small>${fogged ? tr(to === G.sea && h.s !== 'storm' ? 'A tide that goes nowhere scores nothing in this fog.' : 'Same way as the last tide: in this fog it scores nothing.') + ' ' : ''}${isDusk(G) ? tr('Dusk: {0} grow, {1} shells. Then {2} of {3}.', grow, shells, num(G.made + pv.total), num(G.target)) : INPUT.device === 'touch' ? tr('Tap it again to send it') : tr('{0} sends it', k_('Space', 'Space'))}</small>`;
+}
+function paintCard() {
+  const c = look && !hutUI && !busy() ? G.ledges[look] : null, key = c ? [c.id, c.size, c.sated, c.parched, c.full, c.bare, look, gullAt(G), lang].join() : ''; if (key === cardKey) return; cardKey = key;
+  const el = $('card'); el.classList.toggle('show', !!c); if (!c) return; const K = KINDS[c.k];
+  el.innerHTML = `<h2>${tr(K.name)}<small>${tr('ledge {0} \u00b7 size {1}', look, c.size)}</small></h2><p>${tr(K.text)}</p><p class="dim">${ICON[K.badge]} ${tr(BADGE[K.badge])} ${c.size > 1 ? tr('Its size adds +{0} to each payout.', c.size - 1) : ''}</p>${gullAt(G) === look ? `<p class="st">${tr('Hiding from the gull, all day.')}</p>` : ''}${statusLines(c).map(s => `<p class="st">${s}</p>`).join('')}`;
+}
+function paintTags() {
+  const hide = !!hutUI || state === 'title', gull = gullAt(G);
+  for (const v of views.values()) {
+    const K = KINDS[v.k], hid = v.ledge === gull, key = [v.size, v.st.sated, v.st.parched, v.st.full, v.st.bare, v.pre, v.dusk, look === v.ledge, hid, v.ledge, lang].join();
+    if (key !== v.key) { v.key = key; v.el.dataset.ledge = v.ledge; v.el.className = `tag${look === v.ledge ? ' sel' : ''}${hid ? ' hid' : ''}`;
+      v.el.innerHTML = `${ICON[K.badge]}${v.size}${v.st.sated ? `<span class="zz">${tr('zzz')}</span>` : v.st.full ? '<span class="dot full"></span>' : ''}${v.st.parched ? '<span class="x2">\u00d72</span>' : v.st.bare ? '<span class="dot"></span>' : ''}`;
+      v.up.innerHTML = (v.pre ? `<u>+${num(v.pre)}</u>` : '') + (v.dusk ? `<u class="dusk">${v.dusk === 'grow' ? tr('grows') : ICON.shell + (v.dusk.slice(5) > 1 ? v.dusk.slice(5) : '')}</u>` : ''); }
+    const s = v.g.scale.y; tmp.set(v.g.position.x, ledgeY(v.ledge) - 0.24, v.g.position.z + 0.45).project(camera); const off = hide || tmp.z > 1 || Math.abs(tmp.x) > 1.1;
+    v.el.style.display = off ? 'none' : ''; v.up.style.display = off || !(v.pre || v.dusk) ? 'none' : ''; if (off) continue;
+    const x = (tmp.x + 1) / 2 * innerWidth, y = (1 - tmp.y) / 2 * innerHeight; v.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-10%)`;
+    tmp.set(v.g.position.x, ledgeY(v.ledge) + 1.12 * s + 0.2, v.g.position.z).project(camera); v.up.style.transform = `translate(${((tmp.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tmp.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`;
+  }
+}
+const SKY = { topA: mix(mix('red', 'orange', 0.4), PAPER, DARK ? 0.25 : 0.55), hazeA: mix(mix('orange', 'yellow', 0.5), PAPER, DARK ? 0.45 : 0.75), topB: mix(mix('magenta', 'blue', 0.5), INK, DARK ? 0.45 : 0.15), hazeB: mix(mix('orange', 'yellow', 0.35), PAPER, DARK ? 0.2 : 0.35) };
+function draw(dt) {
+  BAND.conduct();
+  time += dt; swell.value = time; $('ui').classList.toggle('off', state === 'title' || !G); if (!G) return;
+  // light: early morning, and gold at dusk
+  duskNow += (duskTo - duskNow) * (1 - Math.exp(-dt * 1.6)); fogNow += ((G.forecast.k === 'fog' && G.phase === 'tide' ? 1 : 0) - fogNow) * (1 - Math.exp(-dt * 1.2)); const dq = Math.round(duskNow * 60) + Math.round(fogNow * 40) * 100;
+  if (dq !== skyKey) { skyKey = dq; const d = Math.round(duskNow * 60) / 60, f = Math.round(fogNow * 40) / 40; setSky(mix(mix(SKY.topA, SKY.topB, d), PAPER, f * 0.5), mix(mix(SKY.hazeA, SKY.hazeB, d), PAPER, f * 0.6), 30 - f * 22, 95 - f * 62); sun.color.set(mix(mix('#ffffff', 'orange', 0.12), mix('orange', 'yellow', 0.5), d)); sun.intensity = (DARK ? 1.25 : 1.15) * (1 - d * 0.25); hemi.color.set(mix('#ffffff', 'orange', 0.1 + d * 0.3)); hemi.groundColor.set(mix(C.sand, 'red', d * 0.2)); hemi.intensity = (DARK ? 0.8 : 0.75) * (1 - d * 0.15); shore.sunDisc.position.set(-17 + d * 34, 7 - d * 2, -60); shore.sunDisc.material.color.set(mix(mix('yellow', PAPER, 0.5), 'orange', d * 0.6)); shore.sea.material.color.set(mix(C.glass, mix('orange', 'yellow', 0.5), d * 0.3)); }
+  // the sea, and how dark it makes the rock
+  seaShown += (seaTo - seaShown) * (1 - Math.exp(-dt * 3.4)); const y = seaShown + Math.sin(time * 1.3) * 0.012; shore.sea.position.y = y; shore.front.scale.y = Math.max(0.01, y); shore.foam.position.y = y;
+  for (let i = 1; i <= 7; i++) shore.tops[i].color.copy(shore.dry).lerp(shore.wet, THREE.MathUtils.smoothstep(seaShown, ledgeY(i) - 0.02, ledgeY(i) + 0.1));
+  rise7 += ((shore.top7.visible ? 1 : 0) - rise7) * (1 - Math.exp(-dt * 2)); shore.top7.position.y = (rise7 - 1) * 0.6;
+  // eyes: the ground under your feet lifts you
+  const li = ledgeAt(me.x, me.z); ground += ((li ? ledgeY(li) : 0) - ground) * (1 - Math.exp(-dt * 9)); me.eye = 1.65 + ground; placeEye();
+  // the creatures
+  const gull = gullAt(G);
+  for (const v of views.values()) {
+    const g = v.g, hid = v.ledge === gull, k = 1 - Math.exp(-dt * 7); g.position.x += (ledgeX(v.ledge) - g.position.x) * k; g.position.z += (ledgeZ(v.ledge) - g.position.z) * k;
+    v.hop = Math.max(0, v.hop - dt * 2.6); v.pulse = Math.max(0, v.pulse - dt * 1.6); const pre = v.pre && !busy() ? Math.abs(Math.sin(time * 5 + v.phase)) * 0.14 : 0;
+    g.position.y = ledgeY(v.ledge) + Math.sin(v.hop * Math.PI) * 0.45 + pre; const size = (1.08 + Math.min(0.9, (v.size - 1) * 0.075)) * (1 + Math.sin(v.pulse * Math.PI) * 0.3), squash = 1 + Math.sin(time * 2 + v.phase) * 0.025 - Math.sin(v.hop * Math.PI) * 0.08;
+    g.scale.set(size * (hid ? 0.8 : 1) / squash, size * squash * (hid ? 0.45 : v.st.sated ? 0.86 : 1), size); g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z) * 0.85;
+    const u = v.inner.userData, t = time + v.phase; if (u.wave) u.wave.rotation.z = Math.sin(t * 1.5) * (u.waveBy ?? 0.1); if (u.spin) u.spin.rotation.z = Math.sin(t * 0.8) * (u.spinBy ?? 0.3) + v.hop * 2; if (u.claws) u.claws.forEach((c, i) => { c.rotation.z = Math.sin(t * 2.2 + i * 2) * 0.18 + (v.hop ? (i ? -0.5 : 0.5) * Math.sin(v.hop * 9) : 0); }); if (u.nod) u.nod.rotation.z = Math.sin(t * 1.1) * 0.1 - Math.max(0, Math.sin(t * 0.5) - 0.9) * 4; if (u.lid) u.lid.rotation.z = Math.max(0, Math.sin(t * 0.9)) * 0.12 + v.hop * 0.4;
+  }
+  shore.gull.visible = !!gull && G.phase === 'tide'; if (gull) { shore.gull.position.set(ledgeX(gull) + 0.25, ledgeY(gull) + 0.42, ledgeZ(gull) - 0.1); shore.gull.rotation.y = Math.atan2(camera.position.x - shore.gull.position.x, camera.position.z - shore.gull.position.z) * 0.85; const nod = shore.gull.userData.nod; if (nod) nod.rotation.z = Math.sin(time * 1.3) * 0.15; }
+  for (const l of loose) { const p = l.g.userData; if (p.pop > 0) { p.pop = Math.max(0, p.pop - dt * 2.5); l.g.position.y = ledgeY(l.ledge) + 0.02 + Math.sin(p.pop * Math.PI) * 0.5; } l.g.rotation.y = Math.sin(time * 2 + l.ledge) * 0.3; }
+  for (let i = flying.length - 1; i >= 0; i--) { const g = flying[i]; g.userData.gone += dt * 2.2; g.position.lerp(tmp.set(camera.position.x, camera.position.y - 0.5, camera.position.z), Math.min(1, dt * 6)); g.scale.multiplyScalar(1 - Math.min(0.9, dt * 3)); if (g.userData.gone > 1) { scene.remove(g); flying.splice(i, 1); } }
+  shore.castles.forEach(c => { if (c.userData.wash > 0) { c.userData.wash -= dt * 0.7; c.position.y = -(1 - c.userData.wash) * 1.2; c.rotation.z = (1 - c.userData.wash) * 0.4; if (c.userData.wash <= 0) c.visible = false; } });
+  shore.bottle.rotation.y = Math.sin(time * 0.7) * 0.3; shore.boat.position.x = 9 + Math.sin(time * 0.05) * 14; shore.boat.rotation.z = Math.sin(time * 0.9) * 0.04; shore.clouds.forEach((c, i) => { c.position.x += dt * (0.12 + i * 0.03); if (c.position.x > 48) c.position.x = -48; });
+  fadeNow += (fadeTo - fadeNow) * (1 - Math.exp(-dt * 7)); $('fade').style.opacity = fadeNow < 0.01 ? 0 : fadeNow.toFixed(2);
+  drawSparks(dt, time);
+  if (state === 'title') return;
+  paintPost(); paintRope(); paintPreview(); paintCard(); paintHut(); paintTags();
+  const hk = hintText + '|' + INPUT.device; if (hk !== hintKey) { hintKey = hk; const el = $('hint'); if (hintText) el.innerHTML = hintText; el.classList.toggle('show', !!hintText); }
+}
+
+// ---- THE MUSIC
+Object.assign(WORDS.nl, { Music: 'Muziek', off: 'uit', soft: 'zacht', normal: 'gewoon', loud: 'hard', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter' });
+const BAND = (() => {
+let heard = null; const onScreen = () => mood();
+// Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
+const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, midi = n => LETTER[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * (+n.at(-1) + 1);
+const tune = bars => bars.map(b => { const w = b.split(' '), out = []; for (let i = 0; i < w.length; i += 2) out.push([w[i] === '-' ? null : midi(w[i]), +w[i + 1]]); return out; });
+const KIND = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], o: [0, 3, 6, 9] };
+const chord = name => { const [, r, k] = name.match(/^([A-G][#b]?)(.*)$/), at = midi(`${r}2`), tones = KIND[k].map(i => at + i); return { root: at > 45 ? at - 12 : at, fifth: (at > 45 ? at - 12 : at) + KIND[k][2], comp: tones.map(m => { while (m < 54) m += 12; return m; }).sort((a, b) => a - b) }; };
+const song = s => ({ chords: s.chords.split(' ').map(chord), bars: tune(s.bars) });
+const total = s => { s.bars.forEach((b, i) => { const n = b.reduce((a, [, l]) => a + l, 0); if (n !== s.meter) throw new Error(`bar ${i + 1} has ${n} eighths, not ${s.meter}`); }); if (s.bars.length !== s.chords.length) throw new Error('chords and bars differ in number'); return s; };
+// Plays one bar; at(k) says when eighth k falls, so a score may swing.
+const sing = (bar, at, play) => { let k = 0; for (const [m, len] of bar) { if (m !== null) play(at(k), m, at(k + len) - at(k), k); k += len; } };
+// Slack Water: a morning on the rocks in E lydian, six quavers to the bar, with the sea breathing under it. Marimba, a soft steel pan, a harp,
+// a kalimba and one bowed glass. When the day is going badly the tide pulls on a C sharp pedal; on a spring tide the toms roll in C sharp minor.
+const SHORE = total({ meter: 6, ...song({ chords: 'E F# E B C#m F# B E E F# G#m C#m F# B F# E', bars: [
+  'G#5 3 B5 2 G#5 1', 'A#5 3 F#5 3', 'G#5 2 F#5 1 E5 2 G#5 1', 'F#5 3 D#5 2 B4 1', 'E5 3 G#5 2 E5 1', 'C#5 2 F#5 1 A#5 3', 'B5 2 A#5 1 F#5 2 D#5 1', 'E5 5 - 1',
+  'B4 1 E5 1 G#5 1 B5 3', 'A#5 2 C#6 1 A#5 3', 'B5 2 G#5 1 D#5 2 G#5 1', 'E5 3 C#5 3', 'F#5 1 A#5 1 C#6 1 A#5 2 F#5 1', 'D#5 2 F#5 1 B5 3', 'A#5 2 G#5 1 F#5 2 A#5 1', 'G#5 5 - 1'] }) });
+const POOLS = total({ meter: 6, ...song({ chords: 'C#m B E F# C#m G#m F# B E B C#m F# G#m F# B E', bars: [
+  'C#5 2 E5 1 G#5 2 E5 1', 'D#5 3 F#5 2 D#5 1', 'E5 2 G#5 1 B5 3', 'A#5 1 G#5 1 F#5 1 C#5 3', 'E5 2 C#5 1 G#4 2 C#5 1', 'D#5 3 B4 3', 'C#5 1 F#5 1 A#5 1 C#6 2 A#5 1', 'B5 5 - 1',
+  'G#5 2 B5 1 G#5 2 E5 1', 'F#5 2 D#5 1 B4 3', 'C#5 1 E5 1 G#5 1 C#6 3', 'A#5 3 F#5 2 A#5 1', 'B5 2 G#5 1 D#5 3', 'C#5 2 F#5 1 A#5 2 C#6 1', 'B5 1 A#5 1 F#5 1 D#5 2 F#5 1', 'E5 5 - 1'] }) });
+const UNDERTOW = total({ meter: 6, ...song({ chords: 'C#m C#m F# C#m C#m B F# C#m E F# G#m C#m F# B G#m C#m', bars: [
+  'C#5 1 E5 1 C#5 1 G#5 2 E5 1', 'F#5 2 E5 1 C#5 3', 'A#4 1 C#5 1 F#5 1 A#5 2 F#5 1', 'G#5 2 E5 1 C#5 2 - 1', 'C#5 1 E5 1 G#5 1 B5 2 G#5 1', 'F#5 2 D#5 1 B4 3', 'C#5 1 F#5 1 A#5 1 C#6 2 A#5 1', 'G#5 3 E5 2 - 1',
+  'B5 2 G#5 1 E5 2 G#5 1', 'A#5 2 F#5 1 C#5 2 F#5 1', 'B5 1 G#5 1 D#5 1 G#5 2 B5 1', 'C#6 3 G#5 3', 'A#5 1 F#5 1 A#5 1 C#6 2 A#5 1', 'B5 2 F#5 1 D#5 2 F#5 1', 'G#5 1 B5 1 G#5 1 D#5 2 B4 1', 'C#5 5 - 1'] }) });
+const SPRING = total({ meter: 6, ...song({ chords: 'C#m A B C#m E B A G#7 C#m A E B F#m G#7 C#m C#m', bars: [
+  'C#5 1 E5 1 G#5 1 C#6 2 G#5 1', 'A5 1 G#5 1 E5 1 C#5 3', 'D#5 1 F#5 1 B5 1 D#6 2 B5 1', 'C#6 2 G#5 1 E5 3', 'G#5 1 B5 1 E6 1 D#6 1 B5 1 G#5 1', 'F#5 1 B5 1 D#6 1 C#6 1 B5 1 F#5 1', 'E5 1 A5 1 C#6 1 B5 1 A5 1 E5 1', 'D#5 1 F#5 1 G#5 1 C6 3',
+  'C#6 3 E6 2 C#6 1', 'A5 2 C#6 1 E6 3', 'B5 1 G#5 1 E5 1 G#5 1 B5 1 E6 1', 'D#6 3 B5 2 F#5 1', 'A5 1 F#5 1 A5 1 C#6 2 A5 1', 'G#5 1 C6 1 D#6 1 F#6 2 D#6 1', 'E6 1 C#6 1 G#5 1 E5 1 G#5 1 C#6 1', 'C#6 5 - 1'] }) });
+const beat = { title: 0.303, calm: 0.31, tense: 0.25, boss: 0.2 }, base = 329.63, STEPS = [0, 2, 4, 7, 9];
+// The players: a marimba (rolled on long notes), a steel pan, a harp that runs up the scale, and the surf.
+const LYD = [4, 6, 8, 10, 11, 1, 3], MIN = [1, 3, 4, 6, 8, 9, 11];
+const mar = (I, t, m, v, p = 0, ring = 0.42) => I.bell(t, m, v, p, ring);
+const roll = (I, t, m, len, e, v, p = 0) => { mar(I, t, m, v, p); const n = Math.round(len / e); if (n >= 3) for (let j = 1; j < n; j++) I.bell(t + e * j, m, v * (j % 2 ? 0.34 : 0.46), p, 0.4); };
+const steel = (I, t, m, v, p = 0.2) => { I.bell(t, m, v, p, 0.8); I.bell(t, m + 12, v * 0.3, p, 0.3); };
+const gliss = (I, t, from, n, dt, v, pcs = LYD) => { let j = 0; for (let m = from; j < n; m++) if (pcs.includes(m % 12)) { I.pluck(t + j * dt, m, v * (0.55 + 0.45 * j / n), -0.55 + 1.1 * j / n, 0.8, 0.42); j++; } };
+const surf = (I, t, len, v) => { I.swell(t, len, v, 520); I.swell(t + len * 0.38, len * 0.6, v * 0.4, 2600); };
+const fourth = m => m - (m % 12 === 10 ? 6 : 5);
+const PIECE = {
+  mix: { title: 2.7, calm: 3.1, tense: 1.8, boss: 1.62 },
+  length: b => (beat[b.mood] ?? 0) * 6,
+  bars(b, I) {
+    const e = beat[b.mood], at = k => b.t + e * k, i = b.n % 16, verse = Math.floor(b.n / 16);
+    if (b.mood === 'boss') {                                                  // a spring tide: everything rolls
+      const c = SPRING.chords[i], v4 = verse % 4, fill = i % 4 === 3; heard = c;
+      for (const [k, f0, f1, v] of [[0, 96, 48, 0.42], [2, 150, 100, 0.16], [3, 122, 68, 0.3], [5, 172, 112, 0.18]]) if (!fill || k < 4) I.drum(at(k), f0, f1, v, 0.2, 0.12);
+      if (fill) for (let j = 0; j < 4; j++) I.drum(at(4 + j / 2), 200 - j * 24, 132 - j * 18, 0.16 + j * 0.05, 0.16, 0.12);
+      for (const k of [2, 5]) I.tick(at(k), 6200, 0.03, 0.04, 0.35);
+      I.bass(at(0), c.root, e * 2.4, 0.2); I.bass(at(3), c.root, e * 1.6, 0.13); I.bass(at(5), c.fifth, e * 0.9, 0.12);
+      for (const [k, m] of [[0, c.root + 12], [3, c.root + 12], [5, c.fifth + 12]]) I.bell(at(k), m, 0.085, -0.15, 0.5);
+      for (const [k, j] of [[1, 0], [2, 1], [4, 2]]) I.bell(at(k), c.comp[j], 0.036, -0.45, 0.3);
+      if (i % 8 === 0) { I.tick(at(0), 6500, 0.05, 0.9, -0.3, 0.4); surf(I, at(0), e * 24, 0.045); }
+      if (b.n < 2 || (v4 === 2 && i < 4)) { if (i % 2) gliss(I, at(3), c.root + 24, 7, e * 3 / 7, 0.05, MIN.concat(c.comp.map(m => m % 12))); return; }   // the drums alone
+      sing(SPRING.bars[i], at, (t, m, len) => { steel(I, t, m, 0.085, 0.2); if (verse % 2 || i >= 8) mar(I, t, m - 12, 0.055, -0.3); if (v4 === 3 && len > e * 1.9) I.whistle(t, m, len * 0.9, 0.028, 0.45); });
+      return;
+    }
+    if (b.mood === 'tense') {                                                 // the undertow: a pedal that will not let go
+      const c = UNDERTOW.chords[i]; heard = c;
+      I.bass(at(0), 37, e * 3, 0.17); I.bass(at(3), 37, e * 2, 0.1); if (i % 2 === 0) I.pad(at(0), [37, 44], e * 11, 0.034, 460); I.drum(at(0), 84, 44, 0.2, 0.3, 0.15);
+      if (i % 2) I.swell(at(0), e * 6, 0.06, 520); else surf(I, at(0), e * 6, 0.085);
+      for (const k of [0, 2, 3, 5]) I.tick(at(k), 5600, k % 3 ? 0.014 : 0.026, 0.04, -0.3);
+      if (verse % 2 === 0 ? i >= 8 : i < 8) for (const [k, j] of [[1, 0], [2, 2], [4, 1], [5, 2]]) I.bell(at(k), c.comp[j] + 12, 0.022, 0.5, 0.45);
+      sing(UNDERTOW.bars[i], at, (t, m, len) => { mar(I, t, m, 0.075, -0.1); mar(I, t, fourth(m), 0.055, 0.1); if (verse % 2 && i >= 8) steel(I, t, m + 12, 0.03, 0.4); if (verse % 2 && i < 8 && len > e * 2.9) I.whistle(t, m - 12, len, 0.03, -0.4); });
+      return;
+    }
+    const title = b.mood === 'title', T = title || verse % 2 ? SHORE : POOLS, c = T.chords[i], bar = T.bars[i]; heard = c;
+    if (i % 2 === 0) surf(I, at(0), e * 12, title ? 0.05 : 0.04);
+    if (title) {
+      I.bass(at(0), c.root, e * 2.6, 0.09); for (const [k, m] of [[0, c.root + 12], [3, c.comp[1]]]) I.pluck(at(k), m, 0.042, -0.3 + k * 0.1, 0.8, 0.3); for (const [k, m] of [[2, c.comp[0] + 12], [5, c.comp[2] + 12]]) I.bell(at(k), m, 0.024, 0.1 + k * 0.06, 0.5);
+      if (b.n < 2 || i % 8 === 7) gliss(I, at(3), c.root + 24, 7, e * 3 / 7, 0.045);
+      if (b.n >= 2) sing(bar, at, (t, m, len) => { if (verse % 2) { steel(I, t, m, 0.075, 0.2); if (i >= 8) I.bell(t, m - 12, 0.03, -0.3, 0.4); } else { roll(I, t, m, len, e, 0.08, -0.1); if (i >= 8) steel(I, t, m, 0.045, 0.25); } });
+      if (b.n >= 2 && verse % 2 && i % 2) for (const k of [1, 4]) I.bell(at(k), c.comp[k === 1 ? 2 : 1], 0.022, -0.4, 0.4);
+      return;
+    }
+    const v4 = verse % 4, thin = v4 >= 2, order = i % 4 === 3 ? [0, 1, 2, 1, 0, 2] : [0, 2, 1, 2, 0, 1];                                     // rock pools: a kalimba going round
+    I.bass(at(0), c.root, e * 2.8, 0.075);
+    for (let k = 0; k < 6; k++) if (!thin || (k !== 1 && k !== 4)) I.bell(at(k), c.comp[order[k]] + (k === 4 ? 24 : 12), k % 3 ? 0.026 : 0.036, -0.35 + (k % 2) * 0.2, 0.5);
+    if (v4 === 0) { if (i % 2 === 0) I.whistle(at(0), bar[0][0], e * 5, 0.04, 0.3); }                                                     // one bowed glass
+    else if (v4 === 1) sing(bar, at, (t, m, len) => roll(I, t, m, len, e, 0.055, 0.15));
+    else if (v4 === 2) { sing(bar, at, (t, m) => steel(I, t, m, 0.05, 0.25)); if (i % 4 === 2) I.whistle(at(0), bar[0][0] - 12, e * 5, 0.03, -0.35); }
+    else { sing(bar, at, (t, m, len) => I.whistle(t, m - 12, len * 0.92, 0.045, 0.2)); if (i % 8 === 7) gliss(I, at(3), c.root + 24, 7, e * 3 / 7, 0.035); if (i % 2) for (const k of [2, 5]) mar(I, at(k), c.comp[k === 2 ? 1 : 2] + 12, 0.028, -0.3); }
+  },
+  stings: {
+    won: (t, I) => { gliss(I, t, 52, 16, 0.045, 0.1); surf(I, t + 0.2, 3.4, 0.05); [[0.78, 'E5'], [0.93, 'G#5'], [1.08, 'B5'], [1.23, 'A#5'], [1.38, 'B5'], [1.68, 'E6']].forEach(([d, n], j) => steel(I, t + d, midi(n), j === 5 ? 0.17 : 0.13, 0.1));
+      [52, 59, 64, 68, 71].forEach((m, j) => I.pluck(t + 1.68 + j * 0.02, m, 0.09, (j - 2) * 0.25, 1.9, 0.4)); I.bass(t + 1.68, 40, 1.2, 0.15); for (let j = 0; j < 7; j++) I.bell(t + 1.68 + j * 0.11, 76, 0.05 - j * 0.006, -0.3, 0.4); return 4; },
+    lost: (t, I) => { surf(I, t, 4.2, 0.12); ['B5', 'G#5', 'F#5', 'E5'].forEach((n, j) => steel(I, t + j * 0.44, midi(n), 0.17 - j * 0.015, 0.15)); I.whistle(t + 1.76, 75, 1.9, 0.07, -0.2);
+      [49, 56, 59, 64].forEach((m, j) => I.pluck(t + 1.76 + j * 0.07, m, 0.12, (j - 1.5) * 0.3, 2, 0.3)); I.bass(t + 1.76, 37, 1.4, 0.2); return 4.6; },
+  },
+};
+// The band follows what is on screen, not what the rules already know. K changes the volume, outside play.
+const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title', level = 2;
+const say = text => { try { return tr(text); } catch { return text; } };   // games in more than one language have tr()
+const setLevel = i => { level = i; MUSIC.level = LEVELS[i]; $('music-level').textContent = say(NAMES[i]); };
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setLevel(i); if (!FIXED_SEED) saved.set('music', i); });
+setLevel(FIXED_SEED ? 2 : saved.get('music', 2));
+function conduct() {
+  MUSIC.on = !_muted; MUSIC.under = state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+  const ended = state === 'won' || state === 'over'; if (ended && was !== state) MUSIC.sting(state === 'won' ? 'won' : 'lost'); was = state;
+  if (state === 'playing') MUSIC.mood = onScreen(); else if (ended || state === 'title') MUSIC.mood = 'title';
+}
+// Scoring climbs the scale the band is playing in; tone(i) picks from the chord it is playing now.
+const rung = (i, top = 17) => { const k = Math.max(0, Math.min(i, top)), n = STEPS.length; return base * 2 ** ((STEPS[k % n] + 12 * Math.floor(k / n)) / 12); };
+const tone = i => { const c = heard?.comp ?? [55, 59, 64]; return 440 * 2 ** ((c[i % c.length] + 12 - 69) / 12); };
+return { PIECE, conduct, rung, tone, relabel: () => setLevel(level) };   // relabel() after a change of language
+})();
+// ---- END OF THE MUSIC
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = false;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause')) {
+    location.href = '../';                                      // back to all games, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../';   // back to all games, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+speak();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>

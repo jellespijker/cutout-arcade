@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lamp Post Noodles</title>
+<meta name="description" content="Push a noodle cart round a lantern-lit crescent and feed nine neighbours before they order pizza">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-rounded, 'Nunito', 'Quicksand', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; }
+  canvas { display: block; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--ink) 40%, transparent); z-index: 4; }
+  .screen.show { display: grid; }
+  .screen > div { padding: 22px 36px; background: var(--paper); color: var(--ink); border-radius: 18px; border: 4px solid var(--ink); box-shadow: 0 8px 0 var(--red); max-width: 700px; box-sizing: border-box; }
+  .screen button, .screen [data-click], .screen [data-key] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 10px; font-size: 46px; line-height: 1.02; letter-spacing: 1px; color: var(--red); font-weight: 900; }
+  .screen p { margin: 8px 0; font-size: 17px; line-height: 1.4; }
+  #title.show { background: none; place-items: center start; padding-left: 4vw; box-sizing: border-box; } #title > div { width: min(430px, 44vw); } #title h1 { font-size: min(50px, 5vw); } :lang(nl) #title h1 { font-size: min(42px, 4.2vw); }
+  @media (orientation: portrait) { #title.show { place-items: end center; padding: 0 0 4vh; } #title > div { width: 88vw; } }
+  #tongue { display: inline-flex; align-items: center; gap: .4em; min-height: 46px; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 0 18px; margin: 0 !important; text-decoration: underline; text-underline-offset: 3px; }
+  .key { color: var(--red); font-weight: 800; } .screen .dim { color: color-mix(in srgb, var(--ink) 76%, var(--paper)); }
+  #help > div { max-height: 96vh; overflow: hidden auto; pointer-events: auto; scrollbar-width: none; } #help table { margin: 6px auto; border-spacing: 16px 4px; font-size: 16px; text-align: left; } #help td:first-child { white-space: nowrap; } #help .dim { font-size: 14.5px; }
+
+  /* Everything in the round is sized in em of #ui, which follows the window. */
+  #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; line-height: 1.3; } #ui.off { display: none; } #ui > * { position: absolute; box-sizing: border-box; }
+  .slip { background: var(--paper); color: var(--ink); border-radius: .7em; border: .16em solid var(--ink); box-shadow: 0 .3em 0 color-mix(in srgb, var(--ink) 55%, transparent); display: none; } .slip.show { display: block; }
+  .slip .dim { color: color-mix(in srgb, var(--ink) 74%, var(--paper)); } .slip .bad { color: var(--red); font-weight: 800; } .slip .ok { color: var(--deep); font-weight: 800; }
+  #fade { inset: 0; background: var(--ink); opacity: 0; }
+  #card { left: 1em; top: 1em; width: 17.5em; padding: .6em .85em .7em; } #card h2 { margin: 0; font-size: 1.12em; line-height: 1.15; } #card h2 small { display: block; font-size: max(.78em, 11px); letter-spacing: .06em; } #card h2 b { color: var(--red); } #card .big { font-size: 2.5em; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; } #card .big small { font-size: max(.42em, 11px); font-weight: 700; }
+  #card .meter { height: .55em; border-radius: .3em; background: color-mix(in srgb, var(--ink) 20%, transparent); margin: .25em 0 .4em; overflow: hidden; } #card .meter i { display: block; height: 100%; background: var(--red); transform-origin: left; } #card .meter i.made { background: var(--deep); }
+  #card .line { display: flex; justify-content: space-between; gap: .6em; font-size: max(.95em, 11px); font-weight: 700; white-space: nowrap; } .cold { display: inline-block; width: .8em; height: .62em; border-radius: 0 0 .4em .4em; border: .12em solid var(--ink); margin-left: .18em; vertical-align: -.05em; } .cold.gone { background: color-mix(in srgb, var(--blue) 70%, var(--paper)); }
+  #rack { right: 1em; top: 1em; width: 17em; padding: .55em .8em .6em; } #rack .now { font-size: 1.25em; font-weight: 900; } #rack .row { display: flex; align-items: center; gap: .45em; font-size: max(.95em, 11px); } #rack .txt { font-size: max(.86em, 11px); margin: .15em 0 .3em; } #rack .bell { margin-top: .3em; font-size: max(.95em, 11px); font-weight: 700; pointer-events: auto; cursor: pointer; min-height: 2em; display: flex; align-items: center; gap: .4em; } #rack .bell.on { color: var(--red); } #rack .kit { font-size: max(.82em, 11px); margin-top: .3em; }
+  .chip { display: inline-block; width: .85em; height: .85em; border-radius: 50%; border: .12em solid var(--ink); flex: none; vertical-align: -.08em; }
+  #bill { left: 50%; bottom: 1.1em; transform: translateX(-50%); width: max-content; max-width: min(44em, 92vw); padding: .5em 1.1em .55em; text-align: center; } #bill .who { font-size: max(.95em, 11px); font-style: italic; margin-bottom: .2em; } #bill .head { font-size: max(.95em, 11px); font-weight: 700; } #bill .sum { font-size: 1.5em; font-weight: 900; font-variant-numeric: tabular-nums; } #bill .sum small { font-size: max(.62em, 11px); font-weight: 700; } #bill .warn { font-size: max(1em, 11px); }
+  #hint { left: 50%; bottom: 8.6em; transform: translateX(-50%); max-width: min(40em, 90vw); width: max-content; text-align: center; padding: .45em 1em; border-radius: .6em; background: var(--ink); color: var(--paper); font-size: max(1.05em, 11.5px); opacity: 0; transition: opacity .25s; z-index: 3; } #hint.show { opacity: 1; } #hint .key { color: var(--lamp); }
+  #stamp { left: 50%; top: 17%; transform: translate(-50%, -50%); font-size: 5.2em; font-weight: 900; opacity: 0; text-align: center; width: max-content; max-width: 92vw; line-height: 1; color: var(--lamp); text-shadow: 0 .05em 0 var(--ink), 0 0 .3em var(--ink), 0 0 .1em var(--ink); z-index: 2; font-variant-numeric: tabular-nums; } #stamp small { display: block; font-size: max(.3em, 12px); font-weight: 700; margin-top: .3em; color: var(--paper); line-height: 1.2; } #stamp.on { opacity: 1; } #stamp.pop { animation: pop .3s ease-out; } @keyframes pop { 0% { scale: 1.35; } 100% { scale: 1; } }
+  #tags { inset: 0; } #tags > div { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 900; will-change: transform; } #tags .coin { color: var(--ink); font-variant-numeric: tabular-nums; } #tags .pay { color: var(--lamp); text-shadow: 0 .06em 0 var(--ink), 0 0 .25em var(--ink), 0 0 .08em var(--ink); } #tags .pay.fav { color: var(--paper); } #tags .pay.no { color: var(--red); font-size: .8em; } #tags .pay small { font-size: max(.62em, 11px); display: block; text-align: center; line-height: 1; } #tags .num { color: var(--paper); opacity: .85; font-weight: 700; text-shadow: 0 0 .3em var(--ink), 0 0 .1em var(--ink); }
+  #floats { inset: 0; } .float { position: absolute; font-weight: 900; white-space: nowrap; text-shadow: 0 .06em 0 var(--ink), 0 0 .25em var(--ink), 0 0 .12em var(--ink); animation: rise var(--t, 1s) ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; translate: 0 .4em; scale: .5; } 15% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -1.3em; } }
+  #panel { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(47em, 95vw); max-height: 95vh; padding: 1em 1.4em 1.1em; overflow: hidden auto; scrollbar-width: none; text-align: center; z-index: 3; } #panel.show { pointer-events: auto; }
+  #panel h2 { margin: 0 0 .15em; font-size: 1.55em; line-height: 1.1; color: var(--red); } #panel h2 small { display: block; font-size: max(.56em, 11px); color: var(--ink); letter-spacing: .06em; margin-bottom: .2em; } #panel p { margin: .4em 0; font-size: max(1em, 11px); } #panel .big { font-size: 3.4em; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; } #panel .big small { font-size: max(.36em, 11px); }
+  .opts { display: flex; gap: .7em; justify-content: center; margin: .7em 0 .5em; } .opt { flex: 1 1 0; max-width: 14em; padding: .6em .7em; border: .16em solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: .6em; cursor: pointer; text-align: left; } .opt b { display: block; font-size: 1.12em; } .opt > i { display: block; font-size: max(.8em, 11px); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--red); } .opt span { font-size: max(.93em, 11px); } .opt.on { border-color: var(--red); background: color-mix(in srgb, var(--lamp) 32%, var(--paper)); box-shadow: 0 .22em 0 var(--red); translate: 0 -.15em; }
+  .street { display: grid; grid-template-columns: repeat(9, 1fr); gap: .25em; margin: .6em 0; } .street > div { border: .12em solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: .4em; padding: .2em .1em .25em; font-size: max(.82em, 11px); line-height: 1.25; min-width: 0; } .street b { display: block; font-size: 1.15em; } .street .pips { display: flex; gap: .1em; justify-content: center; margin: .1em 0; } .street .pips i { width: .42em; height: .8em; border-radius: .1em; background: color-mix(in srgb, var(--ink) 22%, transparent); } .street .pips i.lit { background: var(--warm); box-shadow: inset 0 0 0 .07em var(--ink); } .street .fav { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(.9em, 11px); letter-spacing: -.02em; } .street .fav .chip { width: .75em; height: .75em; margin-right: 0; } .street .st { color: var(--red); letter-spacing: -.05em; min-height: 1.2em; display: block; } .street .lan { display: block; font-weight: 800; color: var(--red); min-height: 1.2em; }
+  .fields { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; margin: .6em 0 .4em; } .field { padding: .4em .7em; border: .16em solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: .6em; cursor: pointer; min-width: 8.2em; min-height: 3em; box-sizing: border-box; } .field > i { display: block; font-size: max(.78em, 11px); font-style: normal; letter-spacing: .08em; text-transform: uppercase; } .field b { font-size: 1.05em; white-space: nowrap; } .field.on { border-color: var(--red); background: color-mix(in srgb, var(--lamp) 32%, var(--paper)); box-shadow: 0 .22em 0 var(--red); } .field.go { background: var(--ink); color: var(--paper); border-color: var(--ink); display: grid; place-items: center; font-weight: 900; font-size: 1.1em; } .field.go.on { background: var(--red); border-color: var(--red); box-shadow: 0 .22em 0 var(--ink); }
+  #panel .about { min-height: 2.7em; } #panel .own { font-size: max(.9em, 11px); text-align: left; margin: .3em auto 0; max-width: 40em; } #panel .own b { white-space: nowrap; }
+  @media (max-height: 500px) {
+    .screen > div { padding: 10px 22px; max-width: 640px; border-width: 3px; box-shadow: 0 5px 0 var(--red); } .screen h1 { font-size: 30px; margin-bottom: 4px; } .screen p { font-size: 13px; margin: 4px 0; line-height: 1.3; } #title > div { width: 46vw; } #title h1, :lang(nl) #title h1 { font-size: 27px; } #help table { font-size: 12px; border-spacing: 12px 0; margin: 2px auto; } #help .dim { font-size: 11.5px; }
+    #card { left: calc(.5em + env(safe-area-inset-left)); top: .5em; width: 19em; padding: .35em .6em .4em; } #card .big { font-size: 1.9em; } #rack { right: 66px; top: .5em; width: 15em; padding: .35em .6em .4em; } #rack .txt { display: none; }
+    #bill { left: 47%; bottom: .45em; max-width: calc(100vw - 420px); padding: .3em .8em .35em; } #bill .sum { font-size: 1.3em; } #hint { bottom: auto; top: 6.4em; left: 47%; max-width: 30em; }
+    #stamp { font-size: 3.6em; top: 34%; } #stamp.low { top: 74%; } #panel { width: min(52em, 97vw); max-height: 98vh; padding: .5em 1em .6em; } #panel h2 { font-size: 1.25em; } #panel .big { font-size: 2.4em; } .opts { margin: .4em 0; } .street { margin: .35em 0; } .fields { margin: .35em 0; gap: .4em; } .field { min-height: 44px; } #panel .about { min-height: 1.4em; }
+    body #touch #touch-acts { max-width: 240px; } body #touch #touch-acts b { font-size: 14px; padding: 0 12px; }
+  }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="Lamp Post Noodles"><meta property="og:description" content="Number 2 is at hunger five and has started standing in the window. Park the cart, ring the bell, and mind the bowls.">
+<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>
+</head>
+<body>
+<div id="ui" class="off">
+  <div id="tags"></div><div id="floats"></div>
+  <div id="fade"></div>
+  <div id="card" class="slip"></div><div id="rack" class="slip"></div>
+  <div id="bill" class="slip"></div><div id="hint"></div><div id="stamp"></div>
+  <div id="panel" class="slip"></div>
+  <span hidden><span id="score"></span><span id="best"></span></span>
+</div>
+
+<div id="title" class="screen show"><div>
+  <h1 data-t>LAMP POST NOODLES</h1>
+  <p data-t>Crescent Lane at dusk. Nine neighbours, one noodle cart, and every one of them knows the pizza number by heart.</p>
+  <p data-t>Push the cart to a lamp post and ring. Every hungry door in reach takes a bowl, and the hungrier they are, the better they pay.</p>
+  <p id="begin"></p>
+  <p id="tongue"></p>
+  <p class="dim" data-t><span class="key" data-key="?">?</span> for all controls</p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1 data-t>PAUSED</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level">normal</b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
+  <p class="dim" data-t>The street is saved as you go. The soup keeps.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> for another street</p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1 data-t>CONTROLS</h1>
+  <table>
+    <tr><td class="key" data-t>← → · tap a house · D-pad</td><td data-t>Push the cart to a lamp post</td></tr>
+    <tr><td data-t><span class="key" data-key="Space">Space</span></td><td data-t>Ring the bell, choose, hurry along</td></tr>
+    <tr><td><span class="key" data-key="g">G</span> · <span class="key" data-key="b">B</span></td><td data-t>Gong and bicycle bell, once you own them</td></tr>
+    <tr><td class="key" data-t>↑ ↓</td><td data-t>Between nights: change a pot or a lantern</td></tr>
+    <tr><td class="key" data-t>W S · A D · left stick</td><td data-t>Stroll up to a door and meet the neighbour</td></tr>
+    <tr><td><span class="key" data-key="h">H</span></td><td data-t>Back to the middle of the crescent</td></tr>
+    <tr><td class="key" data-t>Esc / P · M · L</td><td data-t>Pause · sound on or off · language on the title page</td></tr>
+  </table>
+  <p class="dim" data-t>A night is seven stops. Each door in reach with any hunger takes one bowl; you cannot refuse a door.<br>Hunger pays 1, 3, 6, 10, 15. Double if the pot is the house’s favourite (its flag). +2 for each star.<br>A house fed at hunger 5 earns a star. A house already at 5 that you miss orders pizza: back to 0, and a star gone.<br>Miss the night’s target and a pot goes cold. Three cold pots and the cart goes home.</p>
+  <p class="dim" data-t>Press any key to close</p>
+</div></div>
+
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
+<!-- CONTROLS START -->
+<script>
+// CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
+// into the keys the game already knows. The game says what they mean right now with
+//   window.CONTROLS = () => ({ walk: true, pad: { x: 'r', y: 'Tab' }, touch: [['Space', 'Push'], ['r', 'Wait']] })
+// pad names: a b x y lb rb lt rt back l3 r3 up down left right. a is Space, b is nothing, the d-pad the arrows unless told otherwise.
+// INPUT.move and INPUT.look are the sticks, -1..1 with y down. With walk false the left stick steps like the d-pad.
+// Any element with data-key="Space" shows the name of that button on the device in hand, and can be tapped.
+(() => {
+  const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
+  const LABELS = {
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Menu' },
+    ps: { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options' },
+  };
+  for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
+  const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  // Phones let sound start only as a finger lifts, so wake the game's sound then too.
+  const Sound = window.AudioContext, sounds = []; if (Sound) window.AudioContext = class extends Sound { constructor(...a) { super(...a); sounds.push(this); } };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { for (const s of sounds) if (s.state !== 'running') s.resume().catch(() => {}); }, true);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const shown = id => document.getElementById(id)?.classList.contains('show');
+  const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
+  const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q', y: 'k' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
+  const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
+  const down = new Map();                                    // what is held: by which button, which key
+  const press = (id, key) => { if (!key || down.has(id)) return; down.set(id, key); fire('keydown', key); };
+  const release = id => { const key = down.get(id); if (key === undefined) return; down.delete(id); if (![...down.values()].includes(key)) fire('keyup', key); };
+  const tap = key => { press('tap', key); setTimeout(release, 90, 'tap'); };
+  function device(name) { if (INPUT.device === name) return; INPUT.device = name; document.documentElement.dataset.device = name; relabel(); }
+  function rumble(strength = 0.5, ms = 120) { if (INPUT.device === 'touch') navigator.vibrate?.(Math.min(ms, 60)); else if (pad && INPUT.device !== 'keys') pad.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); }
+
+  // Names on screen follow the device in hand.
+  const original = new WeakMap();
+  function nameOf(key, keys, pressed) {
+    if (INPUT.device === 'keys') return keys;
+    const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
+    return LABELS[INPUT.device][button] ?? keys;
+  }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+
+  // Gamepad.
+  let pad = null, stepAt = 0, stepWay = '';
+  const kind = p => /054c|dualsense|dualshock|playstation|sony/i.test(p.id) ? 'ps' : 'xbox';
+  const stick = (p, i) => { const x = p.axes[i] ?? 0, y = p.axes[i + 1] ?? 0, l = Math.hypot(x, y); if (l < 0.18) return { x: 0, y: 0 }; const k = Math.min(1, (l - 0.18) / 0.77) / l; return { x: x * k, y: y * k }; };
+  let touchMove = { x: 0, y: 0 };
+  function poll(now) {
+    requestAnimationFrame(poll);
+    const all = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected && p.buttons.length >= 10);
+    const busy = all.find(p => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)); if (busy) pad = busy;
+    pad = pad && all.find(p => p.index === pad.index) || all[0] || null;
+    let move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+    if (pad && document.hasFocus()) {
+      move = stick(pad, 0); look = stick(pad, 2);
+      if (busy) device(kind(pad));
+      const map = padMap();
+      NAMES.forEach((name, i) => { const b = pad.buttons[i]; if (b && (b.pressed || b.value > 0.5)) press('pad' + name, map[name] ?? null); else release('pad' + name); });
+    } else for (const name of NAMES) release('pad' + name);
+    const walking = screen() === 'playing' && wants().walk;
+    if (!walking) {                                           // the stick steps through choices
+      const big = Math.max(Math.abs(move.x), Math.abs(move.y)) > 0.55, way = !big ? '' : Math.abs(move.x) > Math.abs(move.y) ? (move.x > 0 ? 'right' : 'left') : move.y > 0 ? 'down' : 'up';
+      if (way !== stepWay || (way && now > stepAt)) { release('step'); if (way) { press('step', padMap()[way]); stepAt = now + (way === stepWay ? 170 : 380); } stepWay = way; }
+      move = { x: 0, y: 0 };
+    } else if (stepWay) { release('step'); stepWay = ''; }
+    INPUT.move = walking && (touchMove.x || touchMove.y) ? touchMove : move; INPUT.look = look;
+    paint(walking);
+  }
+
+  // Touch: a stick on the left, the actions of the moment on the right, pause at the top.
+  const style = document.createElement('style');
+  style.textContent = `html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  [data-key]{cursor:pointer;pointer-events:auto}
+  [data-device=touch] #hud{padding-right:70px}
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;font:600 15px/1.1 system-ui,sans-serif;color:var(--foreground,#ddd)} [data-device=touch] #touch{display:block}
+  #touch>*{position:absolute;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 62%,transparent);touch-action:none}
+  #touch-stick{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;pointer-events:auto}
+  #touch-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:color-mix(in srgb,var(--foreground,#ddd) 70%,transparent)}
+  #touch-pause{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;pointer-events:auto;display:grid;place-items:center} #touch-pause i{width:16px;height:18px;border:solid currentColor;border-width:0 5px}
+  #touch-acts{border:0!important;background:none!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap;gap:10px;justify-content:flex-start;align-items:flex-end;max-width:50vw}
+  #touch-acts b{pointer-events:auto;min-width:64px;min-height:56px;padding:0 14px;border-radius:28px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 72%,transparent);touch-action:none} #touch-acts b:first-child{min-height:68px;min-width:84px;border-color:var(--accent,#e90);border-radius:34px} #touch-acts b.on{background:var(--accent,#e90);color:var(--background,#111)}
+  #touch-turn{display:none;inset:0;border:0!important;background:var(--background,#111)!important;place-items:center;text-align:center;font-size:20px;padding:30px;pointer-events:auto} @media (orientation:portrait) and (max-width:700px){#touch-turn{display:grid!important}}`;
+  const layer = document.createElement('div'); layer.id = 'touch';
+  layer.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-acts"></div><div id="touch-pause" aria-label="Pause"><i></i></div><div id="touch-turn">Please turn your phone sideways</div>';
+  const $$ = id => layer.querySelector('#' + id), stickEl = $$('touch-stick'), knob = $$('touch-knob'), acts = $$('touch-acts');
+  let finger = null, drawn = '';
+  const aim = e => { const r = stickEl.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.max(1, Math.hypot(x, y)); touchMove = Math.hypot(x, y) < 0.15 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; knob.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
+  const letGo = () => { finger = null; touchMove = { x: 0, y: 0 }; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerdown', e => { finger = e.pointerId; stickEl.setPointerCapture(finger); aim(e); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === finger) aim(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(type, e => { if (e.pointerId === finger) letGo(); });
+  acts.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { b.classList.add('on'); press('touch' + e.pointerId, b.dataset.act); } });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { release('touch' + e.pointerId); acts.querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, true);
+  $$('touch-pause').addEventListener('pointerdown', () => tap('Escape'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'contextmenu']) layer.addEventListener(type, e => { e.stopPropagation(); if (e.cancelable && type !== 'pointerdown') e.preventDefault(); });   // a finger on a button is not one on the world
+  function paint(walking) {
+    const playing = screen() === 'playing'; stickEl.hidden = !walking; stickEl.style.display = walking ? '' : 'none'; $$('touch-pause').style.display = playing ? '' : 'none';
+    if (!walking && finger !== null) letGo();
+    const list = playing && INPUT.device === 'touch' ? wants().touch ?? [] : [], key = JSON.stringify(list);
+    if (key !== drawn) { drawn = key; acts.replaceChildren(...list.map(([k, label]) => { const b = document.createElement('b'); b.dataset.act = k; b.textContent = label; return b; })); }
+    relabel();
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') device('touch');
+    const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
+  }, true);
+  // Any tap closes the help, unless it was a scroll or the tap that opened it.
+  let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
+  const ready = () => {
+    let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
+    document.head.append(style); document.body.append(layer); document.documentElement.dataset.device = INPUT.device;
+    for (const [id, keys] of [['title', { space: 'Space', '?': '?' }], ['paused', { esc: 'Escape', q: 'q' }], ['over', { space: 'Space' }]]) for (const el of document.querySelectorAll(`#${id} .key`)) { const k = keys[el.textContent.trim().toLowerCase()]; if (k && !el.dataset.key) el.dataset.key = k; }
+    requestAnimationFrame(poll);
+  };
+  if (document.body) ready(); else addEventListener('DOMContentLoaded', ready);
+})();
+</script>
+<!-- CONTROLS END -->
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'lamp-post-noodles';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString(lang);
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: [], right: [], turnLeft: ['a'], turnRight: ['d'], up: ['w'], down: ['s'], prev: ['ArrowLeft'], next: ['ArrowRight'], upv: ['ArrowUp'], downv: ['ArrowDown'], gong: ['g'], bike: ['b'], home: ['h'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
+};
+const keyBinding = event => {
+  const key = event.key.toLowerCase();
+  return /^[a-z/?]$/.test(key) ? key : event.code;
+};
+const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
+const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
+addEventListener('keydown', event => {
+  const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
+  if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(key); _stepPressed.add(key); }
+  _held.set(event.code, key);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); MUSIC.start(_audio, BAND.PIECE); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME
+// =============================================================================
+// ---- KIT: paper cut-outs in a 3D world. Tested; build on it, and delete what the game does not use.
+const DARK = PALETTE.mode === 'dark';
+const BLOOM = DARK;
+const mix = (a, b, t) => '#' + new THREE.Color(PALETTE[a] ?? a).lerp(new THREE.Color(PALETTE[b] ?? b), t).getHexString();
+const PAPER = DARK ? mix('foreground', '#ffffff', 0.72) : mix('background', '#ffffff', 0.6);
+const INK = mix(DARK ? 'background' : 'foreground', '#000000', 0.55);
+const BONE = DARK ? mix('foreground', '#ffffff', 0.5) : mix('background', '#ffffff', 0.5);
+const shade = (c, k = 0.3) => mix(c, '#000000', k), pale = (c, k = 0.4) => mix(c, '#ffffff', k), bright = name => mix(name, DARK ? '#ffffff' : '#000000', 0.25);
+const WHITE = new THREE.Color('#ffffff'), tmp = new THREE.Vector3();
+const V2 = pts => pts.map(([x, y]) => new THREE.Vector2(x, y));
+const poly = pts => new THREE.Shape(V2(pts));
+const flip = pts => pts.map(([x, y]) => [-x, y]);
+const curve = (pts, closed) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), closed, 'centripetal');
+const blob = pts => new THREE.Shape(curve(pts, true).getPoints(pts.length * 7).slice(0, -1).map(p => new THREE.Vector2(p.x, p.y)));
+const oval = (rx, ry = rx, n = 36) => poly(Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * rx, Math.sin(i / n * 6.2832) * ry]));
+const spiky = (n, r1, r2, turn = Math.PI / 2, ry = 1) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = turn + i / n * Math.PI, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r * ry]; }));
+const petal = (n, r, dent) => poly(Array.from({ length: n * 12 }, (_, i) => { const a = i / (n * 12) * 6.2832, q = r * (1 - dent + dent * Math.abs(Math.cos(a * n / 2))); return [Math.cos(a) * q, Math.sin(a) * q]; }));
+// A strip following a line, as wide as width(t): tentacles, kelp, ropes, ribs.
+function ribbon(pts, width, n = 26) {
+  const c = curve(pts, false), w = typeof width === 'function' ? width : t => width * (1 - t * 0.85), left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), k = Math.max(0.008, w(t)); left.push([p.x - d.y * k, p.y + d.x * k]); right.push([p.x + d.y * k, p.y - d.x * k]); }
+  return poly([...left, ...right.reverse()]);
+}
+// A fixed scatter for looks only, so it never moves the round's own luck.
+const scatter = (() => { let s = 12345; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
+
+let grain, inkMaterial, composer = null, cards = new Map(), swaying = false;   // cards: one set of materials per colour; start a new Map per model so it can flash alone
+const swell = { value: 0 };                                                     // set to the time every frame: what is cut with sway leans with it
+// Paper with a drawn grain: flecks, and short strokes of hatching.
+function paperTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { const v = scatter() > 0.5 ? 255 : 160; g.fillStyle = `rgba(${v},${v},${v},.12)`; g.fillRect(scatter(0, 512), scatter(0, 512), scatter(1, 4), 1); }
+  for (let i = 0; i < 60; i++) { const x = scatter(0, 512), y = scatter(0, 512), n = Math.floor(scatter(3, 8)), l = scatter(14, 34); g.strokeStyle = 'rgba(20,20,20,.2)'; g.lineWidth = 1.6; for (let k = 0; k < n; k++) { g.beginPath(); g.moveTo(x + k * 6, y + scatter(-3, 3)); g.lineTo(x + k * 6 - l * 0.6, y + l + scatter(-5, 5)); g.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 0.3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+// Plants lean with the swell: the further from its root, the more a point moves.
+function sways(m) {
+  m.onBeforeCompile = s => { s.uniforms.swell = swell; s.vertexShader = `attribute float sway;\nuniform float swell;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += (sin(swell * 1.1 + position.z * 1.7 + position.y * 0.7) + 0.4) * sway;'); };
+  m.customProgramCacheKey = () => 'sways';
+  return m;
+}
+const face = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, map: grain, roughness: 1, emissive: glow ? color : '#000000', emissiveIntensity: glow });
+function stock(color, glow = 0) {
+  const key = color + glow;
+  if (!cards.has(key)) { const mats = [face(color, glow), new THREE.MeshStandardMaterial({ color: mix(color, '#ffffff', 0.4), roughness: 1 }), inkMaterial]; if (swaying) mats.forEach((m, i) => { mats[i] = sways(i === 2 ? m.clone() : m); }); cards.set(key, mats); }
+  return cards.get(key);
+}
+// One flat piece: its face, its cut edge, and a line of ink drawn just inside the outline.
+function sheet(shape, thick, ink) {
+  const body = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 });
+  // A sliver with no area has no direction, and one such point would black out the glow.
+  const N = body.attributes.normal; for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 0.5)) N.setXYZ(i, 0, 0, 1);
+  if (!ink) return body;
+  const p = shape.getPoints(10), n = p.length, pts = p[0].distanceTo(p[n - 1]) < 1e-6 ? p.slice(0, -1) : p, m = pts.length, way = THREE.ShapeUtils.area(pts) > 0 ? 1 : -1;
+  const inner = pts.map((q, i) => { const a = pts[(i + m - 1) % m], b = pts[(i + 1) % m], e = new THREE.Vector2(q.x - a.x, q.y - a.y).normalize(), f = new THREE.Vector2(b.x - q.x, b.y - q.y).normalize(), x = -(e.y + f.y), y = e.x + f.x, l = Math.hypot(x, y) || 1, w = ink * (0.75 + 0.5 * Math.abs(Math.sin(i * 0.37))); return [q.x + x / l * w * way, q.y + y / l * w * way]; });
+  const position = [...body.attributes.position.array], normal = [...body.attributes.normal.array], uv = [...body.attributes.uv.array], start = position.length / 3, z = thick + 0.012;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m, A = [pts[i].x, pts[i].y], B = [pts[j].x, pts[j].y], C = inner[j], D = inner[i]; for (const q of way > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) { position.push(q[0], q[1], z); normal.push(0, 0, 1); uv.push(q[0], q[1]); } }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  for (const g of body.groups) out.addGroup(g.start, g.count, g.materialIndex);
+  out.addGroup(start, position.length / 3 - start, 2);
+  return out;
+}
+function cut(parent, shape, color, at = [0, 0, 0], { glow = 0, turn = 0, size = 1, thick = 0.06, mats = null, ink = 0.035, sway = 0 } = {}) {
+  const mesh = new THREE.Mesh(sheet(shape, thick, ink), mats ?? stock(PALETTE[color] ?? color, glow));
+  mesh.position.set(...at); mesh.rotation.z = turn; mesh.scale.set(size, size, 1); mesh.userData.sway = sway;
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function joint(parent, at, sway = 0) { const j = new THREE.Group(); j.position.set(...at); j.userData.sway = sway; parent.add(j); return j; }
+let motes, sparks; const sparkBits = [];
+function buildSparks() {
+  const make = (n, size, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  motes = make(90, 0.13, 0.55); sparks = make(320, 0.2, 1);
+  const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, scatter(-6, 6), scatter(0.2, 6), scatter(-20, -3));
+  for (let i = 0; i < 320; i++) { sparkBits.push({ life: 0, v: new THREE.Vector3() }); sparks.geometry.attributes.position.setY(i, -50); }
+}
+let sparkNext = 0;
+function burst(x, y, z, color, n, power = 4) {
+  const p = sparks.geometry.attributes.position, c = sparks.geometry.attributes.color, col = new THREE.Color(PALETTE[color] ?? color);
+  for (let k = 0; k < n; k++) { const i = sparkNext = (sparkNext + 1) % sparkBits.length, a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = power * (0.3 + Math.random()); p.setXYZ(i, x, y, z); c.setXYZ(i, col.r, col.g, col.b); sparkBits[i].life = 0.6 + Math.random() * 0.7; sparkBits[i].v.set(Math.cos(a) * s * v, u * v + 1.5, Math.sin(a) * s * v); }
+  c.needsUpdate = true;
+}
+
+// Sparks and drifting motes: call every frame.
+function drawSparks(dt, time) {
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + dt * (0.08 + (i % 5) * 0.03); if (y > 6) y = 0.1; mp.setXYZ(i, mp.getX(i) + Math.sin(time * 0.6 + i) * dt * 0.12, y, mp.getZ(i)); } mp.needsUpdate = true;
+  const sp = sparks.geometry.attributes.position; sparkBits.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.v.multiplyScalar(1 - 1.6 * dt); b.v.y -= 5 * dt; if (b.life <= 0) sp.setXYZ(i, 0, -50, 0); else sp.setXYZ(i, sp.getX(i) + b.v.x * dt, sp.getY(i) + b.v.y * dt, sp.getZ(i) + b.v.z * dt); }); sp.needsUpdate = true;
+}
+// Glow for dark themes. Keep it faint: paper is matte.
+function buildGlow() {
+  if (!DARK) return;
+  composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.5, 0.85)); composer.addPass(new THREE.OutputPass());
+}
+// Sky as a vertical fade into the fog colour, which everything far off takes on.
+function setSky(top, haze, near = 11, far = 40) {
+  if (!scene.background?.isTexture) { const c = document.createElement('canvas'); c.width = 8; c.height = 256; scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace; }
+  const g = scene.background.image.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 256); fall.addColorStop(0, top); fall.addColorStop(0.45, haze); fall.addColorStop(1, haze); g.fillStyle = fall; g.fillRect(0, 0, 8, 256); scene.background.needsUpdate = true;
+  scene.fog.color.set(haze); scene.fog.near = near; scene.fog.far = far;
+}
+// The queue: rules settle at once, the screen then acts them out step by step. Run stepQueue from update(dt), and take input only when !busy().
+let seq = [], seqTime = 0, tweens = [];
+const busy = () => seq.length > 0 || seqTime > 0, then = (wait, fn) => seq.push([wait, fn]), tween = (seconds, fn) => tweens.push({ t: 0, seconds, fn }), ease = t => t * t * (3 - 2 * t);
+function stepQueue(dt) {
+  for (const t of tweens) { t.t = Math.min(1, t.t + dt / t.seconds); t.fn(t.t); }
+  tweens = tweens.filter(t => t.t < 1);
+  if (!busy()) { seqTime = 0; return; }
+  seqTime -= dt;
+  while (seqTime <= 0 && seq.length && state === 'playing') { const [wait, fn] = seq.shift(), rest = seq; seq = []; fn(); seq = [...seq, ...rest]; seqTime += wait; }   // what fn queues comes before the rest
+  if (!seq.length && seqTime < 0) seqTime = 0;
+}
+function clearQueue() { seq = []; seqTime = 0; tweens = []; }
+// Words that pop over the scene. floatAt takes a point in the world.
+function float(text, x, y, color, size = 1.6, seconds = 1) { const el = document.createElement('div'); el.className = 'float'; el.textContent = text; el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}em;--t:${seconds}s;transform:translate(-50%,-50%)`; el.addEventListener('animationend', () => el.remove()); $('floats').append(el); }
+function floatAt(text, point, color, size = 2, seconds = 1.2) { tmp.copy(point).project(camera); if (tmp.z < 1) float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, color, size, seconds); }
+// First-person walking without pointer lock, which would swallow Esc: W/S and A/D walk, arrows turn, dragging looks round.
+const me = { x: 0, z: 0, yaw: 0, pitch: -0.06, bob: 0, eye: 1.65 }; let dragging = null;
+renderer.domElement.addEventListener('pointerdown', e => { dragging = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { dragging = null; });
+addEventListener('pointermove', e => { if (!dragging || state !== 'playing') return; me.yaw += (e.clientX - dragging[0]) * 0.0035; me.pitch = THREE.MathUtils.clamp(me.pitch + (e.clientY - dragging[1]) * 0.002, -0.5, 0.4); dragging = [e.clientX, e.clientY]; });
+function walk(dt, speed = 3, allowed = () => true) {   // returns how far you moved
+  me.yaw += ((isHeld('turnLeft') ? 1 : 0) - (isHeld('turnRight') ? 1 : 0)) * 1.7 * dt - INPUT.look.x * 2.3 * dt;
+  me.pitch = THREE.MathUtils.clamp(me.pitch - INPUT.look.y * 1.4 * dt, -0.5, 0.4);
+  const f = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0) - INPUT.move.y, s = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0) + INPUT.move.x, l = Math.hypot(f, s); if (l < 0.05) return 0;
+  const step = speed * dt * Math.min(1, l) / l, dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * step, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * step, x0 = me.x, z0 = me.z;
+  if (allowed(me.x + dx, me.z)) me.x += dx; if (allowed(me.x, me.z + dz)) me.z += dz;
+  const moved = Math.hypot(me.x - x0, me.z - z0); me.bob += moved; return moved;
+}
+function placeEye() { camera.position.set(me.x, me.eye + Math.abs(Math.sin(me.bob * 2.2)) * 0.05, me.z); camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+let U = 16; const uiScale = () => { U = Math.min(innerWidth / 80, innerHeight / 50); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight); };   // #ui is 80em x 50em, or wider or taller
+// ---- END OF KIT
+
+// ---- RULES: no drawing here. G is the whole run, plain data, so it can be saved as it is.
+// A night is seven stops. At a stop every door in the pot's reach with any hunger comes out and takes a bowl.
+const PAY = [0, 1, 3, 6, 10, 15, 21, 28], NIGHTS = 8, STOPS = 7, HOUSES = 9, COLD_MAX = 3, BOWLS = 14, MID = 4;
+const TARGETS = [110, 170, 160, 240, 305, 370, 410, 420];
+// kind: pot, bell, lantern (hangs on one house) or kit. max: how many you can own.
+const PIECES = {
+  curry: { kind: 'pot', name: 'Curry', reach: 1, max: 2, text: 'Reach 1. Nothing clever. Everybody eats it.' },
+  chili: { kind: 'pot', name: 'Chili broth', reach: 2, max: 1, text: 'Reach 2. Five doors smell it at once.' },
+  dumpling: { kind: 'pot', name: 'Dumpling soup', reach: 0, max: 1, text: 'Reach 0: one door only. A big bowl: it takes two and pays triple.' },
+  buns: { kind: 'pot', name: 'Sweet buns', reach: 1, max: 1, text: 'Reach 1. The neighbours of each fed house gain 3 hunger, not 1.' },
+  miso: { kind: 'pot', name: 'Miso', reach: 1, max: 1, text: 'Reach 1. Fed houses drop to hunger 1, not 0.' },
+  laksa: { kind: 'pot', name: 'Laksa', reach: 1, max: 1, text: 'Reach 1. When exactly two doors are served, +3 a bowl.' },
+  congee: { kind: 'pot', name: 'Congee', reach: 2, max: 1, text: 'Reach 2. Houses under hunger 3 stay in.' },
+  cold: { kind: 'pot', name: 'Cold noodles', reach: 1, max: 1, text: 'Reach 1. A house at hunger 5 or more costs no bowl.' },
+  double: { kind: 'bell', name: 'Double bell', max: 1, text: 'Also calls a house at its limit from one door beyond the reach.' },
+  soft: { kind: 'bell', name: 'Soft bell', max: 1, text: 'Houses at hunger 1 do not hear it and stay in.' },
+  gong: { kind: 'bell', name: 'Gong', max: 1, text: 'Once a night: reach +2 for one stop.' },
+  bike: { kind: 'bell', name: 'Bicycle bell', max: 1, text: 'Once a night: an extra stop with the same pot. Nobody gets hungrier after it.' },
+  triangle: { kind: 'bell', name: 'Triangle', max: 1, text: 'When two or more doors are served, the hungriest pays double.' },
+  red: { kind: 'lantern', name: 'Red lantern', max: 3, text: 'Hang it on a house: its limit is 7, paying 21 and 28.' },
+  fish: { kind: 'lantern', name: 'Paper fish', max: 2, text: 'Hang it on a house: that house loves every pot.' },
+  moon: { kind: 'kit', name: 'Moon lantern', max: 1, text: 'The house at your own post pays +5.' },
+  string: { kind: 'kit', name: 'String lights', max: 1, text: 'A served house next door to another served house pays +4.' },
+  cat: { kind: 'kit', name: 'Lucky cat', max: 1, text: 'Stars are earned from hunger 4, not 5, and a house can hold five.' },
+  crate: { kind: 'kit', name: 'Extra crate', max: 2, text: '+3 bowls every night.' },
+  whistle: { kind: 'kit', name: 'Steam whistle', max: 1, text: 'A house ordering pizza still pays 3, sheepishly.' },
+};
+const POTS = Object.keys(PIECES).filter(id => PIECES[id].kind === 'pot');
+const FEATURES = {
+  first: { name: 'Opening Night', note: 'One pot tonight: curry. A house at hunger 5 that you miss orders pizza.' },
+  three: { name: 'Three Pots', note: 'The pots take turns, stop by stop. Fourteen bowls must last all seven stops.' },
+  oneway: { boss: true, name: 'One Way', note: 'The council has put up a sign. The cart may stay or move right, never left.' },
+  bakers: { name: 'Bakers\u2019 Row', note: 'Numbers 4, 5 and 6 bake all night: they gain 2 hunger a stop.' },
+  legs: { name: 'Short Legs', note: 'A wheel squeaks. The cart moves at most three posts a stop.' },
+  sleepy: { name: 'Sleepy End', note: 'Numbers 1 and 2 had a late lunch and start at 0.' },
+  party: { boss: true, name: 'Street Party', note: 'Every house at 5 or more comes to the cart, whatever the reach, and takes a bowl.' },
+  scooter: { boss: true, name: 'Pizza Scooter', note: 'After each stop the scooter calls on the hungriest house you did not feed, if it is at 4 or more. It drops to 0.' },
+};
+let G = null;
+function rnd(g) { g.rng = (g.rng + 0x6d2b79f5) >>> 0; let t = Math.imul(g.rng ^ (g.rng >>> 15), g.rng | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const shuffled = (g, list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(g) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const has = (g, id) => (g.own[id] ?? 0) > 0, feature = g => g.plan[g.night], targetOf = g => TARGETS[g.night];
+const hungAt = (g, i) => g.hang.find(l => l.at === i)?.id ?? null, limitOf = (g, i) => hungAt(g, i) === 'red' ? 7 : 5;
+const loves = (g, i, pot) => g.favs[i] === pot || hungAt(g, i) === 'fish';
+const starMax = g => has(g, 'cat') ? 5 : 3;
+const potAt = (g, stop) => g.night === 0 ? 'curry' : g.pots[stop % 3];
+const bowlsFor = g => (g.night === 0 ? 21 : BOWLS) + 3 * (g.own.crate ?? 0);
+
+function newGame(seed) {
+  const g = G = { seed, rng: seed >>> 0, night: 0, cold: 0, total: 0, phase: 'night', won: false, own: { curry: 2, chili: 1 }, pots: ['curry', 'curry', 'chili'], hang: [], stars: Array(HOUSES).fill(0), cart: MID, offer: [], last: null, best: 0 };
+  g.plan = ['first', 'three', 'oneway', 'bakers', 'legs', 'party', 'sleepy', 'scooter']; const mid = shuffled(g, ['bakers', 'legs', 'sleepy']); [g.plan[3], g.plan[4], g.plan[6]] = mid;
+  const favs = shuffled(g, ['curry', 'chili', 'chili', ...shuffled(g, POTS).slice(0, 5)]); favs.splice(MID, 0, 'curry'); g.favs = favs;
+  g.next = [2, 1, 3, 4, 5, 2, 3, 1, 4]; beginNight(g); return g;
+}
+function dealHungers(g) {
+  const bag = [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5], h = Array.from({ length: HOUSES }, () => bag[Math.floor(rnd(g) * bag.length)]);
+  let fives = 0; for (let i = 0; i < HOUSES; i++) if (h[i] === 5 && ++fives > 2) h[i] = 3;
+  if (g.plan[g.night] === 'sleepy') h[0] = h[1] = 0;
+  return h;
+}
+function beginNight(g) {
+  g.n = { h: [...g.next], stars: [...g.stars], bowls: bowlsFor(g), stop: 0, rings: 0, post: feature(g) === 'oneway' ? 0 : g.cart, took: 0, used: { gong: false, bike: false }, pizzas: 0 };
+  g.phase = 'night';
+}
+function allowed(g, post, s = g.n) {
+  if (post < 0 || post >= HOUSES) return false; const f = feature(g);
+  if (f === 'oneway' && post < s.post) return false; if (f === 'legs' && Math.abs(post - s.post) > 3) return false; return true;
+}
+// What ringing at this post would do, to the last coin. Changes nothing: next is the night after the stop.
+function resolve(g, s, post, opt = {}) {
+  const f = feature(g), pot = potAt(g, s.stop), gong = !!opt.gong && has(g, 'gong') && !s.used.gong, bike = !!opt.bike && has(g, 'bike') && !s.used.bike, reach = PIECES[pot].reach + (gong ? 2 : 0), doors = [];
+  for (let i = 0; i < HOUSES; i++) {
+    const h = s.h[i], d = Math.abs(i - post); if (h < 1 || (h === 1 && has(g, 'soft')) || (h < 3 && pot === 'congee')) continue;
+    const why = d <= reach ? 'reach' : has(g, 'double') && d === reach + 1 && h >= limitOf(g, i) ? 'far' : f === 'party' && h >= 5 ? 'party' : null;
+    if (why) doors.push({ i, h, why, cost: pot === 'cold' && h >= 5 ? 0 : pot === 'dumpling' ? 2 : 1, served: false, pay: 0 });
+  }
+  let left = s.bowls; for (const d of [...doors].sort((a, b) => b.h - a.h || Math.abs(a.i - post) - Math.abs(b.i - post) || a.i - b.i)) if (d.cost <= left) { d.served = true; left -= d.cost; }
+  const fed = doors.filter(d => d.served), isFed = i => fed.some(d => d.i === i), top = has(g, 'triangle') && fed.length > 1 ? fed.reduce((a, d) => !a || d.h > a.h ? d : a, null) : null, h = [...s.h], stars = [...s.stars], pizza = []; let total = 0;
+  for (const d of fed) {
+    d.base = PAY[d.h]; d.fav = loves(g, d.i, pot); d.top = d === top; d.mult = (d.fav ? 2 : 1) * (pot === 'dumpling' ? 3 : 1) * (d.top ? 2 : 1);
+    d.stars = s.stars[d.i]; d.plus = 2 * d.stars + (pot === 'laksa' && fed.length === 2 ? 3 : 0) + (has(g, 'moon') && d.i === post ? 5 : 0) + (has(g, 'string') && (isFed(d.i - 1) || isFed(d.i + 1)) ? 4 : 0);
+    d.pay = d.base * d.mult + d.plus; total += d.pay; d.star = d.h >= (has(g, 'cat') ? 4 : 5) && stars[d.i] < starMax(g); if (d.star) stars[d.i]++;
+    h[d.i] = pot === 'miso' ? 1 : 0;
+  }
+  let scooter = -1;
+  if (!bike) {
+    for (let i = 0; i < HOUSES; i++) if (!isFed(i)) {
+      if (s.h[i] >= limitOf(g, i)) { pizza.push(i); h[i] = 0; stars[i] = Math.max(0, stars[i] - 1); if (has(g, 'whistle')) total += 3; continue; }
+      const grow = f === 'bakers' && i >= 3 && i <= 5 ? 2 : pot === 'buns' && (isFed(i - 1) || isFed(i + 1)) ? 3 : 1; h[i] = Math.min(limitOf(g, i), s.h[i] + grow);
+    }
+    if (f === 'scooter') { for (let i = 0; i < HOUSES; i++) if (!isFed(i) && !pizza.includes(i) && s.h[i] >= 4 && (scooter < 0 || s.h[i] > s.h[scooter])) scooter = i; if (scooter >= 0) h[scooter] = 0; }
+  }
+  const next = { h, stars, bowls: left, stop: s.stop + (bike ? 0 : 1), rings: s.rings + 1, post, took: s.took + total, used: { gong: s.used.gong || gong, bike: s.used.bike || bike }, pizzas: s.pizzas + pizza.length };
+  return { pot, reach, post, gong, bike, doors, fed: fed.length, total, bowls: s.bowls - left, pizza, whistle: has(g, 'whistle') ? pizza.length * 3 : 0, scooter, next };
+}
+function ring(g, post, opt = {}) {
+  if (g.phase !== 'night' || !allowed(g, post)) return null;
+  const r = resolve(g, g.n, post, opt); g.n = r.next; if (g.n.stop >= STOPS) endNight(g); return r;
+}
+function endNight(g) {
+  const made = g.n.took >= targetOf(g); g.stars = [...g.n.stars]; g.total += g.n.took; g.best = Math.max(g.best, g.n.took); g.cart = g.n.post; if (!made) g.cold++;
+  g.last = { night: g.night, took: g.n.took, target: targetOf(g), made, pizzas: g.n.pizzas, left: g.n.bowls }; g.phase = 'tally';
+}
+// After the tally: the end, or the stall where one of three pieces is chosen.
+function proceed(g) {
+  if (g.phase !== 'tally') return;
+  if (g.cold >= COLD_MAX) { g.phase = 'over'; g.won = false; return; }
+  if (g.night >= NIGHTS - 1) { g.phase = 'over'; g.won = true; return; }
+  g.night++; g.next = dealHungers(g); g.offer = shuffled(g, Object.keys(PIECES).filter(id => (g.own[id] ?? 0) < PIECES[id].max)).slice(0, 3); g.phase = 'pick';
+}
+function take(g, k) {
+  if (g.phase !== 'pick' || !g.offer[k]) return false; const id = g.offer[k];
+  g.own[id] = (g.own[id] ?? 0) + 1; if (PIECES[id].kind === 'lantern') g.hang.push({ id, at: null }); g.phase = 'setup'; return true;
+}
+const carried = (g, id, but = -1) => g.pots.filter((p, k) => p === id && k !== but).length;
+const canCarry = (g, slot, id) => PIECES[id]?.kind === 'pot' && carried(g, id, slot) < (g.own[id] ?? 0);
+function setPot(g, slot, id) { if (g.phase !== 'setup' || !canCarry(g, slot, id)) return false; g.pots[slot] = id; return true; }
+function swapPots(g, a, b) { if (g.phase !== 'setup') return false; [g.pots[a], g.pots[b]] = [g.pots[b], g.pots[a]]; return true; }
+// A house holds one lantern; at null the lantern stays in the cart.
+function hangOn(g, k, at) { if (g.phase !== 'setup' || !g.hang[k] || (at !== null && (at < 0 || at >= HOUSES || g.hang.some((l, j) => j !== k && l.at === at)))) return false; g.hang[k].at = at; return true; }
+function openUp(g) { if (g.phase !== 'setup') return false; beginNight(g); return true; }
+// ---- END OF RULES
+
+// ---- ART: every thing on Crescent Lane, cut from paper. No rules here.
+const rect = (x0, y0, x1, y1) => poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+const PLUM = mix('magenta', 'background', DARK ? 0.62 : 0.5), LAMP = PALETTE.yellow, WARM = mix('yellow', 'orange', 0.35), STEAM = PAPER;
+const SKIN = [mix('orange', '#ffffff', 0.62), mix('orange', 'yellow', 0.5), mix(mix('orange', 'red', 0.4), '#000000', 0.35), mix('orange', '#ffffff', 0.4), mix(mix('orange', 'yellow', 0.3), '#000000', 0.5)];
+const POT_COLOR = { curry: 'yellow', chili: 'red', dumpling: BONE, buns: 'orange', miso: mix('orange', '#000000', 0.45), laksa: 'magenta', congee: 'cyan', cold: 'blue' };
+const potColor = id => PALETTE[POT_COLOR[id]] ?? POT_COLOR[id];
+// Each pot has its own flag, so a street can be read without colour.
+const FLAGS = {
+  curry: () => poly([[0, 0.3], [0.62, 0], [0, -0.3]]),
+  chili: () => poly([[0, 0.28], [0.66, 0.28], [0.4, 0], [0.66, -0.28], [0, -0.28]]),
+  dumpling: () => { const s = oval(0.3); return s; },
+  buns: () => rect(0, -0.26, 0.56, 0.26),
+  miso: () => poly([[0, 0], [0.32, 0.32], [0.64, 0], [0.32, -0.32]]),
+  laksa: () => poly([[0, 0.3], [0.6, 0.3], [0.6, 0.06], [0.3, 0.06], [0.3, -0.3], [0, -0.3]]),
+  congee: () => poly([[0, 0.3], [0.5, 0.3], [0.68, 0], [0.5, -0.3], [0, -0.3]]),
+  cold: () => poly([[0, 0.3], [0.2, 0.12], [0.4, 0.3], [0.62, 0.12], [0.62, -0.3], [0, -0.3]]),
+};
+const HW = 1.6, DX = 0.85;   // half a house front; where its door is
+// Nine fronts, nine skylines.
+const FRONTS = [
+  H => poly([[-HW, 0], [HW, 0], [HW, H], [0, H + 1.7], [-HW, H]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H], [1.15, H], [1.15, H + 0.5], [0.7, H + 0.5], [0.7, H + 1], [0.28, H + 1], [0.28, H + 1.5], [-0.28, H + 1.5], [-0.28, H + 1], [-0.7, H + 1], [-0.7, H + 0.5], [-1.15, H + 0.5], [-1.15, H], [-HW, H]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H], ...Array.from({ length: 15 }, (_, i) => { const t = i / 14, x = HW - t * 2 * HW; return [x, H + 1.5 * Math.sin(t * Math.PI) ** 0.7 + 0.25 * Math.sin(t * Math.PI * 3)]; }).slice(1, -1), [-HW, H]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H + 0.5], [HW + 0.16, H + 0.5], [HW + 0.16, H + 0.82], [-HW - 0.16, H + 0.82], [-HW - 0.16, H + 0.5], [-HW, H + 0.5]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H], [1.25, H + 0.2], [0.72, H + 0.45], [0.72, H + 1.55], [0.9, H + 1.55], [0.9, H + 1.8], [-0.9, H + 1.8], [-0.9, H + 1.55], [-0.72, H + 1.55], [-0.72, H + 0.45], [-1.25, H + 0.2], [-HW, H]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H], [1.2, H + 1.25], [0.55, H + 1.25], [0.55, H + 1.75], [0.25, H + 1.75], [0.25, H + 1.25], [-1.2, H + 1.25], [-HW, H]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H], ...Array.from({ length: 13 }, (_, i) => [Math.cos(i / 12 * Math.PI) * HW, H + Math.sin(i / 12 * Math.PI) * 1.35]).slice(1, -1), [-HW, H]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H + 1.5], [1.2, H + 1.5], [1.2, H + 2.1], [0.8, H + 2.1], [0.8, H + 1.3], [-HW, H]]),
+  H => poly([[-HW, 0], [HW, 0], [HW, H], [0.8, H + 1.2], [0, H + 0.3], [-0.8, H + 1.2], [-HW, H]]),
+];
+const HEIGHTS = [6.3, 6.9, 6.1, 7.2, 6.5, 6.8, 6.2, 6.6, 6.4];
+const WALLS = [['magenta', 0.5], ['red', 0.56], ['blue', 0.5], ['orange', 0.6], ['magenta', 0.36], ['cyan', 0.6], ['red', 0.42], ['blue', 0.62], ['orange', 0.48]];
+const star5 = r => spiky(5, r, r * 0.45);
+function makeHouse(i) {
+  const g = new THREE.Group(), H = HEIGHTS[i], wall = mix(WALLS[i][0], 'background', DARK ? WALLS[i][1] : WALLS[i][1] * 0.75), trim = DARK ? mix(wall, '#ffffff', 0.3) : shade(wall, 0.3), o = { g, H, panes: [], attic: [], stars: [], flags: {}, wall };
+  cut(g, FRONTS[i](H), wall, [0, 0, 0], { thick: 0.12, ink: 0.06 });
+  for (let y = 5.55; y < H + 0.3; y += 1.35) for (const x of [-0.85, 0.85]) if (!(y > 5.5 && y < 6.1 && Math.abs(x) < 0.5)) cut(g, rect(-0.3, -0.42, 0.3, 0.42), shade(wall, 0.45), [x, y + 0.25, 0.13], { ink: 0.02, thick: 0.03 });
+  // the window: five panes, lit one for each point of hunger
+  cut(g, rect(-1.32, 3.42, 1.32, 4.62), trim, [0, 0, 0.13], { thick: 0.05, ink: 0.03 });
+  cut(g, rect(-1.42, 3.28, 1.42, 3.44), trim, [0, 0, 0.16], { thick: 0.07, ink: 0.02 });
+  for (let k = 0; k < 5; k++) o.panes.push(cut(g, rect(-0.2, -0.47, 0.2, 0.47), PLUM, [(k - 2) * 0.5, 4.03, 0.19], { ink: 0, thick: 0.02 }));
+  for (let k = 0; k < 2; k++) { const m = cut(g, oval(0.24), PLUM, [(k - 0.5) * 0.8, 5.15, 0.19], { ink: 0.03, thick: 0.02 }); m.visible = false; o.attic.push(m); }
+  // the coin sign under the window
+  o.sign = cut(g, oval(0.4, 0.27), WARM, [DX, 2.99, 0.2], { thick: 0.05, ink: 0.035 });
+  // the door, and the dark behind it
+  cut(g, rect(-0.62, 0, 0.62, 2.2), trim, [DX, 0, 0.13], { thick: 0.04, ink: 0.03 });
+  cut(g, rect(-0.5, 0, 0.5, 2.06), INK, [DX, 0, 0.18], { ink: 0, thick: 0.01 });
+  o.hinge = joint(g, [DX - 0.5, 0, 0.2]); const doorColor = mix(['red', 'green', 'blue', 'yellow', 'cyan', 'magenta', 'orange', 'green', 'red'][i], 'background', DARK ? 0.3 : 0.15);
+  cut(o.hinge, rect(0, 0, 1, 2.06), doorColor, [0, 0, 0], { thick: 0.05, ink: 0.04 }); cut(o.hinge, rect(0.14, 1.1, 0.86, 1.86), shade(doorColor, 0.25), [0, 0, 0.06], { ink: 0.02, thick: 0.02 }); cut(o.hinge, oval(0.07), LAMP, [0.84, 0.98, 0.07], { ink: 0.015, thick: 0.03 });
+  cut(g, rect(-0.75, 0, 0.75, 0.14), BONE, [DX, 0, 0.2], { thick: 0.5, ink: 0.02 });
+  o.glow = cut(g, rect(-0.72, 0, 0.72, 2.32), LAMP, [DX, 0, 0.125], { glow: 1, ink: 0, thick: 0.01 }); o.glow.visible = false;
+  // the regulars' stars over the door
+  for (let k = 0; k < 5; k++) { const m = cut(g, star5(0.17), PLUM, [DX, 2.52, 0.2], { ink: 0.02, thick: 0.03 }); o.stars.push(m); }
+  // a flag for the pot this house loves
+  cut(g, rect(-0.03, 0, 0.03, 1.1), BONE, [-0.78, 2.25, 0.2], { ink: 0, thick: 0.03 });
+  for (const id of POTS) { const f = cut(g, FLAGS[id](), potColor(id), [-0.74, 3.03, 0.21], { thick: 0.03, ink: 0.03, glow: DARK ? 0.25 : 0, size: 0.85 }); f.visible = false; o.flags[id] = f; }
+  // a lantern, when one hangs here
+  const hook = joint(g, [1.12, 5.78, 0.3]); cut(hook, rect(-0.02, -0.25, 0.02, 0), INK, [0, 0, 0], { ink: 0, thick: 0.02 });
+  o.red = joint(hook, [0, -0.62, 0]); cut(o.red, oval(0.34, 0.4), 'red', [0, 0, 0], { glow: DARK ? 0.9 : 0.3, ink: 0.04 }); for (const x of [-0.16, 0, 0.16]) cut(o.red, oval(0.02, 0.36), shade(PALETTE.red, 0.3), [x, 0, 0.07], { ink: 0, thick: 0.01 }); cut(o.red, rect(-0.14, 0.36, 0.14, 0.46), INK, [0, 0, 0.07], { ink: 0 }); cut(o.red, rect(-0.1, -0.5, 0.1, -0.38), LAMP, [0, 0, 0.07], { ink: 0.01 });
+  o.fish = joint(hook, [0, -0.6, 0]); cut(o.fish, blob([[-0.2, 0.25], [0.2, 0.25], [0.26, -0.2], [0.1, -0.55], [0.3, -0.85], [-0.3, -0.85], [-0.1, -0.55], [-0.26, -0.2]]), 'cyan', [0, 0, 0], { glow: DARK ? 0.4 : 0, ink: 0.035 }); cut(o.fish, oval(0.07), BONE, [0, 0.08, 0.07], { ink: 0.02 }); cut(o.fish, oval(0.03), INK, [0, 0.08, 0.14], { ink: 0 }); for (const y of [-0.12, -0.3]) cut(o.fish, rect(-0.18, -0.02, 0.18, 0.02), 'red', [0, y, 0.07], { ink: 0, thick: 0.01 });
+  o.red.visible = o.fish.visible = false; o.hook = hook; hook.visible = false;
+  // the pizza box that hovers over a house about to give up
+  o.pizza = joint(g, [-0.25, 5.45, 1.0]); cut(o.pizza, rect(-0.46, -0.46, 0.46, 0.46), BONE, [0, 0, 0], { thick: 0.09, ink: 0.04, turn: 0.12 }); cut(o.pizza, oval(0.3), 'orange', [0, 0, 0.1], { ink: 0.03, thick: 0.02 }); cut(o.pizza, poly([[0, 0], [0.3, 0.1], [0.18, 0.26]]), 'red', [0, 0, 0.13], { ink: 0.015, thick: 0.02 }); for (const [x, y] of [[-0.12, 0.1], [0.02, -0.15], [-0.14, -0.1]]) cut(o.pizza, oval(0.045), 'red', [x, y, 0.13], { ink: 0, thick: 0.02 });
+  o.pizza.visible = false;
+  return o;
+}
+// Nine neighbours, each its own outline, each with a bowl.
+const NEIGHBOURS = [
+  { name: 'Captain Vos', says: 'Has sailed round the world twice and will not walk four posts for dinner.', color: 'blue', tall: 1.9, wide: 0.46, skin: 0, kind: 'cap' },
+  { name: 'Mrs Jansen', says: 'Says she is not hungry. Is holding a bowl.', color: 'magenta', tall: 1.6, wide: 0.6, skin: 1, kind: 'bun' },
+  { name: 'Pip', says: 'Is supposed to be in bed. Is at the door in two seconds.', color: 'green', tall: 1.15, wide: 0.4, skin: 3, kind: 'tuft' },
+  { name: 'Granny Wu', says: 'Made better noodles herself, in her day. Eats yours anyway.', color: 'red', tall: 1.4, wide: 0.56, skin: 1, kind: 'knot' },
+  { name: 'Baker Bram', says: 'Bakes all night and has never once had bread for supper.', color: 'paper', tall: 1.75, wide: 0.7, skin: 0, kind: 'toque' },
+  { name: 'Noor', says: 'Studies at night. The pizza number is taped to her door.', color: 'orange', tall: 1.65, wide: 0.44, skin: 2, kind: 'beanie' },
+  { name: 'Mr Finch', says: 'Has timed your last three rounds and has opinions.', color: 'cyan', tall: 1.7, wide: 0.5, skin: 4, kind: 'bowler' },
+  { name: 'Madame Odile', says: 'Wears the hat indoors. Tips in exact change.', color: 'yellow', tall: 1.72, wide: 0.52, skin: 3, kind: 'wide' },
+  { name: 'Uncle Sef', says: 'Was asleep. Will be asleep again. Wants noodles in between.', color: 'pale', tall: 1.68, wide: 0.58, skin: 0, kind: 'nightcap' },
+];
+function makeNeighbour(i) {
+  const n = NEIGHBOURS[i], g = new THREE.Group(), t = n.tall, w = n.wide, coat = PALETTE[n.color] ?? { paper: BONE, pale: mix('blue', '#ffffff', 0.5) }[n.color], head = 0.25, hy = t - head, skin = SKIN[n.skin], hair = INK;
+  cut(g, blob([[-w * 0.8, 0], [-w, t * 0.34], [-w * 0.72, hy - 0.36], [-w * 0.3, hy - 0.2], [w * 0.3, hy - 0.2], [w * 0.72, hy - 0.36], [w, t * 0.34], [w * 0.8, 0]]), coat, [0, 0, 0], { ink: 0.04 });
+  cut(g, oval(head, head * 1.08), skin, [0, hy, 0.07], { ink: 0.03 });
+  for (const s of [-1, 1]) { cut(g, oval(0.035, 0.05), INK, [s * 0.1, hy + 0.03, 0.14], { ink: 0 }); cut(g, oval(0.055), mix(skin, 'red', 0.35), [s * 0.17, hy - 0.08, 0.14], { ink: 0, thick: 0.01 }); }
+  cut(g, ribbon([[-0.07, hy - 0.11], [0, hy - 0.14], [0.07, hy - 0.11]], () => 0.012, 6), INK, [0, 0, 0.14], { ink: 0, thick: 0.01 });
+  const top = hy + head;
+  if (n.kind === 'cap') { cut(g, poly([[-0.27, top - 0.14], [0.27, top - 0.14], [0.3, top + 0.08], [-0.3, top + 0.08]]), BONE, [0, 0, 0.15], { ink: 0.025 }); cut(g, rect(-0.34, top - 0.2, 0.34, top - 0.12), INK, [0, 0, 0.2], { ink: 0 }); cut(g, oval(0.05), LAMP, [0, top - 0.02, 0.22], { ink: 0.01 }); cut(g, blob([[-0.2, hy - 0.12], [0, hy - 0.34], [0.2, hy - 0.12], [0, hy - 0.2]]), BONE, [0, 0, 0.15], { ink: 0.02 }); }
+  if (n.kind === 'bun') { cut(g, oval(0.3, 0.17), hair, [0, top - 0.06, 0.05], { ink: 0 }); cut(g, oval(0.14), hair, [0, top + 0.12, 0.05], { ink: 0 }); }
+  if (n.kind === 'tuft') { cut(g, spiky(5, 0.3, 0.16, Math.PI / 2, 0.7), mix('orange', 'red', 0.4), [0, top - 0.05, 0.04], { ink: 0.02 }); }
+  if (n.kind === 'knot') { cut(g, oval(0.28, 0.14), BONE, [0, top - 0.05, 0.05], { ink: 0.02 }); cut(g, oval(0.1), BONE, [0, top + 0.1, 0.05], { ink: 0.02 }); for (const s of [-1, 1]) cut(g, oval(0.075), PAPER, [s * 0.1, hy + 0.03, 0.12], { ink: 0.02, thick: 0.01 }); for (const s of [-1, 1]) cut(g, oval(0.025), INK, [s * 0.1, hy + 0.03, 0.16], { ink: 0 }); cut(g, blob([[-w, t * 0.3], [-w * 0.75, hy - 0.4], [0, hy - 0.62], [w * 0.75, hy - 0.4], [w, t * 0.3], [0, t * 0.48]]), mix(coat, '#ffffff', 0.35), [0, 0, 0.07], { ink: 0.03 }); }
+  if (n.kind === 'toque') { cut(g, blob([[-0.22, top - 0.1], [-0.34, top + 0.3], [-0.12, top + 0.48], [0.12, top + 0.48], [0.34, top + 0.3], [0.22, top - 0.1]]), PAPER, [0, 0, 0.15], { ink: 0.03 }); cut(g, rect(-0.24, top - 0.14, 0.24, top), PAPER, [0, 0, 0.2], { ink: 0.02 }); cut(g, rect(-w * 0.55, t * 0.12, w * 0.55, hy - 0.42), PAPER, [0, 0, 0.07], { ink: 0.03 }); }
+  if (n.kind === 'beanie') { cut(g, blob([[-0.27, top - 0.2], [-0.24, top + 0.06], [0, top + 0.16], [0.24, top + 0.06], [0.27, top - 0.2]]), 'red', [0, 0, 0.15], { ink: 0.025 }); cut(g, oval(0.07), BONE, [0, top + 0.18, 0.16], { ink: 0.02 }); cut(g, blob([[-0.32, hy - 0.2], [0.32, hy - 0.2], [0.36, hy - 0.42], [0.12, hy - 0.5], [0.16, hy - 0.95], [-0.02, hy - 0.95], [-0.06, hy - 0.5], [-0.36, hy - 0.42]]), 'yellow', [0, 0, 0.1], { ink: 0.03 }); }
+  if (n.kind === 'bowler') { cut(g, blob([[-0.24, top - 0.14], [-0.22, top + 0.1], [0, top + 0.2], [0.22, top + 0.1], [0.24, top - 0.14]]), INK, [0, 0, 0.15], { ink: 0 }); cut(g, oval(0.36, 0.045), INK, [0, top - 0.14, 0.2], { ink: 0 }); cut(g, ribbon([[-0.16, hy - 0.1], [-0.05, hy - 0.05], [0, hy - 0.08], [0.05, hy - 0.05], [0.16, hy - 0.1]], t2 => 0.035 * Math.sin(t2 * Math.PI) + 0.01, 12), INK, [0, 0, 0.16], { ink: 0 }); cut(g, poly([[-0.09, hy - 0.3], [0.09, hy - 0.3], [0, hy - 0.42]]), 'red', [0, 0, 0.08], { ink: 0.015 }); }
+  if (n.kind === 'wide') { cut(g, oval(0.58, 0.1), 'magenta', [0, top - 0.08, 0.2], { ink: 0.025 }); cut(g, blob([[-0.24, top - 0.1], [-0.2, top + 0.14], [0.2, top + 0.14], [0.24, top - 0.1]]), 'magenta', [0, 0, 0.15], { ink: 0.025 }); cut(g, petal(5, 0.11, 0.5), BONE, [0.2, top + 0.04, 0.24], { ink: 0.015 }); cut(g, oval(0.3, 0.1), hair, [0, hy + 0.1, 0.04], { ink: 0 }); }
+  if (n.kind === 'nightcap') { cut(g, ribbon([[0, top - 0.12], [0.1, top + 0.22], [0.36, top + 0.2], [0.44, top - 0.08]], t2 => 0.27 * (1 - t2 * 0.85), 14), 'red', [0, 0, 0.15], { ink: 0.025 }); cut(g, oval(0.08), BONE, [0.44, top - 0.12, 0.2], { ink: 0.02 }); for (let k = 0; k < 4; k++) cut(g, rect(-w * 0.7, 0, w * 0.7, 0.05), mix(coat, '#000000', 0.25), [0, t * (0.15 + k * 0.14), 0.07], { ink: 0, thick: 0.01 }); }
+  // arms and the bowl, held out
+  const by = Math.min(hy - 0.5, t * 0.62), arms = joint(g, [0, by, 0.16]);
+  for (const s of [-1, 1]) cut(arms, ribbon([[s * w * 0.8, 0.22], [s * w * 0.62, -0.02], [s * 0.2, 0.02]], () => 0.07, 8), shade(coat, 0.18), [0, 0, 0], { ink: 0.02, thick: 0.03 });
+  cut(arms, poly([[-0.25, 0.08], [0.25, 0.08], [0.15, -0.12], [-0.15, -0.12]]), PAPER, [0, 0, 0.05], { ink: 0.03 }); cut(arms, rect(-0.26, 0.05, 0.26, 0.1), 'red', [0, 0, 0.12], { ink: 0, thick: 0.01 });
+  const full = cut(arms, blob([[-0.2, 0.09], [-0.1, 0.2], [0.05, 0.16], [0.2, 0.09]]), WARM, [0, 0, 0.03], { ink: 0.02 }); full.visible = false;
+  return { g, arms, full, tall: t, armY: by };
+}
+function makePost() {
+  const g = new THREE.Group();
+  cut(g, poly([[-0.07, 0], [0.07, 0], [0.045, 2.6], [-0.045, 2.6]]), INK, [0, 0, 0], { ink: 0, thick: 0.08 }); cut(g, poly([[-0.2, 0], [0.2, 0], [0.1, 0.3], [-0.1, 0.3]]), INK, [0, 0, 0.02], { ink: 0, thick: 0.1 });
+  cut(g, rect(-0.26, 2.56, 0.26, 2.64), INK, [0, 0, 0.02], { ink: 0, thick: 0.08 });
+  const lamp = cut(g, poly([[-0.17, 2.65], [0.17, 2.65], [0.25, 3.2], [-0.25, 3.2]]), LAMP, [0, 0, 0.03], { glow: 1, ink: 0.03, thick: 0.06 });
+  cut(g, poly([[-0.33, 3.2], [0.33, 3.2], [0.08, 3.45], [-0.08, 3.45]]), INK, [0, 0, 0.03], { ink: 0, thick: 0.08 }); cut(g, oval(0.05), INK, [0, 3.49, 0.03], { ink: 0, thick: 0.08 });
+  const halo = cut(g, oval(0.62), LAMP, [0, 2.95, -0.05], { glow: 1, ink: 0, thick: 0.01 }); halo.material = new THREE.MeshBasicMaterial({ color: LAMP, transparent: true, opacity: 0.16, depthWrite: false }); halo.castShadow = false;
+  return { g, lamp, halo };
+}
+function makeCart() {
+  const g = new THREE.Group(), wood = mix('orange', 'background', DARK ? 0.3 : 0.15), o = { g, pots: [], puffs: [], bowls: [] }, keep = cards;
+  for (const x of [-1.05, 1.05]) cut(g, rect(-0.045, 0.9, 0.045, 2.75), shade(wood, 0.4), [x, 0, -0.02], { ink: 0, thick: 0.05 });
+  cut(g, poly([[-1.2, 0.55], [1.2, 0.55], [1.2, 1.25], [-1.2, 1.25]]), wood, [0, 0, 0], { ink: 0.045, thick: 0.1 });
+  cut(g, rect(-1.3, 1.22, 1.3, 1.34), shade(wood, 0.3), [0, 0, 0.06], { ink: 0.02, thick: 0.1 });
+  for (let k = 0; k < 5; k++) cut(g, rect(-0.01, 0.6, 0.01, 1.2), shade(wood, 0.35), [-0.8 + k * 0.4, 0, 0.11], { ink: 0, thick: 0.01 });
+  cut(g, ribbon([[1.2, 1.0], [1.6, 1.05], [1.85, 1.3]], () => 0.035, 8), INK, [0, 0, 0], { ink: 0, thick: 0.05 });
+  o.wheels = [-0.72, 0.72].map(x => { const w = joint(g, [x, 0.42, 0.14]); cut(w, oval(0.42), INK, [0, 0, 0], { ink: 0, thick: 0.05 }); cut(w, oval(0.31), wood, [0, 0, 0.06], { ink: 0.02, thick: 0.02 }); for (let k = 0; k < 4; k++) cut(w, rect(-0.3, -0.022, 0.3, 0.022), INK, [0, 0, 0.09], { ink: 0, turn: k * Math.PI / 4, thick: 0.01 }); cut(w, oval(0.07), LAMP, [0, 0, 0.11], { ink: 0.015, thick: 0.02 }); return w; });
+  // the awning, in stripes
+  for (let k = 0; k < 8; k++) cut(g, poly([[-1.36 + k * 0.34, 2.62], [-1.36 + (k + 1) * 0.34, 2.62], [-1.36 + (k + 1) * 0.34, 3.02], [-1.36 + k * 0.34, 3.02]]), k % 2 ? PAPER : 'red', [0, 0, 0.04], { ink: 0, thick: 0.05 });
+  cut(g, poly(Array.from({ length: 17 }, (_, k) => [-1.36 + k * 0.17, 2.62 - (k % 2 ? 0.16 : 0)]).concat([[1.36, 2.7], [-1.36, 2.7]])), 'red', [0, 0, 0.06], { ink: 0.02, thick: 0.04 });
+  // the pot on the fire and the two that wait
+  const potShape = blob([[-0.34, 0], [-0.4, 0.3], [-0.32, 0.5], [0.32, 0.5], [0.4, 0.3], [0.34, 0]]);
+  for (const [k, x, size] of [[0, -0.5, 1], [1, 0.32, 0.62], [2, 0.86, 0.62]]) { cards = new Map(); const p = joint(g, [x, 1.34, 0.12 + (k ? 0 : 0.04)]); p.scale.set(size, size, 1); const body = cut(p, potShape, '#ffffff', [0, 0, 0], { ink: 0.04 }); cut(p, rect(-0.44, 0.47, 0.44, 0.56), INK, [0, 0, 0.07], { ink: 0 }); cut(p, oval(0.07), INK, [0, 0.62, 0.07], { ink: 0 }); for (const s of [-1, 1]) cut(p, oval(0.07, 0.05), INK, [s * 0.44, 0.34, -0.02], { ink: 0 }); o.pots.push({ p, body, mats: body.material }); }
+  cards = keep;
+  // bowls, stacked: as many as are left
+  for (let k = 0; k < 24; k++) o.bowls.push(cut(g, poly([[-0.13, 0.05], [0.13, 0.05], [0.09, -0.02], [-0.09, -0.02]]), k % 2 ? PAPER : BONE, [1.0 - (k % 3) * 0.02 + Math.floor(k / 12) * -0.0, 0.62 + (k % 12) * 0.052, 0.14 + Math.floor(k / 12) * 0.05], { ink: 0.012, thick: 0.03 }));
+  o.bowls.forEach((b, k) => { b.position.x = k < 12 ? 0.62 : 0.98; });
+  // the bell
+  o.bell = joint(g, [-1.12, 2.5, 0.12]); cut(o.bell, blob([[-0.15, -0.3], [-0.12, -0.08], [0, 0], [0.12, -0.08], [0.15, -0.3]]), LAMP, [0, 0, 0], { glow: DARK ? 0.5 : 0.1, ink: 0.025 }); cut(o.bell, oval(0.045), INK, [0, -0.33, 0.02], { ink: 0 });
+  // a paper lantern on the other pole
+  cut(g, oval(0.2, 0.25), 'red', [1.12, 2.3, 0.1], { glow: DARK ? 0.9 : 0.3, ink: 0.03 }); cut(g, rect(-0.08, 2.52, 0.08, 2.58), INK, [1.12, 0, 0.14], { ink: 0 });
+  for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(sheet(oval(0.2, 0.17), 0.02, 0), new THREE.MeshBasicMaterial({ color: STEAM, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(-0.5, 2, 0.2); g.add(m); o.puffs.push(m); }
+  return o;
+}
+function makeScooter() {
+  const g = new THREE.Group();
+  for (const x of [-0.75, 0.75]) { cut(g, oval(0.3), INK, [x, 0.3, 0.05], { ink: 0 }); cut(g, oval(0.12), BONE, [x, 0.3, 0.12], { ink: 0.02 }); }
+  cut(g, blob([[-1.0, 0.35], [-0.95, 0.85], [-0.3, 0.95], [-0.1, 0.5], [0.45, 0.45], [0.6, 1.25], [0.82, 1.25], [0.95, 0.45], [0.6, 0.25], [-0.6, 0.25]]), 'red', [0, 0, 0], { ink: 0.04 });
+  cut(g, rect(0.55, 1.2, 0.95, 1.3), INK, [0, 0, 0.07], { ink: 0 }); cut(g, oval(0.09), LAMP, [0.95, 1.05, 0.08], { glow: 1, ink: 0.02 });
+  cut(g, rect(-1.05, 0.95, -0.35, 1.55), BONE, [0, 0, 0.05], { ink: 0.035 }); cut(g, oval(0.16), 'orange', [-0.7, 1.25, 0.12], { ink: 0.02 });
+  cut(g, blob([[-0.3, 0.9], [-0.28, 1.7], [0.1, 1.75], [0.3, 1.2], [0.1, 0.9]]), 'green', [0, 0, 0.05], { ink: 0.035 }); cut(g, oval(0.22), 'red', [0, 1.95, 0.08], { ink: 0.03 }); cut(g, rect(0, 1.86, 0.24, 1.98), INK, [0, 0, 0.15], { ink: 0 });
+  cut(g, ribbon([[0.05, 1.5], [0.4, 1.35], [0.66, 1.3]], () => 0.06, 8), 'green', [0, 0, 0.12], { ink: 0.02, thick: 0.03 });
+  return g;
+}
+// Roofs and chimneys far off, with a window lit here and there.
+function makeSkyline(parent, radius, from, to, color) {
+  let a = from; while (a < to) { const w = scatter(2.2, 4.4), h = scatter(8, 13), x = Math.sin(a) * radius, z = -Math.cos(a) * radius, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -a; parent.add(g);
+    const kind = Math.floor(scatter(0, 3)), top = kind === 0 ? [[w / 2, h], [0, h + scatter(1, 2.4)], [-w / 2, h]] : kind === 1 ? [[w / 2, h], [w / 2 - 0.5, h], [w / 2 - 0.5, h + 0.9], [w / 2 - 1, h + 0.9], [w / 2 - 1, h], [-w / 2, h]] : [[w / 2, h], [w * 0.2, h + 1.2], [-w * 0.2, h + 1.2], [-w / 2, h]];
+    cut(g, poly([[-w / 2, 0], [w / 2, 0], ...top]), color, [0, 0, 0], { ink: 0, thick: 0.05 });
+    for (let k = 0; k < 2; k++) if (scatter() > 0.35) cut(g, rect(-0.2, -0.3, 0.2, 0.3), WARM, [scatter(-w / 2 + 0.5, w / 2 - 0.5), scatter(7.6, h - 0.6), 0.06], { glow: 0.7, ink: 0, thick: 0.01 });
+    a += (w + scatter(-0.3, 0.1)) / radius; }
+}
+// Cobbles, drawn once.
+function cobbles() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#b9b9b9'; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = Math.floor(scatter(150, 235)), ox = (y % 2) * 16 + scatter(-2, 2); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.roundRect(x * 32 + ox + 2, y * 32 + 2, 28, 28, 9); g.fill(); g.strokeStyle = 'rgba(30,30,30,.35)'; g.lineWidth = 1.5; g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+const GAME_TITLE = 'Lamp Post Noodles';
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment.
+function speak() {
+  document.documentElement.lang = lang; document.title = tr(GAME_TITLE); const touch = INPUT.device === 'touch';
+  for (const el of document.querySelectorAll('[data-t]')) { el.source ??= el.innerHTML.trim(); let html = tr(el.source); if (touch && lang === 'nl') html = html.replace(/Druk op (<span class="key" data-key="Space">)/g, '$1').replace(/Druk op (<span class="key" data-key)/g, 'Tik $1'); if (touch && lang !== 'en') html = html.replace(/<span class="key" data-key="Space">[^<]*<\/span>/g, `<span class="key">${tr('Tap here')}</span>`).replace(/<span class="key" data-key="(Escape|q|k)">[^<]*<\/span>/g, (_, k) => `<span class="key" data-key="${k}">${tr('here')}</span>`); el.innerHTML = html; }
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+WORDS.nl = {
+  'Tap here': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag', 'off': 'uit', 'soft': 'zacht', 'normal': 'gewoon', 'loud': 'hard',
+  'Lamp Post Noodles': 'Noedels onder de lantaarn', 'LAMP POST NOODLES': 'NOEDELS ONDER DE LANTAARN', 'Space': 'Spatie', 'New best!': 'Nieuw record!',
+  'Crescent Lane at dusk. Nine neighbours, one noodle cart, and every one of them knows the pizza number by heart.': 'De Halvemaansteeg, tegen de schemering. Negen buren, één noedelkar, en alle negen kennen ze het nummer van de pizzeria uit hun hoofd.',
+  'Push the cart to a lamp post and ring. Every hungry door in reach takes a bowl, and the hungrier they are, the better they pay.': 'Duw de kar naar een lantaarnpaal en bel. Elke hongerige deur binnen bereik neemt een kom, en hoe groter de honger, hoe beter ze betalen.',
+  '<span class="key" data-key="?">?</span> for all controls': '<span class="key" data-key="?">?</span> voor alle knoppen',
+  'PAUSED': 'PAUZE', 'Press <span class="key" data-key="Escape">Esc</span> to resume': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan',
+  'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen',
+  'The street is saved as you go. The soup keeps.': 'De straat wordt onderweg bewaard. De soep blijft wel goed.',
+  'Press <span class="key" data-key="Space">Space</span> for another street': 'Druk op <span class="key" data-key="Space">Spatie</span> voor een nieuwe straat',
+  'CONTROLS': 'KNOPPEN', '← → · tap a house · D-pad': '← → · tik op een huis · D-pad', 'Push the cart to a lamp post': 'Duw de kar naar een lantaarnpaal',
+  '<span class="key" data-key="Space">Space</span>': '<span class="key" data-key="Space">Spatie</span>', 'Ring the bell, choose, hurry along': 'Bellen, kiezen, opschieten',
+  'Gong and bicycle bell, once you own them': 'Gong en fietsbel, zodra je ze hebt', 'Between nights: change a pot or a lantern': 'Tussen twee avonden: een pan of lampion wisselen',
+  'W S · A D · left stick': 'W S · A D · linkerstick', 'Stroll up to a door and meet the neighbour': 'Wandel naar een deur en maak kennis met de buren',
+  'Back to the middle of the crescent': 'Terug naar het midden van de steeg', 'Esc / P · M · L': 'Esc / P · M · L', 'Pause · sound on or off · language on the title page': 'Pauze · geluid aan of uit · taal op het titelscherm',
+  'A night is seven stops. Each door in reach with any hunger takes one bowl; you cannot refuse a door.<br>Hunger pays 1, 3, 6, 10, 15. Double if the pot is the house’s favourite (its flag). +2 for each star.<br>A house fed at hunger 5 earns a star. A house already at 5 that you miss orders pizza: back to 0, and a star gone.<br>Miss the night’s target and a pot goes cold. Three cold pots and the cart goes home.': 'Een avond is zeven stops. Elke deur binnen bereik die honger heeft, neemt één kom; weigeren kan niet.<br>Honger betaalt 1, 3, 6, 10, 15. Dubbel als het de lievelingspan van het huis is (zie de vlag). +2 per ster.<br>Een huis dat je bij honger 5 bedient, krijgt een ster. Sla je een huis over dat al op 5 stond, dan bestelt het pizza: terug naar 0, ster kwijt.<br>Haal je het doel van de avond niet, dan wordt er een pan koud. Drie koude pannen en de kar gaat naar huis.',
+  'Press any key to close': 'Druk op een toets om te sluiten',
+  // pieces
+  'Curry': 'Kerrie', 'Reach 1. Nothing clever. Everybody eats it.': 'Bereik 1. Niks bijzonders. Iedereen lust het.',
+  'Chili broth': 'Chilisoep', 'Reach 2. Five doors smell it at once.': 'Bereik 2. Vijf deuren ruiken het tegelijk.',
+  'Dumpling soup': 'Knoedelsoep', 'Dumpling': 'Knoedel', 'Reach 0: one door only. A big bowl: it takes two and pays triple.': 'Bereik 0: één deur. Een grote kom: kost er twee en betaalt driedubbel.',
+  'Sweet buns': 'Bapao', 'Reach 1. The neighbours of each fed house gain 3 hunger, not 1.': 'Bereik 1. De buren van elk bediend huis krijgen er 3 honger bij, geen 1.',
+  'Miso': 'Miso', 'Reach 1. Fed houses drop to hunger 1, not 0.': 'Bereik 1. Bediende huizen zakken naar honger 1, niet naar 0.',
+  'Laksa': 'Laksa', 'Reach 1. When exactly two doors are served, +3 a bowl.': 'Bereik 1. Bedien je precies twee deuren, dan +3 per kom.',
+  'Congee': 'Rijstepap', 'Reach 2. Houses under hunger 3 stay in.': 'Bereik 2. Huizen met minder dan honger 3 blijven binnen.',
+  'Cold noodles': 'Koude noedels', 'Reach 1. A house at hunger 5 or more costs no bowl.': 'Bereik 1. Een huis met honger 5 of meer kost geen kom.',
+  'Double bell': 'Dubbele bel', 'Also calls a house at its limit from one door beyond the reach.': 'Roept ook een huis dat aan zijn grens zit, één deur buiten het bereik.',
+  'Soft bell': 'Zachte bel', 'Houses at hunger 1 do not hear it and stay in.': 'Huizen met honger 1 horen hem niet en blijven binnen.',
+  'Gong': 'Gong', 'Once a night: reach +2 for one stop.': 'Eén keer per avond: bereik +2 voor één stop.',
+  'Bicycle bell': 'Fietsbel', 'Once a night: an extra stop with the same pot. Nobody gets hungrier after it.': 'Eén keer per avond: een extra stop met dezelfde pan. Niemand krijgt er honger van.',
+  'Triangle': 'Triangel', 'When two or more doors are served, the hungriest pays double.': 'Bedien je twee of meer deuren, dan betaalt de hongerigste dubbel.',
+  'Red lantern': 'Rode lampion', 'Hang it on a house: its limit is 7, paying 21 and 28.': 'Hang hem aan een huis: de grens wordt 7, goed voor 21 en 28.',
+  'Paper fish': 'Papieren vis', 'Hang it on a house: that house loves every pot.': 'Hang hem aan een huis: dat huis is dol op elke pan.',
+  'Moon lantern': 'Maanlampion', 'The house at your own post pays +5.': 'Het huis bij je eigen paal betaalt +5.',
+  'String lights': 'Lichtsnoer', 'A served house next door to another served house pays +4.': 'Een bediend huis naast een ander bediend huis betaalt +4.',
+  'Lucky cat': 'Gelukskat', 'Stars are earned from hunger 4, not 5, and a house can hold five.': 'Sterren verdien je al vanaf honger 4, en een huis kan er vijf dragen.',
+  'Extra crate': 'Extra krat', '+3 bowls every night.': 'Elke avond 3 kommen erbij.',
+  'Steam whistle': 'Stoomfluit', 'A house ordering pizza still pays 3, sheepishly.': 'Een huis dat pizza bestelt, betaalt toch 3. Beschaamd.',
+  'Pot': 'Pan', 'Bell': 'Bel', 'Lantern': 'Lampion', 'Kit': 'Spullen',
+  // nights
+  'Opening Night': 'Eerste avond', 'One pot tonight: curry. A house at hunger 5 that you miss orders pizza.': 'Vanavond één pan: kerrie. Een huis met honger 5 dat je overslaat, bestelt pizza.',
+  'Three Pots': 'Drie pannen', 'The pots take turns, stop by stop. Fourteen bowls must last all seven stops.': 'De pannen wisselen elkaar af, stop na stop. Met veertien kommen moet je alle zeven stops doen.',
+  'One Way': 'Eenrichtingsverkeer', 'The council has put up a sign. The cart may stay or move right, never left.': 'De gemeente heeft een bord neergezet. De kar mag blijven staan of naar rechts, nooit naar links.',
+  'Bakers’ Row': 'Bakkersrij', 'Numbers 4, 5 and 6 bake all night: they gain 2 hunger a stop.': 'Nummer 4, 5 en 6 bakken de hele nacht door: zij krijgen er 2 honger per stop bij.',
+  'Short Legs': 'Korte beentjes', 'A wheel squeaks. The cart moves at most three posts a stop.': 'Er piept een wiel. De kar komt hooguit drie palen ver per stop.',
+  'Sleepy End': 'Het slaperige eind', 'Numbers 1 and 2 had a late lunch and start at 0.': 'Nummer 1 en 2 hebben laat geluncht en beginnen op 0.',
+  'Street Party': 'Straatfeest', 'Every house at 5 or more comes to the cart, whatever the reach, and takes a bowl.': 'Elk huis met honger 5 of meer komt naar de kar, bereik of niet, en neemt een kom.',
+  'Pizza Scooter': 'Pizzascooter', 'After each stop the scooter calls on the hungriest house you did not feed, if it is at 4 or more. It drops to 0.': 'Na elke stop rijdt de scooter langs bij het hongerigste huis dat jij oversloeg, als dat op 4 of hoger staat. Het zakt naar 0.',
+  // neighbours
+  'Captain Vos': 'Kapitein Vos', 'Has sailed round the world twice and will not walk four posts for dinner.': 'Is twee keer de wereld rond gevaren en loopt geen vier palen voor zijn eten.',
+  'Mrs Jansen': 'Mevrouw Jansen', 'Says she is not hungry. Is holding a bowl.': 'Zegt dat ze geen trek heeft. Staat met een kom in haar handen.',
+  'Pip': 'Pip', 'Is supposed to be in bed. Is at the door in two seconds.': 'Hoort allang in bed te liggen. Staat binnen twee tellen aan de deur.',
+  'Granny Wu': 'Oma Wu', 'Made better noodles herself, in her day. Eats yours anyway.': 'Maakte vroeger zelf betere noedels. Eet de jouwe toch maar op.',
+  'Baker Bram': 'Bakker Bram', 'Bakes all night and has never once had bread for supper.': 'Bakt de hele nacht en heeft nog nooit brood als avondeten gehad.',
+  'Noor': 'Noor', 'Studies at night. The pizza number is taped to her door.': 'Studeert ’s nachts. Het nummer van de pizzeria hangt op haar deur.',
+  'Mr Finch': 'Meneer Vink', 'Has timed your last three rounds and has opinions.': 'Heeft je laatste drie rondes geklokt en vindt er iets van.',
+  'Madame Odile': 'Madame Odile', 'Wears the hat indoors. Tips in exact change.': 'Houdt binnen haar hoed op. Geeft fooi, gepast.',
+  'Uncle Sef': 'Oom Sef', 'Was asleep. Will be asleep again. Wants noodles in between.': 'Sliep al. Gaat zo weer slapen. Wil daartussen graag noedels.',
+  // the night
+  'No. {0}': 'nr. {0}', 'Go on': 'Verder', 'Take': 'Pakken', 'Open': 'Open', 'Change': 'Wisselen', 'Hurry': 'Sneller', 'Ring': 'Bellen', 'Middle': 'Midden',
+  '{0} to go on with night {1}': '{0} om verder te gaan met avond {1}', '{0} for a new street': '{0} voor een nieuwe straat', '{0} to open the cart': '{0} om de kar te openen',
+  'NIGHT {0}': 'AVOND {0}', 'a tricky one': 'een lastige', 'NIGHT {0} OF {1}': 'AVOND {0} VAN {1}',
+  'One way: the cart may stay or move right, never left.': 'Eenrichtingsverkeer: de kar mag blijven staan of naar rechts, nooit naar links.', 'Short legs: at most three posts a stop.': 'Korte beentjes: hooguit drie palen per stop.',
+  'no bowl': 'geen kom', 'free bowl': 'gratis kom', 'a regular!': 'vaste klant!', 'Nobody': 'Niemand', 'The bowls are gone.': 'De kommen zijn op.', 'Not a door opened.': 'Er ging geen deur open.',
+  '{0} of {1} tonight': '{0} van {1} vanavond', 'TARGET MET': 'DOEL GEHAALD', 'The rest is gravy.': 'De rest is mooi meegenomen.', 'pizza!': 'pizza!', 'scooter!': 'scooter!', 'pizza': 'pizza', 'scooter': 'scooter',
+  'of {0}': 'van {0}', 'Stop {0} of {1}': 'Stop {0} van {1}', 'Bowls {0}': 'Kommen {0}', 'reach {0}': 'bereik {0}', 'next': 'straks', 'then': 'daarna', 'used': 'gebruikt', 'ON for this stop': 'AAN voor deze stop', 'ready': 'klaar',
+  'Number {0}, {1}.': 'Nummer {0}, {1}.', 'Loves {0}.': 'Is dol op {0}.', 'Post {0}': 'Paal {0}', 'extra stop': 'extra stop', 'for 1 bowl': 'voor 1 kom', 'for {0} bowls': 'voor {0} kommen', 'Nobody in reach is hungry.': 'Binnen bereik heeft niemand honger.', 'No bowls left. Ring to pass the stop.': 'De kommen zijn op. Bel om de stop over te slaan.',
+  '1 door gets no bowl.': '1 deur krijgt geen kom.', '{0} doors get no bowl.': '{0} deuren krijgen geen kom.', 'A star for {0}.': 'Een ster voor {0}.', 'Pizza after this stop: {0}.': 'Pizza na deze stop: {0}.', 'The whistle shames {0} out of them.': 'Dankzij de fluit betalen ze toch nog {0}. Beschaamd.', 'The scooter calls at {0}.': 'De scooter rijdt langs bij {0}.',
+  // hints
+  'Tap Hurry to count faster.': 'Tik op Sneller om vlugger te tellen.', '{0} hurries the counting along.': 'Met {0} gaat het tellen vlugger.',
+  'Tap a house to push the cart there. Number 5 is at hunger 5: miss it and it orders pizza.': 'Tik op een huis om de kar erheen te duwen. Nummer 5 heeft honger 5: sla het over en het bestelt pizza.',
+  '{0} push the cart. Number 5 is at hunger 5: miss it and it orders pizza.': '{0} duwen de kar. Nummer 5 heeft honger 5: sla het over en het bestelt pizza.',
+  'Tap Ring. Every door in reach with any hunger takes a bowl.': 'Tik op Bellen. Elke deur binnen bereik die honger heeft, neemt een kom.', '{0} rings the bell. Every door in reach with any hunger takes a bowl.': '{0} luidt de bel. Elke deur binnen bereik die honger heeft, neemt een kom.',
+  'Lit panes are hunger. Hungrier pays better: 1, 3, 6, 10, 15. The coin sign says what a house pays now.': 'Verlichte ruitjes zijn honger. Meer honger betaalt beter: 1, 3, 6, 10, 15. Op de munt staat wat een huis nu betaalt.',
+  'A flag like the pot on the fire: that house loves this pot and pays double.': 'Een vlag in de kleur van de pan op het vuur: dat huis is dol op deze pan en betaalt dubbel.',
+  'Feed a house at hunger 5 and it becomes a regular: a star, worth +2 every time.': 'Bedien een huis bij honger 5 en het wordt vaste klant: een ster, elke keer goed voor +2.',
+  'A house that has just reached 5 is ripe for exactly one more stop.': 'Een huis dat net op 5 staat, wacht nog precies één stop. Daarna belt het de pizzeria.',
+  'Make {0} by the seventh stop or a pot goes cold. Three cold pots and you go home.': 'Haal {0} bij de zevende stop, anders wordt er een pan koud. Drie koude pannen en je gaat naar huis.',
+  'Now bowls count: {0} for seven stops, and a peckish door still takes one.': 'Nu tellen de kommen: {0} voor zeven stops, en ook een deur met een beetje trek neemt er één.',
+  'The pots take turns. Top right: the pot on the fire, the next, and the one after.': 'De pannen wisselen elkaar af. Rechtsboven: de pan op het vuur, de volgende, en die daarna.',
+  'Curious about a neighbour? Walk up to the door: W A S D, or the left stick.': 'Benieuwd naar een buur? Loop naar de deur: W A S D, of de linkerstick.',
+  'Tap the gong, top right: reach +2 for one stop.': 'Tik rechtsboven op de gong: bereik +2 voor één stop.', '{0} sounds the gong: reach +2 for one stop.': '{0} slaat de gong: bereik +2 voor één stop.',
+  'Tap the bicycle bell, top right, for an extra stop.': 'Tik rechtsboven op de fietsbel voor een extra stop.', '{0} rings the bicycle bell: an extra stop.': '{0} rinkelt de fietsbel: een extra stop.',
+  // between nights
+  'That was the third. The cart goes home.': 'Dat was de derde. De kar gaat naar huis.', 'Eight nights done. The whole crescent is fed.': 'Acht avonden gedaan. De hele steeg heeft gegeten.',
+  'The pots stay warm': 'De pannen blijven warm', 'A pot goes cold': 'Er wordt een pan koud', '{0} over the target.': '{0} boven het doel.', '{0} short. Cold pots: {1} of {2}.': '{0} te weinig. Koude pannen: {1} van {2}.',
+  'Pizzas ordered behind your back: {0}': 'Pizza’s, achter je rug om besteld: {0}', 'bowls left over: {0}': 'kommen over: {0}', '{0} to go on': '{0} om verder te gaan',
+  'BEFORE NIGHT {0}': 'VOOR AVOND {0}', 'Something new for the cart': 'Iets nieuws voor de kar', 'Take one. The other two go back under the tarpaulin.': 'Kies er één. De andere twee gaan terug onder het zeil.',
+  'Tap one to look, tap it again to take it.': 'Tik om te kijken, tik nog eens om te pakken.', '{0} {1} choose · {2} takes it': '{0} {1} kiezen · {2} pakt',
+  'Seven stops, {0} bowls, {1} to make.': 'Zeven stops, {0} kommen, {1} te halen.', 'Target {0} · {1} bowls · cold pots {2} of {3}': 'Doel {0} · {1} kommen · koude pannen {2} van {3}',
+  'Stop {0}': 'Stop {0}', 'in the cart': 'in de kar', 'Open the cart': 'Open de kar', 'Tap a pot or a lantern to change it.': 'Tik op een pan of lampion om te wisselen.',
+  '{0} {1} choose · {2} {3} change · {4} on “Open the cart” begins': '{0} {1} kiezen · {2} {3} wisselen · {4} op ‘Open de kar’ begint',
+  'THE CRESCENT IS FED': 'DE STEEG HEEFT GEGETEN', 'Eight nights, {0} in the tin and {1} stars on the doors. The pizza scooter has asked about a job.': 'Acht avonden, {0} in het blik en {1} sterren op de deuren. De pizzascooter heeft naar werk geïnformeerd.',
+  'THREE COLD POTS': 'DRIE KOUDE PANNEN', 'The cart goes home after night {0} with {1} in the tin. Somewhere a pizza box is being opened.': 'De kar gaat na avond {0} naar huis met {1} in het blik. Ergens wordt een pizzadoos opengemaakt.',
+};
+// ---- VIEW: the crescent, the cart, and everything the rules decided, acted out.
+const R_WALL = 13, ARC = 0.235, EYE_HOME = 2.7, EYE_WALK = 1.65, PITCH = 0.1;
+const say = n => Math.round(n).toLocaleString(lang), k_ = (key, label) => `<span class="key" data-key="${key}">${tr(label)}</span>`, touchy = () => INPUT.device === 'touch';
+const houseNo = i => tr('No. {0}', i + 1), potName = id => tr(PIECES[id].name), chip = id => `<i class="chip" style="background:${potColor(id)}"></i>`;
+// A point before the wall: k is a house (it may lie between two), lx along the front, lz out from it.
+const spot = (k, lx = 0, lz = 0) => { const a = (k - MID) * ARC, r = R_WALL - lz; return [Math.sin(a) * r + Math.cos(a) * lx, -Math.cos(a) * r + Math.sin(a) * lx]; };
+let houses = [], cart, cartLight, scooter, tagEls = [], moon, time = 0, D = 9;
+const PARKED = 9.25;
+let sel = MID, cartAt = MID, home = true, going = false, lookFree = 0, reading = -1, pv = null, pvKey = '', opt = { gong: false, bike: false }, acting = null, hurry = false, lock = 0;
+let panel = null, cursor = 0, panelTap = null, canvasTap = null, press = null, refused = '', refusedFor = 0, stampFor = 0, bellSwing = 0, scooterAt = PARKED, scooterTo = PARKED, running = 0, metShown = false;
+let shown = { h: Array(HOUSES).fill(0), stars: Array(HOUSES).fill(0), bowls: 0, took: 0 };
+let cardText = '', rackText = '', billText = '', hintText = '', panelText = '', spokenTo = '';
+let LIT, UNLIT, STAR_ON, STAR_OFF;
+
+window.CONTROLS = () => {
+  const menu = { x: 'n', lb: 'l' };
+  if (panel) { const f = panel === 'setup' ? fieldsOf()[cursor] : null; return { menu, walk: false, pad: {}, touch: [['Space', tr(panel === 'tally' ? 'Go on' : panel === 'pick' ? 'Take' : f?.t === 'go' ? 'Open' : 'Change')]] }; }
+  if (acting) return { menu, walk: false, pad: {}, touch: [['Space', tr('Hurry')]] };
+  return { menu, walk: true, pad: { lb: 'ArrowLeft', rb: 'ArrowRight', x: 'g', y: 'b', b: 'h' }, touch: [['Space', tr('Ring')], ...(home ? [] : [['h', tr('Middle')]])] };
+};
+// What is on screen now, for the band.
+function mood() {
+  if (state === 'title' || !G) return 'title'; if (panel || G.phase !== 'night') return 'calm'; if (FEATURES[feature(G)].boss) return 'boss';
+  const n = G.n, behind = n.took < targetOf(G) * n.stop / STOPS * 0.8; return n.stop >= 3 && (behind || n.bowls <= 2) ? 'tense' : 'calm';
+}
+// Every scoring sound: one rising step number, one line for its pitch.
+function chime(step, kind = 'bowl') {
+  const f = BAND.rung(step, 19);
+  if (kind === 'bowl') { sound(f, 0.22, 'triangle', f, 0.14); noise(0.03, 0.06, 6000); }
+  else if (kind === 'fav') { sound(f, 0.3, 'sine', f, 0.1); sound(f * 2, 0.4, 'sine', f * 2, 0.05); }
+  else if (kind === 'star') { sound(f, 0.14, 'square', f, 0.035); sound(f * 1.5, 0.35, 'sine', f * 1.5, 0.07); }
+  else if (kind === 'tick') sound(f, 0.07, 'triangle', f, 0.07);
+  else if (kind === 'bell') { sound(f, 0.7, 'sine', f, 0.12); sound(f * 2.76, 0.3, 'sine', f * 2.76, 0.04); }
+}
+
+function build() {
+  grain = paperTexture(); inkMaterial = new THREE.MeshBasicMaterial({ color: INK });
+  const deep = DARK ? mix('green', '#000000', 0.25) : shade(PALETTE.green, 0.35);
+  for (const [k, v] of Object.entries({ paper: PAPER, ink: INK, lamp: LAMP, warm: WARM, plum: PLUM, red: DARK ? shade(PALETTE.red, 0.25) : shade(PALETTE.red, 0.1), deep })) document.documentElement.style.setProperty(`--${k}`, v);
+  if (INPUT.lite) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  camera.fov = 50; camera.far = 170; camera.updateProjectionMatrix();
+  const dusk = mix('magenta', 'background', DARK ? 0.72 : 0.55), glowLow = mix(mix('orange', 'magenta', 0.45), 'background', DARK ? 0.55 : 0.5);
+  setSky(dusk, glowLow, 34, 120);
+  const hemi = scene.children.find(c => c.isHemisphereLight); hemi.intensity = DARK ? 0.62 : 0.85; sun.intensity = DARK ? 0.75 : 1.05; sun.position.set(-9, 15, 16);
+  const size = INPUT.lite ? 1024 : 2048; sun.shadow.mapSize.set(size, size); Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 14, bottom: -14, near: 1, far: 60 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; sun.target.position.set(0, 0, -6); scene.add(sun.target);
+  const stone = cobbles(); stone.repeat.set(26, 26);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(110, 110).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: stone, color: mix(PLUM, 'background', 0.35), roughness: 1 })); floor.receiveShadow = true; scene.add(floor);
+  LIT = stock(LAMP, DARK ? 1 : 0.5); UNLIT = stock(DARK ? mix('background', '#000000', 0.3) : mix('foreground', 'background', 0.3)); STAR_ON = stock(LAMP, DARK ? 0.9 : 0.35); STAR_OFF = stock(DARK ? mix('background', 'foreground', 0.22) : mix('background', 'foreground', 0.4));
+  for (let i = 0; i < HOUSES; i++) {
+    const o = makeHouse(i), [x, z] = spot(i); o.g.position.set(x, 0, z); o.g.rotation.y = -(i - MID) * ARC; scene.add(o.g);
+    o.who = makeNeighbour(i); o.who.g.position.set(DX, 0, 0.3); o.who.g.scale.setScalar(0.001); o.g.add(o.who.g);
+    o.post = makePost(); o.post.g.position.set(-1.52, 0, 0.5); o.g.add(o.post.g);
+    if (i < HOUSES - 1) for (let k = 0; k < 3; k++) cut(o.g, oval(0.13, 0.17), k % 2 ? LAMP : 'red', [1.25 + k * 0.36, 5.95 - Math.sin((k + 1) / 4 * Math.PI) * 0.3 + (HEIGHTS[i + 1] - HEIGHTS[i]) * (k + 1) / 4 * 0.2, 0.4], { glow: DARK ? 0.9 : 0.25, ink: 0.02, thick: 0.03 });
+    Object.assign(o, { open: 0, openTo: 0, out: 0, outTo: 0, hop: 0, pizzaT: 0, key: '' }); houses.push(o);
+  }
+  cart = makeCart(); cart.g.scale.setScalar(0.8); scene.add(cart.g);
+  cartLight = new THREE.PointLight(WARM, DARK ? 22 : 8, 11, 2); scene.add(cartLight);
+  const far = new THREE.Group(); scene.add(far); makeSkyline(far, 30, -1.75, 1.75, mix(PLUM, 'background', DARK ? 0.6 : 0.5)); makeSkyline(far, 22, -2.6, -1.2, mix(PLUM, 'background', 0.4)); makeSkyline(far, 22, 1.2, 2.6, mix(PLUM, 'background', 0.4));
+  moon = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40), new THREE.MeshBasicMaterial({ color: BONE, fog: false })); moon.position.set(-26, 31, -70); scene.add(moon);
+  scooter = makeScooter(); scooter.visible = false; scooter.scale.x = -1; scene.add(scooter);
+  for (let i = 0; i < HOUSES; i++) { const set = {}; for (const kind of ['num', 'coin', 'pay']) { const el = document.createElement('div'); el.className = kind; $('tags').append(el); set[kind] = { el, text: '', cls: kind }; } tagEls.push(set); }
+  buildSparks(); if (!INPUT.lite) buildGlow();
+  const mc = motes.geometry.attributes.color, mp = motes.geometry.attributes.position, warm = new THREE.Color(LAMP); for (let i = 0; i < mc.count; i++) { mc.setXYZ(i, warm.r, warm.g, warm.b); mp.setXYZ(i, scatter(-12, 12), scatter(0.2, 6), scatter(-11, 6)); } mc.needsUpdate = true;
+  $('tongue').addEventListener('pointerdown', () => { _unlockSound(); screenInput('l'); });
+  $('panel').addEventListener('pointerdown', e => { const el = e.target.closest('[data-f]'); if (el) panelTap = Number(el.dataset.f); });
+  renderer.domElement.addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 12 && performance.now() - press.t < 500) canvasTap = { x: e.clientX, y: e.clientY }; press = null; });
+  addEventListener('pointermove', () => { if (dragging && home) lookFree = 3; });
+}
+function resized() {
+  uiScale(); if (innerHeight <= 500) { U = Math.max(U, innerHeight / 31); $('ui').style.fontSize = `${U}px`; }   // a phone held sideways: fewer, larger words
+  const half = Math.atan(Math.tan(camera.fov / 2 * Math.PI / 180) * camera.aspect) * 0.87, a = 4 * ARC, xe = Math.sin(a) * R_WALL + Math.cos(a) * HW;
+  D = Math.max(3, xe / Math.tan(half) - Math.cos(a) * R_WALL); if (home) me.z = D;
+  if (innerHeight <= 500) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.07, innerWidth, innerHeight); else camera.clearViewOffset();   // on a phone the street sits a little higher, clear of the thumbs
+}
+
+// ---- saving
+const readable = s => !!s && s.v === 1 && Array.isArray(s.n?.h) && s.n.h.length === HOUSES && Array.isArray(s.plan) && ['night', 'tally', 'pick', 'setup'].includes(s.phase);
+function saveGame() { if (!FIXED_SEED && state === 'playing' && G.phase !== 'over') saved.set('state', G); }
+function clearSaved() { if (!FIXED_SEED) saved.remove('state'); }
+function titleLine() {
+  const s = FIXED_SEED ? null : saved.get('state', null);
+  $('begin').innerHTML = readable(s) ? `${tr('{0} to go on with night {1}', k_('Space', 'Space'), s.night + 1)} · ${tr('{0} for a new street', k_('n', 'N'))}` : tr('{0} to open the cart', k_('Space', 'Space'));
+  $('tongue').innerHTML = `${touchy() ? '' : `${k_('l', 'L')} `}${Object.entries(LANGUAGES).map(([l, name]) => l === lang ? `<b>${name}</b>` : name).join(' \u00b7 ')}`;
+}
+// After a change of language: every text written before is forgotten, and written again.
+function relabel() { spokenTo = INPUT.device; cardText = rackText = billText = hintText = panelText = '\u0000'; for (const set of tagEls) for (const t of Object.values(set)) t.text = '\u0000'; titleLine(); }
+function screenInput(key) {
+  if (key === 'l' && state === 'title') { setLang(nextLang()); sound(392, 0.1, 'triangle', 587, 0.08); return true; }
+  if (key === 'n' && state === 'title') { clearSaved(); startRound(); return true; }
+  return false;
+}
+function reset() {
+  clearQueue(); acting = null; hurry = false; panel = null; pv = null; pvKey = ''; opt = { gong: false, bike: false }; refusedFor = 0; stampFor = 0; shake = 0; running = 0; lock = 0.3; $('floats').innerHTML = ''; $('stamp').className = ''; $('fade').style.opacity = 0;
+  const s = FIXED_SEED ? null : saved.get('state', null);
+  if (readable(s)) G = s; else { newGame(Math.floor(random() * 4294967296)); G.v = 1; }
+  sel = cartAt = G.n.post; home = true; going = false; Object.assign(me, { x: 0, z: D, yaw: 0, pitch: PITCH, eye: EYE_HOME }); scooterAt = scooterTo = PARKED;
+  for (const o of houses) Object.assign(o, { open: 0, openTo: 0, out: 0, outTo: 0, hop: 0, pizzaT: 0 });
+  syncShown(); score = G.total + (G.phase === 'night' ? G.n.took : 0);
+  if (G.phase === 'night') nightBanner(); else openPanel(G.phase);
+  titleLine();
+}
+function syncShown() {
+  const between = G.phase === 'pick' || G.phase === 'setup';
+  shown = { h: [...(between ? G.next : G.n.h)], stars: [...(between ? G.stars : G.n.stars)], bowls: between ? bowlsFor(G) : G.n.bowls, took: between ? 0 : G.n.took }; metShown = shown.took >= targetOf(G);
+}
+function showStamp(text, small = '', seconds = 1.6) { const el = $('stamp'); el.innerHTML = `${text}${small ? `<small>${small}</small>` : ''}`; el.className = acting ? 'on pop low' : 'on pop'; void el.offsetWidth; stampFor = seconds; }   // low: on a phone the count sits under the doors, clear of the numbers rising from them
+function nightBanner() { const f = FEATURES[feature(G)]; showStamp(tr('NIGHT {0}', G.night + 1), `${tr(f.name)}${f.boss ? ` \u00b7 ${tr('a tricky one')}` : ''}`, 2.2); }
+
+// ---- the night: choosing a post, and ringing
+function refuse(why) { refused = why; refusedFor = 2.6; sound(147, 0.16, 'square', 110, 0.06); }
+function whyNot(i) { const f = feature(G); return f === 'oneway' && i < G.n.post ? tr('One way: the cart may stay or move right, never left.') : f === 'legs' ? tr('Short legs: at most three posts a stop.') : ''; }
+function setSel(i) {
+  if (i < 0 || i >= HOUSES) return false; if (!allowed(G, i)) { refuse(whyNot(i)); return false; }
+  if (i !== sel) { sel = i; noise(0.1, 0.05, 380); } return true;
+}
+function toggle(id) { if (!has(G, id) || G.n.used[id]) return; opt[id] = !opt[id]; chime(opt[id] ? 7 : 3, 'tick'); }
+function goHome() { going = !home; me.yaw = Math.atan2(Math.sin(me.yaw), Math.cos(me.yaw)); }
+const canStand = (x, z) => { const [cx, cz] = spot(sel, -0.9, 1.35); return (Math.hypot(x, z) < 10.4 || (z > 0 && Math.abs(x) < 10.4 && z < D + 4)) && Math.hypot(x - cx, z - cz) > 3.2; };
+function preview() {
+  const key = [G.n.rings, sel, opt.gong, opt.bike, G.night].join(); if (key !== pvKey || !pv) { pvKey = key; pv = resolve(G, G.n, sel, opt); } return pv;
+}
+function doRing() {
+  const r = ring(G, sel, opt); if (!r) { refuse(whyNot(sel)); return; }
+  acting = r; hurry = false; opt = { gong: false, bike: false }; saveGame(); goHome(); running = 0; $('floats').innerHTML = '';
+  const over = (text, point, lift, color, size, seconds) => { tmp.copy(point).project(camera); if (tmp.z < 1) float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight - lift * parseFloat(getComputedStyle($('floats')).fontSize), color, size, seconds); };   // the same spot, a line higher
+  const stepOut = d => houses[d.i].g.localToWorld(new THREE.Vector3(DX, 2.3, 1.1)), doorOf = i => houses[i].g.localToWorld(new THREE.Vector3(DX, 1.4, 1.0));
+  for (const o of houses) { o.openTo = 0; o.outTo = 0; }
+  then(0.45, () => { bellSwing = 1; chime(10, 'bell'); if (r.gong) { sound(98, 1.2, 'sine', 92, 0.2); noise(0.5, 0.08, 900); } if (r.bike) { chime(12, 'tick'); then(0.12, () => chime(12, 'tick')); } INPUT.rumble(0.3, 120); });
+  let k = 0;
+  for (const d of r.doors) {
+    const o = houses[d.i], step = d.h + k;
+    if (!d.served) { then(0.3, () => { o.openTo = 1; o.outTo = 0.45; floatAt(tr('no bowl'), stepOut(d), bright('red'), 1.3); sound(165, 0.18, 'triangle', 123, 0.08); }); continue; }
+    k++;
+    then(d.fav || d.star ? 0.3 : 0.42, () => {
+      o.openTo = 1; o.outTo = 1; o.hop = 1; o.who.full.visible = true; shown.h[d.i] = r.next.h[d.i]; shown.bowls -= d.cost; const first = d.fav ? d.pay - d.base * d.mult / 2 : d.pay; running += first; chime(step, 'bowl');
+      const p = doorOf(d.i); burst(p.x, p.y, p.z, 'yellow', 10 + d.h * 4, 3); floatAt(`+${say(first)}`, stepOut(d), bright('yellow'), 1.5 + d.h * 0.12, 1.1); if (d.cost === 0) over(tr('free bowl'), stepOut(d), -1.9, PAPER, 1, 1.1);
+      showStamp(`+${say(running)}`, '', 9);
+    });
+    if (d.fav) then(d.star ? 0.26 : 0.36, () => { running += d.base * d.mult / 2; chime(step + 2, 'fav'); const p = doorOf(d.i); burst(p.x, p.y + 0.6, p.z, 'magenta', 26, 4.5); burst(p.x, p.y + 0.6, p.z, PAPER, 12, 3); over(`\u00d72 = ${say(d.pay)}`, stepOut(d), 3.7, PAPER, 1.7, 1.1); showStamp(`+${say(running)}`, '', 9); INPUT.rumble(0.25, 80); });
+    if (d.star) then(0.36, () => { shown.stars[d.i] = r.next.stars[d.i]; chime(step + 4, 'star'); const p = houses[d.i].g.localToWorld(new THREE.Vector3(DX, 2.52, 0.4)); burst(p.x, p.y, p.z, 'yellow', 14, 2); over(tr('a regular!'), stepOut(d), d.fav ? 6.6 : 3.5, bright('yellow'), 1.15, 1.2); });
+  }
+  if (!r.fed) then(0.5, () => { showStamp(tr('Nobody'), r.doors.length ? tr('The bowls are gone.') : tr('Not a door opened.'), 9); sound(196, 0.3, 'triangle', 147, 0.08); });
+  // the takings roll up
+  then(0.25, () => { const from = shown.took, to = r.next.took; if (to > from) for (let s = 0; s < 6; s++) then(0.07, () => { shown.took = Math.round(from + (to - from) * (s + 1) / 6); chime(4 + s, 'tick'); }); });
+  then(0.3, () => {
+    shown.took = r.next.took; showStamp(`+${say(r.total)}`, tr('{0} of {1} tonight', say(r.next.took), say(nightTarget())), 1.5);
+    if (!metShown && r.next.took >= nightTarget()) { metShown = true; then(0.5, () => { showStamp(tr('TARGET MET'), tr('The rest is gravy.'), 1.5); for (const [s, at] of [[5, 0], [7, 0.1], [9, 0.2]]) then(at ? 0.1 : 0, () => chime(s, 'fav')); for (let n = 0; n < 5; n++) burst(scatter(-8, 8), scatter(6, 9), -11, n % 2 ? 'yellow' : 'red', 40, 6); shake = 0.25; INPUT.rumble(0.7, 260); }); }
+  });
+  then(0.35, () => { for (const o of houses) { o.outTo = 0; o.openTo = 0; } });
+  // the windows relight, pane by pane, along the whole street
+  for (let i = 0; i < HOUSES; i++) if (!r.pizza.includes(i) && i !== r.scooter) then(0.055, () => { if (shown.h[i] !== r.next.h[i]) { shown.h[i] = r.next.h[i]; noise(0.025, 0.05, 5200); } houses[i].who.full.visible = false; });
+  for (const i of r.pizza) then(0.6, () => {
+    const o = houses[i], p = o.g.localToWorld(new THREE.Vector3(-0.25, 5.45, 1.0)); o.pizzaT = 1.5; shown.h[i] = 0; shown.stars[i] = r.next.stars[i]; sound(247, 0.38, 'sawtooth', 220, 0.09); sound(123, 0.38, 'square', 110, 0.03);
+    floatAt(tr('pizza!'), p.clone().setY(6.6), bright('red'), 1.5, 1.3); if (has(G, 'whistle')) { then(0.25, () => { floatAt(`+${say(3)}`, p.clone().setY(4.6), bright('yellow'), 1.3); chime(2, 'tick'); }); }
+  });
+  if (r.scooter >= 0) { then(0.75, () => { scooterTo = r.scooter + 0.3; sound(494, 0.12, 'square', 494, 0.05); then(0.16, () => sound(494, 0.18, 'square', 494, 0.05)); }); then(0.7, () => { shown.h[r.scooter] = 0; houses[r.scooter].pizzaT = 1.2; floatAt(tr('scooter!'), houses[r.scooter].g.localToWorld(new THREE.Vector3(0, 6.6, 1)), bright('red'), 1.4, 1.3); scooterTo = PARKED; }); }
+  then(0.25, () => { acting = null; hurry = false; pv = null; lock = 0.4; syncShown(); score = G.total + (G.phase === 'night' ? G.n.took : 0); if (G.phase === 'tally') openPanel('tally'); });
+}
+const nightTarget = () => TARGETS[G.phase === 'tally' ? G.last.night : G.night];
+
+// ---- between nights: the tally, the stall, the setting up
+function openPanel(kind) { stampFor = 0.01; panel = kind; cursor = 0; lock = 0.45; panelText = '\u0000'; panelTap = null; if (kind !== 'tally') syncShown(); goHome(); }
+const INFO = id => ['bell', 'kit'].includes(PIECES[id].kind);
+function fieldsOf() { return [...[0, 1, 2].map(slot => ({ t: 'pot', slot })), ...G.hang.map((l, k) => ({ t: 'hang', k })), ...Object.keys(G.own).filter(INFO).map(id => ({ t: 'info', id })), { t: 'go' }]; }
+function change(f, d) {
+  if (f.t === 'pot') { const mine = POTS.filter(id => G.own[id]), id = mine[(mine.indexOf(G.pots[f.slot]) + d + mine.length) % mine.length]; if (id === G.pots[f.slot]) return; if (!setPot(G, f.slot, id)) swapPots(G, f.slot, G.pots.findIndex((p, j) => j !== f.slot && p === id)); }
+  else if (f.t === 'hang') { const free = [null, ...Array.from({ length: HOUSES }, (_, i) => i).filter(i => !G.hang.some((l, j) => j !== f.k && l.at === i))]; hangOn(G, f.k, free[(free.indexOf(G.hang[f.k].at) + d + free.length) % free.length]); }
+  else return;
+  noise(0.04, 0.06, 3000); chime(3, 'tick'); saveGame(); panelText = '\u0000';
+}
+function panelInput() {
+  if (lock > 0) { panelTap = null; return; }
+  const dx = (wasPressed('next') ? 1 : 0) - (wasPressed('prev') ? 1 : 0), dy = (wasPressed('downv') ? 1 : 0) - (wasPressed('upv') ? 1 : 0); let go = wasPressed('action'); const tap = panelTap; panelTap = null;
+  if (panel === 'tally') { if (go || tap !== null) afterTally(); return; }
+  if (panel === 'pick') {
+    const n = G.offer.length; if (dx) { cursor = (cursor + dx + n) % n; noise(0.03, 0.05, 3000); panelText = '\u0000'; }
+    if (tap !== null) { if (tap === cursor) go = true; else { cursor = tap; panelText = '\u0000'; noise(0.03, 0.05, 3000); } }
+    if (go && take(G, cursor)) { chime(6, 'star'); saveGame(); openPanel('setup'); }
+    return;
+  }
+  const fields = fieldsOf(), n = fields.length;
+  if (dx) { cursor = (cursor + dx + n) % n; noise(0.03, 0.05, 3000); panelText = '\u0000'; }
+  if (tap !== null) { if (tap === cursor || fields[tap].t === 'go') { cursor = tap; go = true; } else { cursor = tap; panelText = '\u0000'; noise(0.03, 0.05, 3000); } }
+  const f = fields[cursor]; if (dy) change(f, dy);
+  if (go) { if (f.t !== 'go') change(f, 1); else if (openUp(G)) { panel = null; sel = cartAt = G.n.post; syncShown(); saveGame(); nightBanner(); chime(8, 'bell'); lock = 0.4; } }
+}
+function afterTally() {
+  proceed(G); lock = 0.4;
+  if (G.phase === 'over') { score = G.total; clearSaved(); const stars = G.stars.reduce((a, b) => a + b, 0); panel = null;
+    endRound(G.won, G.won ? { title: tr('THE CRESCENT IS FED'), detail: tr('Eight nights, {0} in the tin and {1} stars on the doors. The pizza scooter has asked about a job.', say(G.total), say(stars)) } : { title: tr('THREE COLD POTS'), detail: tr('The cart goes home after night {0} with {1} in the tin. Somewhere a pizza box is being opened.', G.last.night + 1, say(G.total)) });
+    INPUT.rumble(G.won ? 0.8 : 0.4, 400); titleLine(); return; }
+  saveGame(); openPanel('pick'); chime(5, 'tick');
+}
+const KIND = { pot: 'Pot', bell: 'Bell', lantern: 'Lantern', kit: 'Kit' };
+function strip() {
+  return `<div class="street">${shown.h.map((h, i) => { const lim = limitOf(G, i), l = hungAt(G, i); return `<div><b>${i + 1}</b><span class="pips">${Array.from({ length: lim }, (_, k) => `<i class="${k < h ? 'lit' : ''}"></i>`).join('')}</span><span class="fav">${chip(G.favs[i])} ${G.favs[i] === 'dumpling' ? tr('Dumpling') : potName(G.favs[i]).split(' ')[0]}</span><span class="st">${'\u2605'.repeat(shown.stars[i]) || '\u00b7'}</span><span class="lan">${l ? tr(PIECES[l].name).split(' ').at(-1) : ''}</span></div>`; }).join('')}</div>`;
+}
+function panelHtml() {
+  if (panel === 'tally') { const L = G.last, f = FEATURES[G.plan[L.night]], end = G.cold >= COLD_MAX ? tr('That was the third. The cart goes home.') : L.night >= NIGHTS - 1 ? tr('Eight nights done. The whole crescent is fed.') : '';
+    return `<h2><small>${tr('NIGHT {0} OF {1}', L.night + 1, NIGHTS)} \u00b7 ${tr(f.name).toUpperCase()}</small>${L.made ? tr('The pots stay warm') : tr('A pot goes cold')}</h2><p class="big">${say(L.took)} <small>${tr('of {0}', say(L.target))}</small></p>
+      <p>${L.made ? tr('{0} over the target.', say(L.took - L.target)) : tr('{0} short. Cold pots: {1} of {2}.', say(L.target - L.took), G.cold, COLD_MAX)} ${end}</p><p class="dim">${tr('Pizzas ordered behind your back: {0}', L.pizzas)} \u00b7 ${tr('bowls left over: {0}', L.left)}</p><p data-f="0">${tr('{0} to go on', k_('Space', 'Space'))}</p>`; }
+  if (panel === 'pick') return `<h2><small>${tr('BEFORE NIGHT {0}', G.night + 1)}</small>${tr('Something new for the cart')}</h2><p class="dim">${tr('Take one. The other two go back under the tarpaulin.')}</p>
+    <div class="opts">${G.offer.map((id, k) => `<div class="opt${k === cursor ? ' on' : ''}" data-f="${k}"><i>${tr(KIND[PIECES[id].kind])}</i><b>${PIECES[id].kind === 'pot' ? chip(id) + ' ' : ''}${tr(PIECES[id].name)}</b><span>${tr(PIECES[id].text)}</span></div>`).join('')}</div>${strip()}
+    <p class="dim">${touchy() ? tr('Tap one to look, tap it again to take it.') : tr('{0} {1} choose \u00b7 {2} takes it', k_('ArrowLeft', '\u2190'), k_('ArrowRight', '\u2192'), k_('Space', 'Space'))}</p>`;
+  const f = FEATURES[feature(G)], fields = fieldsOf(), at = fields[cursor];
+  const about = at.t === 'pot' ? `<b>${potName(G.pots[at.slot])}</b>: ${tr(PIECES[G.pots[at.slot]].text)}` : at.t === 'hang' ? `<b>${tr(PIECES[G.hang[at.k].id].name)}</b>: ${tr(PIECES[G.hang[at.k].id].text)}` : at.t === 'info' ? `<b>${tr(PIECES[at.id].name)}</b>: ${tr(PIECES[at.id].text)}` : tr('Seven stops, {0} bowls, {1} to make.', bowlsFor(G), say(targetOf(G)));
+  return `<h2><small>${tr('NIGHT {0} OF {1}', G.night + 1, NIGHTS)}${f.boss ? ` \u00b7 ${tr('a tricky one')}` : ''}</small>${tr(f.name)}</h2><p>${tr(f.note)}</p><p class="dim">${tr('Target {0} \u00b7 {1} bowls \u00b7 cold pots {2} of {3}', say(targetOf(G)), bowlsFor(G), G.cold, COLD_MAX)}</p>${strip()}
+    <div class="fields">${fields.map((x, k) => { const on = k === cursor ? ' on' : ''; if (x.t === 'pot') return `<div class="field${on}" data-f="${k}"><i>${tr('Stop {0}', ['1, 4, 7', '2, 5', '3, 6'][x.slot])}</i><b>${chip(G.pots[x.slot])} ${potName(G.pots[x.slot])}</b></div>`; if (x.t === 'hang') return `<div class="field${on}" data-f="${k}"><i>${tr(PIECES[G.hang[x.k].id].name)}</i><b>${G.hang[x.k].at === null ? tr('in the cart') : houseNo(G.hang[x.k].at)}</b></div>`; if (x.t === 'info') return `<div class="field${on}" data-f="${k}"><i>${tr(KIND[PIECES[x.id].kind])}</i><b>${tr(PIECES[x.id].name)}${G.own[x.id] > 1 ? ` \u00d7${G.own[x.id]}` : ''}</b></div>`; return `<div class="field go${on}" data-f="${k}">${tr('Open the cart')}</div>`; }).join('')}</div>
+    <p class="about">${about}</p><p class="dim">${touchy() ? tr('Tap a pot or a lantern to change it.') : tr('{0} {1} choose \u00b7 {2} {3} change \u00b7 {4} on \u201cOpen the cart\u201d begins', k_('ArrowLeft', '\u2190'), k_('ArrowRight', '\u2192'), k_('ArrowUp', '\u2191'), k_('ArrowDown', '\u2193'), k_('Space', 'Space'))}</p>`;
+}
+
+function update(dt) {
+  stepQueue(dt * (hurry ? 3.2 : 1));
+  if (panel) { canvasTap = null; panelInput(); return; }
+  if (acting) { canvasTap = null; if (wasPressed('action')) hurry = true; return; }
+  if (G.phase !== 'night') return;
+  if (wasPressed('prev')) setSel(sel - 1); if (wasPressed('next')) setSel(sel + 1);
+  if (wasPressed('gong')) toggle('gong'); if (wasPressed('bike')) toggle('bike'); if (wasPressed('home')) goHome();
+  if (canvasTap) { const t = canvasTap; canvasTap = null; let best = -1, bd = 1e9; houses.forEach((o, i) => { tmp.set(0, 3, 0); o.g.localToWorld(tmp).project(camera); if (tmp.z > 1) return; const x = (tmp.x + 1) / 2 * innerWidth, d = Math.abs(x - t.x); if (d < bd) { bd = d; best = i; } }); if (best >= 0 && bd < innerWidth * 0.09) setSel(best); }
+  const moved = walk(dt, 3.6, canStand);
+  if (moved > 0) { home = false; going = false; let near = -1, nd = 3.6; houses.forEach((o, i) => { const [x, z] = spot(i, -1.52, 0.5), d = Math.hypot(me.x - x, me.z - z); if (d < nd) { nd = d; near = i; } }); if (near >= 0 && near !== sel && allowed(G, near)) setSel(near); }
+  if (Math.abs(INPUT.look.x) + Math.abs(INPUT.look.y) > 0.1 && home) lookFree = 3;
+  if (wasPressed('action') && lock <= 0) doRing();
+}
+
+function setTag(t, text, cls, x, y, size) { if (t.text !== text) { t.text = text; t.el.innerHTML = text; } if (t.cls !== cls) { t.cls = cls; t.el.className = cls; } if (text) t.el.style.cssText = `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%);font-size:${size.toFixed(1)}px`; else if (t.el.style.display !== 'none') t.el.style.cssText = 'display:none'; }
+const px = v => { v.project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z < 1]; };
+function draw(dt) {
+  BAND.conduct();
+  time += dt; swell.value = time; const playing = state !== 'title', night = G.phase === 'night' && !panel, live = night && !acting && state !== 'title';
+  $('ui').classList.toggle('off', state === 'title'); lookFree = Math.max(0, lookFree - dt); refusedFor = Math.max(0, refusedFor - dt); lock = Math.max(0, lock - dt);   // by the clock on the wall, so a slow machine does not swallow a press
+  if (stampFor > 0 && (stampFor -= dt) <= 0) $('stamp').className = '';
+  if (spokenTo !== INPUT.device) relabel();
+  // the camera: at home in the middle, or wherever you have strolled
+  cartAt += (sel - cartAt) * (1 - Math.exp(-dt * 9));
+  if (home || going || state === 'title') {
+    const a = 1 - Math.exp(-dt * (going ? 4.5 : 3)), yawT = state === 'title' ? Math.sin(time * 0.25) * 0.16 : -(cartAt - MID) * ARC * 0.045;
+    if (going) { me.x += (0 - me.x) * a; me.z += (D - me.z) * a; if (Math.hypot(me.x, me.z - D) < 0.06) { going = false; home = true; } } else { me.x = 0; me.z = D; }
+    if (lookFree <= 0) { me.yaw += (yawT - me.yaw) * a; me.pitch += (PITCH - me.pitch) * a; } me.eye += (EYE_HOME - me.eye) * a;
+  } else me.eye += (EYE_WALK - me.eye) * (1 - Math.exp(-dt * 4));
+  placeEye();
+  // the cart
+  const [cx, cz] = spot(cartAt, -0.9, 1.35), ca = (cartAt - MID) * ARC; cart.g.position.set(cx, 0, cz); cart.g.rotation.y = -ca; for (const w of cart.wheels) w.rotation.z = -cartAt * 5.2;
+  cartLight.position.set(cx - Math.sin(ca) * 1.7, 2.6, cz + Math.cos(ca) * 1.7);
+  const stop = G.phase === 'night' ? G.n.stop : 0; cart.pots.forEach((p, k) => p.mats[0].color.set(potColor(potAt(G, stop + k))));
+  cart.puffs.forEach((m, k) => { const p = (time * 0.42 + k / 5) % 1; m.position.set(-0.5 + Math.sin(p * 6 + k * 2) * 0.16, 1.95 + p * 1.5, 0.22); m.scale.setScalar(0.6 + p * 1.5); m.material.opacity = 0.55 * (1 - p); });
+  cart.bowls.forEach((b, k) => { b.visible = k < shown.bowls; }); bellSwing = Math.max(0, bellSwing - dt * 1.4); cart.bell.rotation.z = Math.sin(time * 22) * bellSwing * 0.7;
+  cart.g.position.y = bellSwing > 0.8 ? (1 - bellSwing) * 0.5 : 0;
+  // the street
+  const p = live ? preview() : null; reading = -1;
+  if (!home && !going && live) { let nd = 7.5; houses.forEach((o, i) => { const [x, z] = spot(i, DX, 0.4), d = Math.hypot(me.x - x, me.z - z); if (d < nd) { nd = d; reading = i; } }); }
+  houses.forEach((o, i) => {
+    const h = shown.h[i], st = shown.stars[i], lim = limitOf(G, i), hung = hungAt(G, i), max = starMax(G), key = [h, st, lim, hung, max, G.favs[i]].join();
+    if (key !== o.key) { o.key = key;
+      o.panes.forEach((m, k) => { m.material = k < Math.min(5, h) ? LIT : UNLIT; }); o.attic.forEach((m, k) => { m.visible = lim > 5; m.material = k < h - 5 ? LIT : UNLIT; });
+      o.stars.forEach((m, k) => { m.visible = k < max; m.position.x = DX + (k - (max - 1) / 2) * (max > 3 ? 0.3 : 0.4); m.material = k < st ? STAR_ON : STAR_OFF; m.scale.setScalar(max > 3 ? 0.8 : 1); });
+      for (const id of POTS) o.flags[id].visible = id === G.favs[i]; o.hook.visible = !!hung; o.red.visible = hung === 'red'; o.fish.visible = hung === 'fish'; o.sign.visible = h > 0; }
+    const door = p?.doors.find(d => d.i === i);
+    if (live) { o.openTo = door ? 1 : 0; o.outTo = door ? 0.45 : 0; }
+    o.glow.visible = !!p && Math.abs(i - sel) <= p.reach; if (panel || !playing) { o.openTo = 0; o.outTo = 0; }
+    o.open += (o.openTo - o.open) * (1 - Math.exp(-dt * 12)); o.out += (o.outTo - o.out) * (1 - Math.exp(-dt * 10)); o.hop = Math.max(0, o.hop - dt * 2.6);
+    o.hinge.rotation.y = -o.open * 1.95; const w = o.who.g; w.visible = o.out > 0.03; w.scale.setScalar(Math.min(1, o.out * 2.4) || 0.001); w.position.set(DX, Math.sin(o.hop * Math.PI) * 0.3, 0.3 + Math.max(0, o.out - 0.42) * 1.5); o.who.arms.position.y += ((o.out > 0.7 ? 0.16 : 0) + Math.sin(time * 2.2 + i) * 0.015 - (o.who.arms.position.y - o.who.armY)) * Math.min(1, dt * 10);
+    w.rotation.z = Math.sin(time * 1.7 + i * 2) * 0.025;
+    o.pizzaT = Math.max(0, o.pizzaT - dt); const willPizza = !!p && p.pizza.includes(i), showBox = willPizza || o.pizzaT > 0; o.pizza.visible = showBox;
+    if (showBox) { o.pizza.position.y = 5.45 + (o.pizzaT > 1.15 ? (o.pizzaT - 1.15) * 14 : Math.sin(time * 3 + i) * 0.14); o.pizza.rotation.z = Math.sin(time * 2.2 + i) * 0.12; }
+    const isSel = i === sel && playing && !panel; o.post.halo.material.opacity += ((isSel ? 0.55 : 0.14) - o.post.halo.material.opacity) * Math.min(1, dt * 8); o.post.halo.scale.setScalar(isSel ? 1.25 + Math.sin(time * 4) * 0.06 : 1);
+    // what is written on the house
+    const T = tagEls[i]; tmp.set(DX, 1.45, 0.3); o.g.localToWorld(tmp); const [x1, y1, ok1] = px(tmp); tmp.set(DX, 2.45, 0.3); o.g.localToWorld(tmp); const [, y2] = px(tmp), ppm = Math.abs(y1 - y2), vis = playing && ok1;
+    setTag(T.num, vis && o.open < 0.3 ? String(i + 1) : '', 'num', x1, y1, Math.max(11, ppm * 0.5));
+    tmp.set(DX, 2.99, 0.3); o.g.localToWorld(tmp); const [x3, y3] = px(tmp); setTag(T.coin, vis && h > 0 ? say(PAY[Math.min(7, h)]) : '', 'coin', x3, y3, Math.max(11, ppm * 0.4));
+    let text = '', cls = 'pay';
+    if (door) { if (door.served) { const sums = door.mult > 1 || door.plus ? `<small>${say(door.base)}${door.mult > 1 ? `\u00d7${door.mult}` : ''}${door.plus ? `+${door.plus}` : ''}</small>` : ''; text = `+${say(door.pay)}${sums}`; if (door.fav) cls = 'pay fav'; } else { text = tr('no bowl'); cls = 'pay no'; } }
+    else if (p && (willPizza || p.scooter === i)) { text = willPizza ? tr('pizza') : tr('scooter'); cls = 'pay no'; }
+    tmp.set(0, door ? 5.3 : 6.5, 0.4); o.g.localToWorld(tmp); const [x4, y4] = px(tmp); setTag(T.pay, vis && text ? text : '', cls, x4, y4, Math.max(13, ppm * 0.62));
+  });
+  // the scooter, on its night
+  scooter.visible = playing && feature(G) === 'scooter' && G.phase === 'night'; if (scooter.visible) { const was = scooterAt; scooterAt += (scooterTo - scooterAt) * (1 - Math.exp(-dt * 5)); const [sx, sz] = spot(scooterAt, 0, 3.3); scooter.position.set(sx, Math.abs(Math.sin(time * 9)) * 0.03, sz); scooter.rotation.y = -(scooterAt - MID) * ARC; scooter.scale.x = scooterAt - was > 0.0005 ? 1 : scooterAt - was < -0.0005 ? -1 : scooter.scale.x; }
+  drawSparks(dt, time); const mp = motes.geometry.attributes.position; for (let k = 0; k < mp.count; k++) if (tmp.fromBufferAttribute(mp, k).distanceToSquared(camera.position) < 2) mp.setY(k, 6.5);   // a firefly in the eye would fill the window
+  drawHud(night, live, p);
+}
+function drawHud(night, live, p) {
+  const f = FEATURES[feature(G)], n = G.n, target = night || acting ? TARGETS[G.phase === 'tally' ? G.last.night : G.night] : targetOf(G);
+  // the night card
+  let html = '';
+  if (night || acting) html = `<h2><small>${tr('NIGHT {0} OF {1}', (G.phase === 'tally' ? G.last.night : G.night) + 1, NIGHTS)}</small><b>${tr(FEATURES[G.plan[G.phase === 'tally' ? G.last.night : G.night]].name)}</b></h2><div class="big">${say(shown.took)} <small>${tr('of {0}', say(target))}</small></div><div class="meter"><i class="${shown.took >= target ? 'made' : ''}" style="transform:scaleX(${Math.min(1, shown.took / target).toFixed(3)})"></i></div>
+    <div class="line"><span>${tr('Stop {0} of {1}', Math.min(STOPS, n.stop + (acting ? 0 : 1)), STOPS)}</span><span>${tr('Bowls {0}', shown.bowls)}</span><span>${Array.from({ length: COLD_MAX }, (_, k) => `<i class="cold${k < G.cold ? ' gone' : ''}"></i>`).join('')}</span></div>`;
+  if (html !== cardText) { cardText = html; $('card').innerHTML = html; $('card').classList.toggle('show', !!html); }
+  // the pots
+  html = '';
+  if (night || acting) { const s = Math.min(n.stop, STOPS - 1), now = potAt(G, s), reach = id => tr('reach {0}', PIECES[id].reach), left = STOPS - 1 - s;
+    html = `<div class="row now">${chip(now)} ${potName(now)} \u00b7 ${reach(now)}</div><div class="txt dim">${tr(PIECES[now].text)}</div>${left > 0 ? `<div class="row">${tr('next')}: ${chip(potAt(G, s + 1))} ${potName(potAt(G, s + 1))} \u00b7 ${reach(potAt(G, s + 1))}</div>` : ''}${left > 1 ? `<div class="row dim">${tr('then')}: ${chip(potAt(G, s + 2))} ${potName(potAt(G, s + 2))} \u00b7 ${reach(potAt(G, s + 2))}</div>` : ''}`;
+    for (const [id, key] of [['gong', 'g'], ['bike', 'b']]) if (has(G, id)) html += `<div class="bell${opt[id] ? ' on' : ''}"${touchy() ? ` data-key="${key}"` : ''}>${touchy() ? '' : k_(key, key.toUpperCase())} ${tr(PIECES[id].name)}: ${n.used[id] ? tr('used') : opt[id] ? tr('ON for this stop') : tr('ready')}</div>`;
+    const kit = Object.keys(G.own).filter(id => INFO(id) && id !== 'gong' && id !== 'bike').map(id => tr(PIECES[id].name)); if (kit.length) html += `<div class="kit dim">${kit.join(' \u00b7 ')}</div>`; }
+  if (html !== rackText) { rackText = html; $('rack').innerHTML = html; $('rack').classList.toggle('show', !!html); }
+  // the bill: what ringing here would do
+  html = '';
+  if (live && p) {
+    const fed = p.doors.filter(d => d.served), none = p.doors.length - fed.length, who = reading >= 0 ? `<div class="who"><b>${tr('Number {0}, {1}.', reading + 1, tr(NEIGHBOURS[reading].name))}</b> ${tr(NEIGHBOURS[reading].says)} ${tr('Loves {0}.', potName(G.favs[reading]).toLowerCase())}</div>` : '';
+    html = `${who}<div class="head">${tr('Post {0}', sel + 1)} \u00b7 ${potName(p.pot)}${p.gong ? ` + ${tr('Gong').toLowerCase()}` : ''}${p.bike ? ` \u00b7 ${tr('extra stop')}` : ''}</div>`;
+    html += fed.length ? `<div class="sum">${fed.length > 1 ? fed.map(d => say(d.pay)).join(' + ') + ' = ' : ''}${say(p.total - p.whistle)} <small>${p.bowls === 1 ? tr('for 1 bowl') : tr('for {0} bowls', p.bowls)}</small></div>` : `<div class="sum"><small>${n.bowls ? tr('Nobody in reach is hungry.') : tr('No bowls left. Ring to pass the stop.')}</small></div>`;
+    if (none) html += `<div class="warn bad">${none === 1 ? tr('1 door gets no bowl.') : tr('{0} doors get no bowl.', none)}</div>`;
+    const stars = fed.filter(d => d.star).map(d => d.i + 1); if (stars.length) html += `<div class="warn ok">${tr('A star for {0}.', tr('No. {0}', stars.join(', ')))}</div>`;
+    if (p.pizza.length) html += `<div class="warn bad">${tr('Pizza after this stop: {0}.', tr('No. {0}', p.pizza.map(i => i + 1).join(', ')))}${p.whistle ? ` ${tr('The whistle shames {0} out of them.', say(p.whistle))}` : ''}</div>`;
+    if (p.scooter >= 0) html += `<div class="warn bad">${tr('The scooter calls at {0}.', houseNo(p.scooter))}</div>`;
+  }
+  if (html !== billText) { billText = html; $('bill').innerHTML = html; $('bill').classList.toggle('show', !!html); }
+  // one hint at a time
+  html = '';
+  if (refusedFor > 0 && refused) html = refused;
+  else if (acting) html = G.night === 0 && !hurry && acting.next.rings < 3 ? (touchy() ? tr('Tap Hurry to count faster.') : tr('{0} hurries the counting along.', k_('Space', 'Space'))) : '';
+  else if (live) {
+    const r = n.rings, keys = `${k_('ArrowLeft', '\u2190')} ${k_('ArrowRight', '\u2192')}`;
+    if (G.night === 0) html = r === 0 ? (p.pizza.length ? (touchy() ? tr('Tap a house to push the cart there. Number 5 is at hunger 5: miss it and it orders pizza.') : tr('{0} push the cart. Number 5 is at hunger 5: miss it and it orders pizza.', keys)) : (touchy() ? tr('Tap Ring. Every door in reach with any hunger takes a bowl.') : tr('{0} rings the bell. Every door in reach with any hunger takes a bowl.', k_('Space', 'Space'))))
+      : r === 1 ? tr('Lit panes are hunger. Hungrier pays better: 1, 3, 6, 10, 15. The coin sign says what a house pays now.')
+      : r === 2 ? tr('A flag like the pot on the fire: that house loves this pot and pays double.')
+      : r === 3 ? tr('Feed a house at hunger 5 and it becomes a regular: a star, worth +2 every time.')
+      : r === 4 ? tr('A house that has just reached 5 is ripe for exactly one more stop.')
+      : tr('Make {0} by the seventh stop or a pot goes cold. Three cold pots and you go home.', say(targetOf(G)));
+    else if (G.night === 1) html = r === 0 ? tr('Now bowls count: {0} for seven stops, and a peckish door still takes one.', n.bowls) : r === 1 ? tr('The pots take turns. Top right: the pot on the fire, the next, and the one after.') : r === 2 ? tr('Curious about a neighbour? Walk up to the door: W A S D, or the left stick.') : '';
+    else if (r === 0) html = tr(f.note);
+    else if (r === 1 && has(G, 'gong') && !n.used.gong) html = touchy() ? tr('Tap the gong, top right: reach +2 for one stop.') : tr('{0} sounds the gong: reach +2 for one stop.', k_('g', 'G'));
+    else if (r === 1 && has(G, 'bike') && !n.used.bike) html = touchy() ? tr('Tap the bicycle bell, top right, for an extra stop.') : tr('{0} rings the bicycle bell: an extra stop.', k_('b', 'B'));
+  }
+  if (html !== hintText) { hintText = html; if (html) $('hint').innerHTML = html; $('hint').classList.toggle('show', !!html); }
+  // the panel
+  html = panel && state !== 'title' ? panelHtml() : '';
+  if (html !== panelText) { panelText = html; $('panel').innerHTML = html; $('panel').classList.toggle('show', !!html); $('panel').className = `slip${html ? ' show' : ''} ${panel ?? ''}`; }
+}
+
+// ---- THE MUSIC
+Object.assign(WORDS.nl, { Music: 'Muziek', off: 'uit', soft: 'zacht', normal: 'gewoon', loud: 'hard', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter' });
+const BAND = (() => {
+let heard = null; const onScreen = () => mood();
+// Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
+const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, midi = n => LETTER[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * (+n.at(-1) + 1);
+const tune = bars => bars.map(b => { const w = b.split(' '), out = []; for (let i = 0; i < w.length; i += 2) out.push([w[i] === '-' ? null : midi(w[i]), +w[i + 1]]); return out; });
+const KIND = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], o: [0, 3, 6, 9] };
+const chord = name => { const [, r, k] = name.match(/^([A-G][#b]?)(.*)$/), at = midi(`${r}2`), tones = KIND[k].map(i => at + i); return { root: at > 45 ? at - 12 : at, fifth: (at > 45 ? at - 12 : at) + KIND[k][2], comp: tones.map(m => { while (m < 54) m += 12; return m; }).sort((a, b) => a - b) }; };
+const song = s => ({ chords: s.chords.split(' ').map(chord), bars: tune(s.bars) });
+const total = s => { s.bars.forEach((b, i) => { const n = b.reduce((a, [, l]) => a + l, 0); if (n !== s.meter) throw new Error(`bar ${i + 1} has ${n} eighths, not ${s.meter}`); }); if (s.bars.length !== s.chords.length) throw new Error('chords and bars differ in number'); return s; };
+// Plays one bar; at(k) says when eighth k falls, so a score may swing.
+const sing = (bar, at, play) => { let k = 0; for (const [m, len] of bar) { if (m !== null) play(at(k), m, at(k + len) - at(k), k); k += len; } };
+// Soup's On: a lazy shuffle in G for a zither and an electric piano under the lamp posts. When the bowls run short it moves to E minor
+// and hurries; on a night with a name the pizza scooter turns up and the cart answers with a clavinet and hand drums.
+const LANTERN = total({ meter: 8, ...song({ chords: 'G G Em Em C C D7 D7 G Em C D7 Em C D7 G', bars: [
+  'D5 3 B4 1 D5 2 E5 2', 'D5 2 B4 2 A4 3 G4 1', 'E4 2 G4 2 B4 3 A4 1', 'G4 4 E4 2 - 2', 'E5 3 D5 1 E5 2 G5 2', 'E5 2 D5 2 B4 4', 'A4 2 B4 1 D5 3 B4 2', 'A4 6 - 2',
+  'B4 1 D5 1 E5 2 D5 2 B4 2', 'G5 3 E5 1 D5 2 B4 2', 'E5 2 G5 2 E5 3 D5 1', 'A4 2 D5 2 A4 2 B4 2', 'G4 2 B4 2 E5 4', 'E5 1 D5 1 B4 2 G4 2 A4 2', 'B4 3 A4 1 D5 2 A4 2', 'G4 6 - 2'] }) });
+const STEAM = total({ meter: 8, ...song({ chords: 'Em Em C C G G D7 D7 Em C G D7 C D7 G G', bars: [
+  'B4 4 E5 2 D5 2', 'B4 2 G4 2 E4 4', 'G4 2 A4 2 G4 2 E5 2', 'D5 3 E5 1 G5 4', 'G5 2 E5 1 D5 3 B4 2', 'D5 2 B4 2 G4 4', 'A4 3 B4 1 A4 2 F#4 2', 'A4 4 D5 2 - 2',
+  'E5 2 E5 1 G5 3 E5 2', 'E5 2 D5 2 C5 2 G4 2', 'B4 3 D5 1 G5 4', 'F#5 2 E5 2 D5 2 A4 2', 'G4 1 A4 1 C5 2 E5 2 G5 2', 'F#5 2 D5 2 A4 3 B4 1', 'G4 2 B4 2 D5 2 B4 2', 'G4 6 - 2'] }) });
+const HURRY = total({ meter: 8, ...song({ chords: 'Em Em Am Em C D Em Em Am Am Em Em C D B7 Em', bars: [
+  'E5 1 E5 1 G5 2 E5 1 D5 1 B4 2', 'E5 1 E5 1 G5 2 A5 2 G5 2', 'A5 1 G5 1 E5 2 C5 2 A4 2', 'B4 2 E5 2 B4 3 - 1', 'C5 1 E5 1 G5 2 E5 2 C5 2', 'D5 1 F#5 1 A5 2 F#5 2 D5 2', 'E5 2 G5 1 E5 1 B4 2 G4 2', 'E4 2 B4 2 E5 2 - 2',
+  'A4 1 C5 1 E5 2 A5 2 E5 2', 'C5 1 E5 1 A5 2 G5 1 E5 1 C5 2', 'B4 1 E5 1 G5 2 B5 2 G5 2', 'E5 2 D5 1 B4 1 G4 4', 'C5 2 E5 2 G5 1 E5 1 C5 2', 'D5 2 F#5 2 A5 1 F#5 1 D5 2', 'B4 1 D#5 1 F#5 2 A5 2 F#5 2', 'E5 6 - 2'] }) });
+const SCOOTER = total({ meter: 8, ...song({ chords: 'Em7 Em7 A7 A7 Em7 Em7 C D G G A7 A7 C D Em7 Em7', bars: [
+  'E5 1 - 1 G5 1 E5 1 - 1 D5 1 E5 2', 'B4 1 D5 1 E5 2 - 1 G5 1 E5 2', 'A5 1 - 1 G5 1 E5 1 - 1 C#5 1 E5 2', 'G5 1 E5 1 C#5 2 A4 2 - 2', 'E5 1 - 1 G5 1 E5 1 - 1 D5 1 E5 2', 'B5 1 A5 1 G5 2 - 1 E5 1 D5 2', 'E5 2 G5 1 E5 3 C5 2', 'F#5 2 A5 1 F#5 3 D5 2',
+  'G5 1 - 1 B5 1 G5 1 - 1 D5 1 G5 2', 'B5 2 A5 1 G5 1 D5 2 B4 2', 'A5 1 - 1 C#6 1 A5 1 - 1 E5 1 A5 2', 'G5 1 E5 1 C#5 1 E5 1 A5 2 - 2', 'C5 1 E5 1 G5 2 C6 2 G5 2', 'D5 1 F#5 1 A5 2 D6 2 A5 2', 'B5 1 A5 1 G5 1 E5 1 D5 1 E5 1 G5 2', 'E5 4 - 4'] }) });
+const beat = { title: 0.326, calm: 0.34, tense: 0.272, boss: 0.268 }, base = 196, STEPS = [0, 2, 4, 7, 9];
+const PIECE = {
+  mix: { title: 2.1, calm: 2.25, tense: 2.1, boss: 2.2 },
+  length: b => (beat[b.mood] ?? 0) * 8,
+  bars(b, I) {
+    const e = beat[b.mood], i = b.n % 16, verse = Math.floor(b.n / 16);
+    const swung = s => k => { const x = k % 2; return b.t + e * (k - x + (x < 1 ? x * (1 + s) : 1 + s + (x - 1) * (1 - s))); };
+    const zither = (t, m, vol = 0.08, pan = -0.2) => I.pluck(t, m, vol * 1.1, pan, 0.9, 0.85);
+    const keys = (t, m, vol = 0.05, pan = 0.2, ring = 1.2) => I.bell(t, m, vol * 1.3, pan, ring);
+    const block = (t, high, vol = 0.05) => I.drum(t, high ? 1150 : 860, high ? 900 : 680, vol, 0.05, 0.2);
+    const bike = (t, vol = 0.028) => { for (const d of [0, 0.09, 0.32, 0.41]) I.bell(t + d, 100, vol, 0.5, 0.35); };
+    const cricket = (t, pan, vol = 0.011) => { for (let j = 0; j < 4; j++) I.tick(t + j * 0.06, 4700, vol, 0.025, pan, 0.3); };
+    const hat = (t, vol) => I.tick(t, 8500, vol, 0.025, 0.25, 0);
+    if (b.mood === 'boss') {                                                  // the scooter is in the street
+      const at = swung(0.06), c = SCOOTER.chords[i], bar = SCOOTER.bars[i], turn = i % 4 === 3; heard = c;
+      for (const [k, m, l, v] of [[0, c.root, 1.2, 0.22], [1.5, c.root, 0.4, 0.15], [3, c.root + 12, 0.5, 0.17], [4, c.root, 1, 0.2], [i % 2 ? 7 : 5.5, i % 2 ? c.root + 12 : c.fifth, 0.6, 0.17]]) I.bass(at(k), m, e * l, v);
+      I.drum(at(0), 112, 46, 0.4, 0.22); I.drum(at(i % 2 ? 4.5 : 4), 112, 46, 0.32, 0.2);
+      for (const [k, low, v] of [[1, 1, 0.13], [2, 0, 0.18], [5, 1, 0.13], [6, 0, 0.18], i % 2 ? [7.5, 1, 0.13] : [3.5, 0, 0.11]]) I.drum(at(k), low ? 175 : 290, low ? 120 : 215, v, 0.11, 0.2);   // hand drums
+      for (const k of [1, 2, 3, 3.5, 5, 6, 7]) hat(at(k), k % 1 ? 0.014 : k % 2 ? 0.032 : 0.02);
+      for (const k of i % 2 ? [1, 2.5, 5.5, 6.5] : [1, 2.5, 4, 5.5]) c.comp.slice(-2).forEach((m, j) => I.spinet(at(k), m, 0.036, 0.2 + j * 0.2, 0.16));
+      if (turn) for (const k of [6, 7]) for (const m of [c.root + 36, c.fifth + 36]) I.reed(at(k), m, e * 0.55, 0.05, 0.45, 1);                 // meep meep
+      if (i % 8 === 0) I.tick(at(0), 6500, 0.05, 0.8, -0.3, 0.4);
+      if (b.n >= 2) sing(bar, at, (t, m, len, k) => { if (turn && k >= 6) return; I.spinet(t, m, 0.085, -0.2, Math.max(0.2, len * 0.8)); if (verse % 2 === 0) I.pluck(t, m - 12, 0.07, -0.2, Math.max(0.18, len * 0.7), 1);
+        if (verse % 2) I.clarinet(t, m, len * 0.7, 0.045, 0.1); if (i >= 12) I.bell(t, m + 12, 0.02, 0.4, 0.4); });
+      return;
+    }
+    if (b.mood === 'tense') {                                                 // two bowls left and half the street to go
+      const at = swung(0.04), c = HURRY.chords[i], bar = HURRY.bars[i]; heard = c;
+      for (const k of [0, 1, 2, 3, 4, 5, 6.5, 7]) I.bass(at(k), k === 7 ? c.fifth : c.root, e * 0.7, k % 4 ? 0.1 : 0.17);
+      I.drum(at(0), 105, 48, 0.24, 0.18); I.drum(at(4), 105, 48, 0.17, 0.16); block(at(2), 1, 0.05); block(at(6), 1, 0.05); if (i % 4 === 3) { block(at(6.5), 0, 0.035); block(at(7), 1, 0.045); block(at(7.5), 0, 0.04); }
+      for (const k of [0, 1, 1.5, 2, 3, 3.5, 4, 5, 5.5, 6, 7, 7.5]) hat(at(k), k % 1 ? 0.016 : k % 2 ? 0.032 : 0.022);
+      c.comp.slice(0, 3).forEach((m, j) => keys(at(i % 2 ? 3 : 0), m, 0.026, 0.1 + j * 0.15, 1.2));
+      sing(bar, at, (t, m, len) => { zither(t, m, 0.085); if (len >= 2) for (let d = 0.1, v = 0.05; d < Math.min(0.35, len * e * 0.8); d += 0.1, v *= 0.85) I.pluck(t + d, m, v, -0.2, 0.3, 0.7);   // tremolo
+        if (verse % 2) keys(t, m - 12, 0.04, 0.3, 0.6); });
+      if (verse % 2 === 0 && i % 8 === 7) bike(at(5), 0.02);
+      return;
+    }
+    const title = b.mood === 'title', at = swung(title ? 0.3 : 0.26), plan = verse % 4, T = (title ? verse % 3 === 1 : plan === 1 || plan === 2) ? STEAM : LANTERN, c = T.chords[i], bar = T.bars[i]; heard = c;
+    if (title) {
+      I.bass(at(0), c.root, e * 2.4, 0.15); I.bass(at(4), c.fifth, e * 1.6, 0.11); if (i % 4 === 3) { I.bass(at(6), c.root + 2, e * 0.8, 0.09); I.bass(at(7), c.fifth, e * 0.7, 0.09); }
+      block(at(2), 1, 0.05); block(at(5), 0, 0.035); block(at(6), 1, 0.045); if (i % 2) block(at(7), 0, 0.03);
+      c.comp.slice(0, 3).forEach((m, j) => { keys(at(0), m, 0.03, 0.15 + j * 0.15, 1.5); keys(at(3), m, 0.02, 0.15 + j * 0.15, 0.9); if (verse % 2) I.pluck(at(5 + j), m + 12, 0.03, -0.35, 0.5, 0.6); });
+      if (i % 8 === 7) bike(at(5));
+      if (b.n >= 2) sing(bar, at, (t, m, len) => { if (verse % 2) keys(t, m, 0.085, 0.1, 0.5 + len * e); else zither(t, m, 0.1); if (verse % 4 >= 2 && i >= 8) I.pluck(t, m + 12, 0.03, 0.3, 0.4, 0.9); });
+      return;
+    }
+    I.bass(at(0), c.root, e * 3, 0.13); if (i % 2) I.bass(at(5), c.fifth, e * 2, 0.08);                                               // calm: the pots are on
+    c.comp.slice(0, 3).forEach((m, j) => { keys(at(0), m, 0.034, -0.3 + j * 0.25, 2.2); if (i % 2 === 0) keys(at(3), m, 0.02, -0.3 + j * 0.25, 1.4); else keys(at(4 + j), m, 0.022, -0.3 + j * 0.25, 1); });
+    cricket(at((b.n * 3) % 5 + 0.5), 0.7); if (b.n % 3 !== 1) cricket(at((b.n * 5) % 7 + 0.2), -0.75, 0.008); if (i % 4 === 1) block(at(6), 0, 0.025); if (i === 15 && plan === 3) bike(at(5), 0.016);
+    if (plan % 2 || i % 8 < 4) sing(bar, at, (t, m, len) => { if (plan === 0) keys(t, m, 0.075, 0.1, 0.5 + len * e); else if (plan === 2) keys(t, m - 12, 0.085, 0.1, 0.6 + len * e); else zither(t, m, plan === 3 ? 0.07 : 0.075, -0.25); if (plan === 3 && i >= 8) I.whistle(t, m, len * e * 0.9, 0.022, 0.3); });
+  },
+  stings: {
+    won: (t, I) => { ['G4', 'A4', 'B4', 'D5', 'E5', 'G5', 'A5', 'B5', 'D6'].forEach((n, i) => { I.pluck(t + i * 0.1, midi(n), 0.09, -0.4 + i * 0.1, 0.9, 0.8); I.spinet(t + i * 0.1, midi(n) + 12, 0.02, -0.4 + i * 0.1, 0.4); });
+      ['G3', 'D4', 'G4', 'B4', 'E5', 'G5'].forEach((n, j) => I.bell(t + 0.95 + j * 0.03, midi(n), 0.06, (j - 2.5) * 0.25, 2.4)); I.bass(t + 0.95, 31, 1.2, 0.22); I.drum(t + 0.95, 860, 680, 0.07, 0.05, 0.2); I.drum(t + 1.15, 1150, 900, 0.07, 0.05, 0.2);
+      for (const d of [1.5, 1.59, 1.82, 1.91]) I.bell(t + d, 100, 0.035, 0.5, 0.4); return 3.6; },
+    lost: (t, I) => { ['E5', 'D5', 'B4', 'A4'].forEach((n, i) => { I.bell(t + i * 0.42, midi(n), 0.15, 0.1, 1); I.pluck(t + i * 0.42, midi(n) - 12, 0.09, -0.2, 0.7, 0.3); });
+      ['C3', 'G3', 'C4', 'E4'].forEach((n, j) => I.bell(t + 1.7 + j * 0.04, midi(n), 0.09, (j - 1.5) * 0.3, 1.5)); ['G2', 'D4', 'G4', 'B4'].forEach((n, j) => I.bell(t + 2.7 + j * 0.05, midi(n), 0.09, (j - 1.5) * 0.3, 2.2)); I.drum(t + 2.7, 860, 680, 0.05, 0.05, 0.2); return 4.8; },
+  },
+};
+// The band follows what is on screen, not what the rules already know. K changes the volume, outside play.
+const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title', level = 2;
+const say = text => { try { return tr(text); } catch { return text; } };   // games in more than one language have tr()
+const setLevel = i => { level = i; MUSIC.level = LEVELS[i]; $('music-level').textContent = say(NAMES[i]); };
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setLevel(i); if (!FIXED_SEED) saved.set('music', i); });
+setLevel(FIXED_SEED ? 2 : saved.get('music', 2));
+function conduct() {
+  MUSIC.on = !_muted; MUSIC.under = state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+  const ended = state === 'won' || state === 'over'; if (ended && was !== state) MUSIC.sting(state === 'won' ? 'won' : 'lost'); was = state;
+  if (state === 'playing') MUSIC.mood = onScreen(); else if (ended || state === 'title') MUSIC.mood = 'title';
+}
+// Scoring climbs the scale the band is playing in; tone(i) picks from the chord it is playing now.
+const rung = (i, top = 17) => { const k = Math.max(0, Math.min(i, top)), n = STEPS.length; return base * 2 ** ((STEPS[k % n] + 12 * Math.floor(k / n)) / 12); };
+const tone = i => { const c = heard?.comp ?? [55, 59, 64]; return 440 * 2 ** ((c[i % c.length] + 12 - 69) / 12); };
+return { PIECE, conduct, rung, tone, relabel: () => setLevel(level) };   // relabel() after a change of language
+})();
+// ---- END OF THE MUSIC
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? tr('New best!') : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = false;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause')) {
+    location.href = '../';                                      // back to all games, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../';   // back to all games, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+speak();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
