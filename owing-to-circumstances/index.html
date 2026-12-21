@@ -41,11 +41,15 @@ b.yes, b.no, b.even { display: inline-block; padding: 0 .45em; border-radius: .3
 .raining > :not(#stamp):not(#floats), .resting #stamp, .resting #floats, .panelled #bar { visibility: hidden; }
 .strolling #hand .slip:not(.on), .strolling .morrow { display: none; }
 @media (max-height: 500px) { small { font-size: .97em; }
-  .screen > div { padding: 10px 22px; } .screen h1 { font-size: 28px; } .screen p, #help p, #help table { font-size: 13.5px; margin: 4px 0; line-height: 1.3; } #help table { margin: 4px auto; border-spacing: 12px 1px; } #title > div { width: 52vw; } #title h1 { font-size: 32px; } #panel { font-size: 14px; } #panel .sheet { padding: 8px 14px; max-height: 97vh; } #panel h2 { font-size: 20px; } #panel h3 { font-size: 16px; } #panel .main { width: 56vw; }
+  .screen > div { padding: 10px 22px; } .screen h1 { font-size: 28px; } .screen p, #help p, #help table { font-size: 13.5px; margin: 4px 0; line-height: 1.3; } #help table { margin: 4px auto; border-spacing: 12px 1px; } #title > div { width: 52vw; } #title h1 { font-size: 32px; } #panel { font-size: 14px; } #panel .sheet { padding: 8px 14px; max-height: 97vh; max-height: 97dvh; } #panel h2 { font-size: 20px; } #panel h3 { font-size: 16px; } #panel .main { width: 56vw; }
   #agenda { width: 19em; font-size: 1em; padding: .3em .6em; } #agenda h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .strolling #hint { bottom: auto; top: 5em; } #agenda .more { display: none; } #bar { font-size: 1em; top: .5em; padding: .2em .7em; } #purse { right: 5.6em; top: .5em; padding: .2em .6em; } #purse b { font-size: 1.3em; } #hint { bottom: 9.9em; font-size: 1em; max-width: 34em; } #info { top: 5.2em; bottom: auto; right: .6em; width: 13.5em; font-size: 1em; padding: .35em .6em; }
   #tools { top: 4.9em; bottom: auto; flex-direction: row; } #tools i { padding: .75em .8em; min-width: 4em; text-align: center; } #hand { left: .5em; transform: none; gap: .3em; max-width: calc(100vw - 225px); } .slip { width: 9.6em; min-height: 7.2em; padding: .3em .35em; grid-template-columns: 2.7em 1fr; flex: 0 1 auto; min-width: 0; } .slip img { width: 2.7em; height: 2.7em; } .slip div i { padding: .35em .45em; font-size: 1em; } .slip div { gap: .25em; } .raining > :not(#stamp):not(#floats), .resting #stamp, .resting #floats, .panelled #bar { visibility: hidden; }
 .strolling #hand { left: 40%; } #panel { padding-right: 58px; } #panel .side { width: 26vw; padding-left: 12px; } .many .slip { width: 7.6em; grid-template-columns: 1fr; } .many .slip img { display: none; } .many .slip div { grid-column: 1; flex-direction: column; align-items: stretch; text-align: center; } .many .slip div i { padding: .2em .3em; } #touch-acts { max-width: 210px !important; } #touch-acts b { min-height: 50px !important; padding: 0 11px !important; font-size: 14px; } #stamp { font-size: 2.7em; }
 }
+#panel .main header { display: flex; align-items: flex-start; gap: 10px; flex: none; } #panel header h2 { flex: 1; } #panel .shut { flex: none; width: 44px; height: 40px; margin: -6px -6px 2px 0; display: grid; place-items: center; cursor: pointer; border: 2px solid var(--ink); border-radius: 8px; box-sizing: border-box; } #panel .shut svg { width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+#panel .rows, #panel .side { touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } #panel .rows.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+@media (max-height: 500px) { #panel.show { box-sizing: border-box; padding: 0 calc(58px + env(safe-area-inset-right)) env(safe-area-inset-bottom) env(safe-area-inset-left); } #panel .sheet { max-width: calc(100vw - 72px - env(safe-area-inset-left) - env(safe-area-inset-right)); } #panel .shut { margin-top: 0; } }
+@media (max-height: 345px) { #title > div { padding-top: 5px; padding-bottom: 5px; } #title h1 { font-size: 26px; margin-bottom: 3px; } #title p { margin: 2px 0; font-size: 13px; line-height: 1.22; } }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
@@ -204,7 +208,7 @@ b.yes, b.no, b.even { display: inline-block; padding: 0 .45em; border-radius: .3
   let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
   addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
-  addEventListener('keydown', e => { if (e.isTrusted) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted && !e.target.closest?.('input,textarea')) device('keys'); }, true);   // a phone's own keyboard is not a keyboard to play with
   addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
   const ready = () => {
     let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
@@ -1006,7 +1010,7 @@ const RX = 7.3, RZ = 5.2, CZ = -2.2, YES = 'green', NO = 'red';
 const placeOf = i => { const h = here(), n = G ? seats() : N, a = h < N ? (i + 0.5) / h * 6.2832 : n > N ? (i === RIVAL ? 0 : (i + 1) / n * 6.2832) : (i + 0.5) / N * 6.2832; return [-Math.sin(a) * RX, CZ - Math.cos(a) * RZ]; };
 const acting = () => busy(), lit = name => DARK ? bright(name) : pale(PALETTE[name], 0.45), inEvening = () => G?.phase === 'evening' && !busy() && !panel && state === 'playing';
 window.CONTROLS = () => {
-  const menu = panel ? { b: 'b' } : { x: 'n', lb: 'l', rb: 'g' }; if (panel) return { menu, walk: false, pad: { b: 'b' }, touch: panel.back ? [['b', tr('Back')]] : [] };
+  const menu = panel ? { b: 'b' } : { x: 'n', lb: 'l', rb: 'g' }; if (panel) return { menu, walk: false, pad: { b: 'b' }, touch: [] };
   const done = G?.phase === 'evening' && enough(), more = G && G.played < quota() && G.hand.length, pad = { x: 'f', b: 'b', y: 'v', lb: 't', rb: strolling ? 'e' : 'r', back: 'c', l3: 'c', r3: 'c' }; if (!inEvening()) return { menu, walk: false, pad, touch: [] };
   const touch = strolling ? [...(nearby >= 0 && canHand() ? [['Space', tr('Hand it over')]] : []), ['e', tr('Other slip')], ['v', tr('Sit down')]] : [...(done ? [['f', tr('Good night')]] : []), ...(more ? [['Space', tr('Arrange it')]] : []), ...(trail.length ? [['b', tr('Take back')]] : []), ...(more && mayTurn() ? [['t', tr('Turn round')]] : []), ...(more && has('raffle') && !G.drawn ? [['r', tr('Raffle')]] : [])];
   return { menu, walk: strolling, pad, touch };
@@ -1031,7 +1035,7 @@ function build() {
   $('tongue').addEventListener('pointerdown', () => { _unlockSound(); screenInput('l'); }); $('summer').addEventListener('pointerdown', () => { _unlockSound(); screenInput('g'); });
   $('go').addEventListener('pointerdown', () => { if (inEvening()) goodNight(); }); $('tools').addEventListener('pointerdown', e => { const k = e.target.closest('[data-press]')?.dataset.press; if (k && inEvening()) useKey(k); });
   $('hand').addEventListener('pointerdown', e => { const el = e.target.closest('[data-h]'); if (!el || !inEvening()) return; const i = +el.dataset.h, w = e.target.closest('[data-w]'), l = helpers(G.hand[i]), j = w ? l.indexOf(+w.dataset.w) : -1, same = cur === i; cur = i; if (j >= 0) { if (same && pickH === j) return arrange(); pickH = j; } else pickH = same ? (pickH + 1) % Math.max(1, l.length) : 0; flutter(); });
-  $('panel').addEventListener('pointerdown', panelTap);
+  listenPanel();
   renderer.domElement.addEventListener('pointerdown', e => { press = [e.clientX, e.clientY]; }); renderer.domElement.addEventListener('pointerup', e => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 12) tapAt = [e.clientX, e.clientY]; press = null; });
   document.addEventListener('keydown', e => { if (!panel || state !== 'playing') return; const key = keyBinding(e); if (['Escape', 'p', 'm'].includes(key)) return; e.stopPropagation(); e.preventDefault(); _unlockSound(); pressPanel(key); }, true);   // a panel hears the keys first
 }
@@ -1228,12 +1232,20 @@ function openPanel(o) { panel = { at: 0, lock: performance.now() + 250, ...o }; 
 function closePanel() { panel = null; $('panel').className = ''; $('panel').innerHTML = ''; lock = 0.25; planKey = ''; }
 function drawPanel() {
   const p = panel; if (p.make) Object.assign(p, p.make()); p.at = Math.max(0, Math.min(p.at, p.rows.length - 1)); const r = p.rows[p.at], old = $('panel').querySelector('.rows')?.scrollTop ?? 0;
-  $('panel').innerHTML = `<div class="sheet"><div class="main"><h2>${p.title}</h2>${p.text ? `<p>${p.text}</p>` : ''}<div class="rows">${p.rows.map((x, i) => `<div class="row ${i === p.at ? 'on' : ''} ${x.off ? 'off' : ''} ${x.kind ?? ''}" data-r="${i}">${x.pic ? `<img src="${x.pic}" alt="">` : ''}<span>${x.label}</span>${x.value !== undefined ? `<b>${x.value}</b>` : ''}</div>`).join('')}</div></div><div class="side">${r?.side ?? p.side ?? ''}</div></div>`;
+  $('panel').innerHTML = `<div class="sheet"><div class="main"><header><h2>${p.title}</h2>${p.back ? `<i class="shut" data-shut role="button" aria-label="${tr('Back')}"><svg viewBox="0 0 20 20"><path d="M4 4L16 16M16 4L4 16"/></svg></i>` : ''}</header>${p.text ? `<p>${p.text}</p>` : ''}<div class="rows">${p.rows.map((x, i) => `<div class="row ${i === p.at ? 'on' : ''} ${x.off ? 'off' : ''} ${x.kind ?? ''}" data-r="${i}">${x.pic ? `<img src="${x.pic}" alt="">` : ''}<span>${x.label}</span>${x.value !== undefined ? `<b>${x.value}</b>` : ''}</div>`).join('')}</div></div><div class="side">${r?.side ?? p.side ?? ''}</div></div>`;
   $('panel').className = 'show'; const b = $('panel').querySelector('.rows'); b.scrollTop = old; b.children[p.at]?.scrollIntoView({ block: 'nearest' });
 }
 function useRow(i) { const p = panel, r = p.rows[i]; p.at = i; if (!r) return; if (r.on && !r.off) { r.on(); chime(4, 'tick'); } else if (r.on) refuse(); if (panel === p) drawPanel(); }
 function pressPanel(key) { const p = panel; if (performance.now() < p.lock) return; const n = p.rows.length, go = { ArrowUp: -1, w: -1, ArrowLeft: -1, a: -1, ArrowDown: 1, s: 1, ArrowRight: 1, d: 1 }[key]; if (go) { p.at = (p.at + go + n) % n; noise(0.03, 0.05, 3000); drawPanel(); } else if (key === 'Space' || key === 'Enter') useRow(p.at); else if (['b', 'Backspace', 'c'].includes(key) && p.back) { p.back(); flutter(); } }
-function panelTap(e) { _unlockSound(); if (!panel || performance.now() < panel.lock) return; const r = e.target.closest('[data-r]'); if (!r) return; const i = +r.dataset.r; if (i === panel.at || !panel.rows[i].side) useRow(i); else { panel.at = i; noise(0.03, 0.05, 3000); drawPanel(); } }
+// A finger that moves is scrolling the list; only one that lifts where it landed has chosen something.
+function listenPanel() {
+  const el = $('panel'); let from = null, fade = () => { const l = el.querySelector('.rows'); l?.classList.toggle('more', l.scrollHeight - l.scrollTop - l.clientHeight > 8); };
+  el.addEventListener('pointerdown', e => { _unlockSound(); from = e.button ? null : { x: e.clientX, y: e.clientY, id: e.pointerId, far: false }; });
+  el.addEventListener('pointermove', e => { if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) from.far = true; }); el.addEventListener('pointercancel', () => { from = null; });
+  el.addEventListener('pointerup', e => { const f = from; from = null; if (f && f.id === e.pointerId && !f.far) panelTap(e); });
+  el.addEventListener('scroll', fade, true); new MutationObserver(fade).observe(el, { childList: true }); addEventListener('resize', fade);
+}
+function panelTap(e) { if (!panel || performance.now() < panel.lock) return; if (e.target.closest('[data-shut]')) { if (panel.back) { panel.back(); flutter(); } return; } const r = e.target.closest('[data-r]'); if (!r) return; const i = +r.dataset.r; if (i === panel.at || !panel.rows[i].side) useRow(i); else { panel.at = i; noise(0.03, 0.05, 3000); drawPanel(); } }
 const KIND_WORD = { tour: 'for long loops', debts: 'for many small debts', ink: 'for favours in writing', any: 'for anybody' }, ruleSide = (id, extra = '') => `<h3>${tr(RULES[id].name)}</h3><p><i>${tr(KIND_WORD[RULES[id].kind])}</i></p><p>${tr(RULES[id].text)}</p>${extra}`;
 const comingText = () => { const i = PLAN.findIndex((x, i) => i >= G.meeting && x && MOTIONS[x].boss); return i < 0 ? '' : i === G.meeting ? `<b>${tr('Next: {0}.', tr(MOTIONS[PLAN[i]].name))}</b> ${tr(MOTIONS[PLAN[i]].text)}` : tr('Coming at meeting {0}: {1}.', i + 1, tr(MOTIONS[PLAN[i]].name)); };
 function openRules() {
