@@ -5907,7 +5907,8 @@ ${GLSL} ${SUNNY} ${A.fragmentHead || ''}`)
       if (s < 9) shot({ y: .6, d: 0, dist: 17, yaw: -10, pitch: -2, up: 2.4, in: 0, hold: Infinity }); now.open = s < 9;
     },
     unload() { now = this.now = null; if (typeof CAM !== 'undefined') CAM.release(.01); },
-    restored(W) { for (const p of now.packs) { p.age = 99; p.t.solid = false; p.on = p.t.on = 0; } if (now.thawT < 1.4) shutPane(W); },
+    restored(W) { for (const p of now.packs) { p.age = 99; p.t.solid = false; p.on = p.t.on = 0; } if (now.thawT < 1.4) shutPane(W);
+      const n = now, y = n.shy; if (n.run < 4 && STOPS[y.at]) { const { s, y: h, d } = STOPS[y.at]; Object.assign(y, { s, y: h, d, next: null, leg: null, air: 0, mode: 'puppet' }); } },
     pack(W, P) {
       const b = now.banks.find(b => P.s >= b.s0 - .5 && P.s <= b.s1 + .5 && P.y >= b.y0 && P.y <= b.y1 + .6); if (!b) return false; b.stir = 1;
       const on = now.packs.find(p => p.t.solid && p.age < PACK.hold && Math.abs(p.y - P.y) < 1.2 && P.s > p.t.s0 - .3 && P.s < p.t.s1 + .3); if (on) { on.age = Math.min(on.age, .3); on.held = P.lastGive; return true; }
