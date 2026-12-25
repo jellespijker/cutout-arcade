@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glitterfall</title>
+<meta name="description" content="Drop groups of shining shapes on a disco wall: the rest falls, and the dancers set off chains of light">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: #fff; font-family: 'Avenir Next', Futura, Montserrat, Ubuntu, 'Noto Sans', system-ui, sans-serif; }
+  canvas { display: block; }
+  :root { --foreground: #ffffff !important; --glass: color-mix(in srgb, var(--night) 80%, transparent); }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: radial-gradient(closest-side, #0008, #0002); z-index: 4; }
+  .screen.show { display: grid; }
+  .screen > div, .slip, #post { background: var(--glass); border: 2px solid transparent; border-radius: 22px; background: linear-gradient(var(--glass), var(--glass)) padding-box, linear-gradient(100deg, var(--c1), var(--c3), var(--c2), var(--c4), var(--c1)) border-box; box-shadow: 0 0 34px color-mix(in srgb, var(--c4) 45%, transparent); }
+  .screen > div { padding: 26px 44px; max-width: min(760px, 94vw); box-sizing: border-box; background: linear-gradient(color-mix(in srgb, var(--night) 88%, transparent), color-mix(in srgb, var(--night) 88%, transparent)) padding-box, linear-gradient(100deg, var(--c1), var(--c3), var(--c2), var(--c4), var(--c1)) border-box; }
+  .screen [data-key], #tongue { pointer-events: auto; cursor: pointer; }
+  .screen h1, .slip h2, #stamp { font-weight: 900; font-style: italic; background: linear-gradient(100deg, var(--c1), var(--c3), #fff, var(--c2), var(--c4), var(--c1)) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 7s linear infinite; }
+  @keyframes shine { to { background-position: -300% 0; } }
+  .screen h1 { margin: 0 0 12px; font-size: 62px; line-height: 1.05; letter-spacing: 1px; padding: 0 .1em; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--c1) 60%, transparent)); }
+  .screen p { margin: 9px 0; font-size: 17px; line-height: 1.4; } .key { color: var(--c3); font-weight: 800; } .screen .dim { color: #cfc9e4; font-size: 15px; }
+  #help table { margin: 6px auto; border-spacing: 16px 4px; font-size: 16px; text-align: left; } #help > div { pointer-events: auto; max-height: 96vh; overflow: auto; }
+  #others .key, #begin .key { display: inline-block; padding: 4px 2px; }
+  #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; line-height: 1.3; } #ui.off { display: none; } #ui > * { position: absolute; box-sizing: border-box; }
+  #post { right: 1em; top: 1em; width: 25em; padding: .6em 1.1em .7em; border-radius: 1em; } [data-device=touch] #post, [data-device=touch] #shelf { right: 70px; }
+  #post .day { display: flex; justify-content: space-between; font-weight: 700; font-size: max(1.05em, 11px); } #post .boss { color: var(--c1); font-size: max(.95em, 11px); font-weight: 700; }
+  #post .big { font-size: 2.5em; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--c3); text-shadow: 0 0 .5em var(--c3); } #post .big small { font-size: .5em; font-weight: 600; color: #fff; text-shadow: none; }
+  #post .meter { height: .6em; background: #ffffff26; margin: .25em 0; border-radius: .3em; overflow: hidden; } #post .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--c1), var(--c4), var(--c2)); transform-origin: left; transition: transform .25s; } #post .meter.met i { background: linear-gradient(90deg, var(--c5), var(--c3)); }
+  #shelf { right: 1em; top: 11.4em; width: 25em; display: flex; flex-wrap: wrap; gap: .3em; justify-content: flex-end; } #shelf b { background: var(--glass); border: 1px solid var(--c2); font-size: max(.8em, 11px); padding: .1em .65em; border-radius: 1em; font-weight: 600; }
+  .tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .15em; padding: .1em .55em; background: #fff; color: #150f26; border-radius: .9em .9em .9em .1em; font-weight: 800; font-size: max(1.35em, 13px); white-space: nowrap; } .tag svg { width: 1.3em; height: 1.3em; stroke: #150f26; stroke-width: 1.6; stroke-linejoin: round; } .tag.now { background: var(--c3); box-shadow: 0 0 1.2em var(--c3); }
+  #line { left: 3em; bottom: .6em; width: 46em; text-align: center; font-size: max(1.2em, 12px); font-weight: 600; } #line span { display: inline-block; background: var(--glass); border: 1px solid #ffffff55; padding: .3em 1em; border-radius: 1.2em; } #line:empty { display: none; } #line b { color: var(--c3); } #line svg { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
+  #hint { left: 50%; top: 1em; transform: translateX(-50%); width: 34em; margin-left: -13em; text-align: center; padding: .5em 1em; background: var(--c3); color: #150f26; font-weight: 700; border-radius: .9em; font-size: max(1.05em, 12px); } #hint:empty { display: none; }
+  #stamp { left: 34%; top: 42%; transform: translate(-50%, -50%) rotate(-7deg); font-size: 5.6em; opacity: 0; white-space: nowrap; padding: 0 .15em; filter: drop-shadow(0 0 .05em #000) drop-shadow(0 0 .2em var(--c1)); } #stamp.go { animation: stamp .95s ease-out; }
+  @keyframes stamp { 0% { opacity: 0; scale: 2; } 20% { opacity: 1; scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; scale: 1.08; } }
+  #floats, #tags { inset: 0; } .float { position: absolute; font-weight: 900; font-style: italic; white-space: nowrap; text-shadow: 0 0 .1em #000, 0 0 .5em currentColor; animation: rise var(--t, 1s) ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; translate: 0 .4em; scale: .5; } 15% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -1.3em; } }
+  .slip { display: none; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(60em, 94vw); max-height: 94vh; overflow: auto; padding: 1em 1.4em 1.3em; pointer-events: auto; z-index: 3; text-align: center; background: linear-gradient(color-mix(in srgb, var(--night) 90%, transparent), color-mix(in srgb, var(--night) 90%, transparent)) padding-box, linear-gradient(100deg, var(--c1), var(--c3), var(--c2), var(--c4), var(--c1)) border-box; } .slip.show { display: block; }
+  .slip h2 { margin: 0 0 .2em; font-size: 2.2em; line-height: 1.15; } .slip p { margin: .3em 0; font-size: max(1.1em, 12px); }
+  .slip .tiles { display: flex; gap: .8em; margin-top: .8em; } .slip .tile { flex: 1 1 0; min-height: 64px; box-sizing: border-box; padding: .9em .7em; border: 2px solid #ffffff44; border-radius: 1em; cursor: pointer; background: #ffffff14; } .slip .tile b { display: block; font-size: max(1.3em, 13px); } .slip .tile span { font-size: max(1.05em, 12px); } .slip .tile.on { background: linear-gradient(120deg, var(--c1), var(--c4)); border-color: #fff; box-shadow: 0 0 1.6em var(--c1); text-shadow: 0 1px 3px #000a; }
+  .slip .list { text-align: left; columns: 2; } .slip .list p { break-inside: avoid; }
+  @media (max-height: 500px) { .screen > div { padding: 10px 24px; max-height: 98vh; overflow: auto; } .screen h1 { font-size: 36px; margin-bottom: 4px; } .screen p { font-size: 14px; margin: 5px 0; } .screen .dim { font-size: 12.5px; } #help table { font-size: 13px; border-spacing: 10px 2px; } #hint { width: 30em; margin-left: -14em; } }
+  @media (prefers-reduced-motion: reduce) { .screen h1, .slip h2, #stamp { animation-duration: 40s; } }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<link rel="icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta property="og:title" content="Glitterfall"><meta property="og:description" content="Not paper this time: chrome, neon and a mirror ball. Drop a group of shapes, and let the dancers set off the chain.">
+<script>addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); });</script>
+</head>
+<body>
+<div id="ui" class="off">
+  <div id="tags"></div><div id="floats"></div>
+  <div id="post"></div><div id="shelf"></div>
+  <div id="line"></div><div id="hint"></div><div id="stamp"></div>
+  <div id="slip" class="slip"></div>
+  <span hidden><span id="score"></span><span id="best"></span></span>
+</div>
+
+<div id="title" class="screen show"><div>
+  <h1 data-t>GLITTERFALL</h1>
+  <p data-t>Nine nights, one wall of shining shapes. Drop a group, let the rest fall, and let the dancers set off the chain.</p>
+  <p id="begin"></p>
+  <p id="others"></p>
+  <p id="tongue"></p>
+  <p class="dim"><span data-t><span class="key" data-key="?">?</span> for all controls</span> <span id="record"></span></p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1 data-t>PAUSED</h1>
+  <p data-t>Press <span class="key" data-key="Escape">Esc</span> to resume</p>
+  <p class="leave" data-t>Press <span class="key" data-key="q">Q</span> to go back to all games</p>
+  <p><span data-t>Music</span> <b id="music-level">normal</b> · <span data-t>Press <span class="key" data-key="k">K</span> to change</span></p>
+  <p class="dim" data-t>The party is saved after every drop. The mirror ball keeps turning.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p data-t>Press <span class="key" data-key="Space">Space</span> to dance again</p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1 data-t>CONTROLS</h1>
+  <table>
+    <tr><td class="key" data-t>Arrows · WASD · mouse · finger</td><td data-t>Choose a group</td></tr>
+    <tr><td class="key" data-t>Space · click · tap again</td><td data-t>Drop it</td></tr>
+    <tr><td class="key">E</td><td data-t>Read what your club has</td></tr>
+    <tr><td class="key">X · R</td><td data-t>On a puzzle wall: one step back · start it again</td></tr>
+    <tr><td class="key">Esc / P · M · L</td><td data-t>Pause · sound on or off · language on the title page</td></tr>
+  </table>
+  <p class="dim" data-t>A group of N shapes pays N × (N − 1) glitter. A dancer pays 20 on top. In a chain the second drop pays double, the third triple, and so on.</p>
+  <p class="dim" data-t>Only a group that grew in the fall can start a chain.</p>
+  <p class="dim" data-t>Press any key to close</p>
+</div></div>
+
+<!-- CONTROLS START -->
+<script>
+// CONTROLS: gamepads (Xbox, PlayStation, Steam Deck) and touch, for any game on this frame. It turns both
+// into the keys the game already knows. The game says what they mean right now with
+//   window.CONTROLS = () => ({ walk: true, pad: { x: 'r', y: 'Tab' }, touch: [['Space', 'Push'], ['r', 'Wait']] })
+// pad names: a b x y lb rb lt rt back l3 r3 up down left right. a is Space, b is nothing, the d-pad the arrows unless told otherwise.
+// INPUT.move and INPUT.look are the sticks, -1..1 with y down. With walk false the left stick steps like the d-pad.
+// Any element with data-key="Space" shows the name of that button on the device in hand, and can be tapped.
+(() => {
+  const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
+  const LABELS = {
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Menu' },
+    ps: { a: 'Cross', b: 'Circle', x: 'Square', y: 'Triangle', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options' },
+  };
+  for (const set of Object.values(LABELS)) Object.assign(set, { l3: 'L3', r3: 'R3', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' });
+  const BASE = { a: 'Space', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape' };
+  // Phones let sound start only as a finger lifts, so wake the game's sound then too.
+  const Sound = window.AudioContext, sounds = []; if (Sound) window.AudioContext = class extends Sound { constructor(...a) { super(...a); sounds.push(this); } };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { for (const s of sounds) if (s.state !== 'running') s.resume().catch(() => {}); }, true);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const INPUT = window.INPUT = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, device: /[#&]pad=1/.test(location.hash) ? 'xbox' : coarse ? 'touch' : 'keys', lite: coarse, rumble };
+  const shown = id => document.getElementById(id)?.classList.contains('show');
+  const screen = () => ['title', 'paused', 'over', 'help'].find(shown) ?? 'playing';
+  const wants = () => { let w = {}; try { w = (typeof window.CONTROLS === 'function' ? window.CONTROLS() : window.CONTROLS) ?? {}; } catch (e) { console.error(e); } return w; };
+  const padMap = () => { const s = screen(); return s === 'playing' ? { ...BASE, ...wants().pad, start: 'Escape' } : s === 'paused' ? { a: 'Escape', start: 'Escape', x: 'q', y: 'k' } : s === 'help' ? { a: 'Space', b: 'Space', start: 'Space' } : { ...BASE, y: '?', ...wants().menu }; };
+  const codeOf = key => /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : /^\d$/.test(key) ? 'Digit' + key : key === '?' || key === '/' ? 'Slash' : key;
+  const fire = (type, key) => (document.body ?? document).dispatchEvent(new KeyboardEvent(type, { key: key === 'Space' ? ' ' : key, code: codeOf(key), bubbles: true, cancelable: true }));
+  const down = new Map();                                    // what is held: by which button, which key
+  const press = (id, key) => { if (!key || down.has(id)) return; down.set(id, key); fire('keydown', key); };
+  const release = id => { const key = down.get(id); if (key === undefined) return; down.delete(id); if (![...down.values()].includes(key)) fire('keyup', key); };
+  const tap = key => { press('tap', key); setTimeout(release, 90, 'tap'); };
+  function device(name) { if (INPUT.device === name) return; INPUT.device = name; document.documentElement.dataset.device = name; relabel(); }
+  function rumble(strength = 0.5, ms = 120) { if (INPUT.device === 'touch') navigator.vibrate?.(Math.min(ms, 60)); else if (pad && INPUT.device !== 'keys') pad.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); }
+
+  // Names on screen follow the device in hand.
+  const original = new WeakMap();
+  function nameOf(key, keys, pressed) {
+    if (INPUT.device === 'keys') return keys;
+    const button = Object.entries(padMap()).find(([, k]) => k === key)?.[0];
+    if (INPUT.device === 'touch') return (screen() === 'playing' ? wants().touch ?? [] : []).find(([k]) => k === key)?.[1] ?? (pressed ? 'here' : key === 'Space' ? (document.documentElement.lang === 'nl' ? 'Tik' : 'Tap') : keys);
+    return LABELS[INPUT.device][button] ?? keys;
+  }
+  function relabel() { for (const el of document.querySelectorAll('[data-t]')) el.source ??= el.innerHTML.trim();   // the translations know the page as it was written
+    for (const el of document.querySelectorAll('[data-key]')) { if (!original.has(el)) original.set(el, el.textContent); const before = el.previousSibling, pressed = before?.nodeType === 3 && /(Press|Tap)\s*$/.test(before.data); if (pressed) { const verb = before.data.replace(/(Press|Tap)(\s*)$/, (INPUT.device === 'touch' ? 'Tap' : 'Press') + '$2'); if (verb !== before.data) before.data = verb; } const text = nameOf(el.dataset.key, original.get(el), pressed); if (el.textContent !== text && !el.children.length) el.textContent = text; } }
+
+  // Gamepad.
+  let pad = null, stepAt = 0, stepWay = '';
+  const kind = p => /054c|dualsense|dualshock|playstation|sony/i.test(p.id) ? 'ps' : 'xbox';
+  const stick = (p, i) => { const x = p.axes[i] ?? 0, y = p.axes[i + 1] ?? 0, l = Math.hypot(x, y); if (l < 0.18) return { x: 0, y: 0 }; const k = Math.min(1, (l - 0.18) / 0.77) / l; return { x: x * k, y: y * k }; };
+  let touchMove = { x: 0, y: 0 };
+  function poll(now) {
+    requestAnimationFrame(poll);
+    const all = [...(navigator.getGamepads?.() ?? [])].filter(p => p?.connected && p.buttons.length >= 10);
+    const busy = all.find(p => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)); if (busy) pad = busy;
+    pad = pad && all.find(p => p.index === pad.index) || all[0] || null;
+    let move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+    if (pad && document.hasFocus()) {
+      move = stick(pad, 0); look = stick(pad, 2);
+      if (busy) device(kind(pad));
+      const map = padMap();
+      NAMES.forEach((name, i) => { const b = pad.buttons[i]; if (b && (b.pressed || b.value > 0.5)) press('pad' + name, map[name] ?? null); else release('pad' + name); });
+    } else for (const name of NAMES) release('pad' + name);
+    const walking = screen() === 'playing' && wants().walk;
+    if (!walking) {                                           // the stick steps through choices
+      const big = Math.max(Math.abs(move.x), Math.abs(move.y)) > 0.55, way = !big ? '' : Math.abs(move.x) > Math.abs(move.y) ? (move.x > 0 ? 'right' : 'left') : move.y > 0 ? 'down' : 'up';
+      if (way !== stepWay || (way && now > stepAt)) { release('step'); if (way) { press('step', padMap()[way]); stepAt = now + (way === stepWay ? 170 : 380); } stepWay = way; }
+      move = { x: 0, y: 0 };
+    } else if (stepWay) { release('step'); stepWay = ''; }
+    INPUT.move = walking && (touchMove.x || touchMove.y) ? touchMove : move; INPUT.look = look;
+    paint(walking);
+  }
+
+  // Touch: a stick on the left, the actions of the moment on the right, pause at the top.
+  const style = document.createElement('style');
+  style.textContent = `html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  [data-key]{cursor:pointer;pointer-events:auto}
+  [data-device=touch] #hud{padding-right:70px}
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;font:600 15px/1.1 system-ui,sans-serif;color:var(--foreground,#ddd)} [data-device=touch] #touch{display:block}
+  #touch>*{position:absolute;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 62%,transparent);touch-action:none}
+  #touch-stick{left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;pointer-events:auto}
+  #touch-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:color-mix(in srgb,var(--foreground,#ddd) 70%,transparent)}
+  #touch-pause{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;pointer-events:auto;display:grid;place-items:center} #touch-pause i{width:16px;height:18px;border:solid currentColor;border-width:0 5px}
+  #touch-acts{border:0!important;background:none!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-flow:row-reverse wrap;gap:10px;justify-content:flex-start;align-items:flex-end;max-width:50vw}
+  #touch-acts b{pointer-events:auto;min-width:64px;min-height:56px;padding:0 14px;border-radius:28px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--foreground,#ddd) 55%,transparent);background:color-mix(in srgb,var(--background,#111) 72%,transparent);touch-action:none} #touch-acts b:first-child{min-height:68px;min-width:84px;border-color:var(--accent,#e90);border-radius:34px} #touch-acts b.on{background:var(--accent,#e90);color:var(--background,#111)}
+  #touch-turn{display:none;inset:0;border:0!important;background:var(--background,#111)!important;place-items:center;text-align:center;font-size:20px;padding:30px;pointer-events:auto} @media (orientation:portrait) and (max-width:700px){#touch-turn{display:grid!important}}`;
+  const layer = document.createElement('div'); layer.id = 'touch';
+  layer.innerHTML = '<div id="touch-stick"><div id="touch-knob"></div></div><div id="touch-acts"></div><div id="touch-pause" aria-label="Pause"><i></i></div><div id="touch-turn">Please turn your phone sideways</div>';
+  const $$ = id => layer.querySelector('#' + id), stickEl = $$('touch-stick'), knob = $$('touch-knob'), acts = $$('touch-acts');
+  let finger = null, drawn = '';
+  const aim = e => { const r = stickEl.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44, l = Math.max(1, Math.hypot(x, y)); touchMove = Math.hypot(x, y) < 0.15 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; knob.style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; };
+  const letGo = () => { finger = null; touchMove = { x: 0, y: 0 }; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerdown', e => { finger = e.pointerId; stickEl.setPointerCapture(finger); aim(e); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId === finger) aim(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(type, e => { if (e.pointerId === finger) letGo(); });
+  acts.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { b.classList.add('on'); press('touch' + e.pointerId, b.dataset.act); } });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { release('touch' + e.pointerId); acts.querySelectorAll('.on').forEach(b => b.classList.remove('on')); }, true);
+  $$('touch-pause').addEventListener('pointerdown', () => tap('Escape'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'contextmenu']) layer.addEventListener(type, e => { e.stopPropagation(); if (e.cancelable && type !== 'pointerdown') e.preventDefault(); });   // a finger on a button is not one on the world
+  function paint(walking) {
+    const playing = screen() === 'playing'; stickEl.hidden = !walking; stickEl.style.display = walking ? '' : 'none'; $$('touch-pause').style.display = playing ? '' : 'none';
+    if (!walking && finger !== null) letGo();
+    const list = playing && INPUT.device === 'touch' ? wants().touch ?? [] : [], key = JSON.stringify(list);
+    if (key !== drawn) { drawn = key; acts.replaceChildren(...list.map(([k, label]) => { const b = document.createElement('b'); b.dataset.act = k; b.textContent = label; return b; })); }
+    relabel();
+  }
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') device('touch');
+    const el = e.target.closest?.('[data-key]'); if (el) { e.stopPropagation(); tap(el.dataset.key); }
+  }, true);
+  // Any tap closes the help, unless it was a scroll or the tap that opened it.
+  let helpTap = null; addEventListener('pointerdown', e => { helpTap = e.pointerType === 'touch' && screen() === 'help' ? [e.clientX, e.clientY] : null; }, true);
+  addEventListener('pointerup', e => { if (helpTap && screen() === 'help' && Math.hypot(e.clientX - helpTap[0], e.clientY - helpTap[1]) < 12) tap('Space'); helpTap = null; }, true);
+  // A finger that lands in a list longer than its box may be about to scroll: the game hears of it only once it lifts without having moved.
+  // A list that is dragged from says so with data-drag.
+  let resting = null; const longList = el => { for (let e = el; e && e !== document.body && e.nodeType === 1; e = e.parentElement) { if (e.matches('[data-drag]')) return false; if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; } return false; };
+  addEventListener('pointerdown', e => {
+    resting = null; if (!e.isTrusted || e.pointerType !== 'touch' || layer.contains(e.target) || e.target.closest?.('[data-key],input,textarea') || !longList(e.target)) return;
+    e.stopImmediatePropagation(); resting = { el: e.target, id: e.pointerId, x: e.clientX, y: e.clientY };
+  }, true);
+  addEventListener('pointermove', e => { if (resting?.id === e.pointerId && Math.hypot(e.clientX - resting.x, e.clientY - resting.y) > 10) resting = null; }, true);
+  addEventListener('pointercancel', () => { resting = null; }, true);
+  addEventListener('pointerup', e => { const r = resting; resting = null; if (r?.id === e.pointerId && r.el.isConnected) r.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: e.pointerId, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1, clientX: r.x, clientY: r.y })); }, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) device('keys'); }, true);
+  addEventListener('keydown', e => { if (e.isTrusted && !e.target.closest?.('input,textarea')) device('keys'); }, true);   // a phone's own keyboard is not a keyboard to play with
+  addEventListener('blur', () => { for (const id of [...down.keys()]) release(id); letGo(); });
+  const ready = () => {
+    let view = document.querySelector('meta[name=viewport]'); if (!view) { view = document.createElement('meta'); view.name = 'viewport'; document.head.append(view); } view.content = 'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no';
+    document.head.append(style); document.body.append(layer); document.documentElement.dataset.device = INPUT.device;
+    for (const [id, keys] of [['title', { space: 'Space', '?': '?' }], ['paused', { esc: 'Escape', q: 'q' }], ['over', { space: 'Space' }]]) for (const el of document.querySelectorAll(`#${id} .key`)) { const k = keys[el.textContent.trim().toLowerCase()]; if (k && !el.dataset.key) el.dataset.key = k; }
+    requestAnimationFrame(poll);
+  };
+  if (document.body) ready(); else addEventListener('DOMContentLoaded', ready);
+})();
+</script>
+<!-- CONTROLS END -->
+<!-- MUSIC START -->
+<script>
+// MUSIC: a small band made of Web Audio, for any game on this frame. A score is { bars(b, I) , length(b) }: the band asks for one bar
+// at a time, a little ahead, so the music can change its mood at the next bar line. Times are in seconds, notes in MIDI numbers.
+(() => {
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  function band(ctx, out, lite) {
+    let mix = 1; const bus = ctx.createGain(), room = ctx.createGain(), noiseData = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noiseData.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const tail = lite ? 1.4 : 2.8, hall = ctx.createBuffer(2, ctx.sampleRate * tail, ctx.sampleRate); for (let c = 0; c < 2; c++) { const h = hall.getChannelData(c); let low = 0; for (let i = 0; i < h.length; i++) { const k = i / h.length; low += (rnd() * 2 - 1 - low) * (0.5 - 0.42 * k); h[i] = low * (1 - k) ** 2.6; } }
+    const verb = ctx.createConvolver(); verb.buffer = hall; room.connect(verb).connect(bus); bus.connect(out);
+    // One voice: its sources go through a shape (attack, hold, release) to the bus, with some sent to the hall.
+    function voice(t, length, { vol, attack = 0.01, release = 0.1, wet = 0.2, pan = 0, pluck = false }, wire) {
+      vol *= mix; const g = ctx.createGain(), p = ctx.createStereoPanner(), end = t + length + release; p.pan.value = pan;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, end); else { g.gain.setValueAtTime(vol, Math.max(t + attack, t + length)); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+      for (const s of wire(g, end)) { s.start(t); s.stop(end + 0.02); }
+      g.connect(p).connect(bus); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(room); }
+    }
+    const osc = (type, f, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; return o; };
+    const filter = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = () => { const s = ctx.createBufferSource(); s.buffer = noiseData; s.loop = true; s.loopEnd = 2; return s; };
+    const I = {
+      // a squeezebox: two reeds a little apart, and some breath
+      reed: (t, m, len, vol = 0.1, pan = 0, bright = 1) => voice(t, len, { vol, attack: 0.035, release: 0.09, wet: 0.25, pan }, g => { const f = filter('lowpass', 900 + 1500 * bright, 0.8), a = osc('sawtooth', hz(m), -7), b = osc('square', hz(m), 6), q = ctx.createGain(), n = hiss(), nf = filter('bandpass', hz(m) * 2, 3), ng = ctx.createGain(); q.gain.value = 0.35; ng.gain.value = 0.05; a.connect(f); b.connect(q).connect(f); n.connect(nf).connect(ng).connect(f); f.connect(g); return [a, b, n]; }),
+      whistle: (t, m, len, vol = 0.09, pan = 0) => voice(t, len, { vol, attack: 0.05, release: 0.12, wet: 0.5, pan }, g => { const a = osc('sine', hz(m)), b = osc('triangle', hz(m) * 2), q = ctx.createGain(), v = osc('sine', 5.2), depth = ctx.createGain(); q.gain.value = 0.12; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(hz(m) * 0.007, t + Math.min(0.35, len)); v.connect(depth); depth.connect(a.frequency); a.connect(g); b.connect(q).connect(g); return [a, b, v]; }),
+      bell: (t, m, vol = 0.09, pan = 0, ring = 1.6) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.55, pan, pluck: true }, g => { const a = osc('sine', hz(m)), b = osc('sine', hz(m) * 2.76), q = ctx.createGain(); q.gain.setValueAtTime(0.35, t); q.gain.exponentialRampToValueAtTime(0.001, t + ring * 0.3); a.connect(g); b.connect(q).connect(g); return [a, b]; }),
+      bass: (t, m, len, vol = 0.22) => voice(t, len, { vol, attack: 0.012, release: 0.16, wet: 0.04, pluck: true }, g => { const a = osc('triangle', hz(m)), b = osc('sawtooth', hz(m)), f = filter('lowpass', 420, 1), q = ctx.createGain(); q.gain.value = 0.3; a.connect(g); b.connect(f).connect(q).connect(g); return [a, b]; }),
+      pad: (t, notes, len, vol = 0.04, tone = 700) => notes.forEach((m, i) => voice(t, len, { vol, attack: Math.min(1.1, len * 0.4), release: 1.2, wet: 0.6, pan: (i - (notes.length - 1) / 2) * 0.5 }, g => { const f = filter('lowpass', tone, 0.6), a = osc('sawtooth', hz(m), -9), b = osc('sawtooth', hz(m), 8); a.connect(f); b.connect(f); f.connect(g); return [a, b]; })),
+      horn: (t, m, len, vol = 0.12, pan = 0) => voice(t, len, { vol, attack: 0.07, release: 0.2, wet: 0.4, pan }, g => { const f = filter('lowpass', 300, 1.4), a = osc('sawtooth', hz(m), -5), b = osc('sawtooth', hz(m - 12), 5); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.linearRampToValueAtTime(650, t + Math.max(0.2, len)); a.connect(f); b.connect(f); f.connect(g); return [a, b]; }),
+      drum: (t, f0 = 110, f1 = 42, vol = 0.4, len = 0.28, wet = 0.08) => voice(t, 0, { vol, attack: 0.003, release: len, wet, pluck: true }, g => { const a = osc('sine', f0); a.frequency.setValueAtTime(f0, t); a.frequency.exponentialRampToValueAtTime(f1, t + len * 0.5); a.connect(g); return [a]; }),
+      tick: (t, tone = 5000, vol = 0.05, len = 0.05, pan = 0, wet = 0.08) => voice(t, 0, { vol, attack: 0.002, release: len, wet, pan, pluck: true }, g => { const n = hiss(), f = filter('bandpass', tone, 1.1); n.connect(f).connect(g); return [n]; }),
+      // strings picked or struck: a harp, pizzicato (short ring), or an old upright piano (bright)
+      pluck: (t, m, vol = 0.1, pan = 0, ring = 0.7, bright = 0.5) => voice(t, 0, { vol, attack: 0.004, release: ring, wet: 0.25, pan, pluck: true }, g => { const f = filter('lowpass', 800, 0.8), a = osc('triangle', hz(m), -3), b = osc('sawtooth', hz(m), 4), q = ctx.createGain(); f.frequency.setValueAtTime(900 + 4200 * bright, t); f.frequency.exponentialRampToValueAtTime(500, t + ring * 0.7); q.gain.value = 0.25 + 0.4 * bright; a.connect(f); b.connect(q).connect(f); f.connect(g); return [a, b]; }),
+      // a harpsichord: thin, quick, no body
+      spinet: (t, m, vol = 0.06, pan = 0, ring = 0.9) => voice(t, 0, { vol, attack: 0.002, release: ring, wet: 0.3, pan, pluck: true }, g => { const f = filter('highpass', hz(m) * 1.6, 0.6), a = osc('sawtooth', hz(m)), b = osc('square', hz(m + 12), 5), q = ctx.createGain(), l = osc('triangle', hz(m)); q.gain.value = 0.3; a.connect(f); b.connect(q).connect(f); f.connect(g); l.connect(g); return [a, b, l]; }),
+      clarinet: (t, m, len, vol = 0.08, pan = 0) => voice(t, len, { vol, attack: 0.03, release: 0.07, wet: 0.3, pan }, g => { const f = filter('lowpass', Math.min(4200, hz(m) * 3.5), 1), a = osc('square', hz(m)), v = osc('sine', 4.8), d = ctx.createGain(); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.004, t + Math.min(0.4, len)); v.connect(d); d.connect(a.frequency); a.connect(f).connect(g); return [a, v]; }),
+      fiddle: (t, m, len, vol = 0.07, pan = 0) => voice(t, len, { vol, attack: 0.045, release: 0.1, wet: 0.35, pan }, g => { const f = filter('lowpass', 2600, 0.7), body = filter('peaking', 900, 1.2), a = osc('sawtooth', hz(m), -4), b = osc('sawtooth', hz(m), 5), v = osc('sine', 5.6), d = ctx.createGain(); body.gain.value = 5; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(hz(m) * 0.008, t + Math.min(0.3, len)); v.connect(d); for (const o of [a, b]) { d.connect(o.frequency); o.frequency.setValueAtTime(hz(m) * 0.975, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); o.connect(f); } f.connect(body).connect(g); return [a, b, v]; }),
+      // a pipe organ, or with short notes a fairground one
+      organ: (t, m, len, vol = 0.05, pan = 0, reedy = 0.3) => voice(t, len, { vol, attack: 0.02, release: 0.08, wet: 0.45, pan }, g => { const make = (type, k, v) => { const o = osc(type, hz(m) * k), q = ctx.createGain(); q.gain.value = v; o.connect(q).connect(g); return o; }; return [make('sine', 1, 1), make('sine', 2, 0.5), make('triangle', 4, 0.2), make('square', 1, 0.3 * reedy)]; }),
+      swell: (t, len, vol = 0.05, tone = 500) => voice(t, len * 0.5, { vol, attack: len * 0.5, release: len * 0.5, wet: 0.3 }, g => { const n = hiss(), f = filter('lowpass', tone, 0.5); n.connect(f).connect(g); return [n]; }),
+    };
+    return { I, bus, mix: v => { mix = v; } };
+  }
+
+  let ctx = null, score = null, players = null, gain = null, soft = null, next = 0, n = 0, mood = 'title', level = 0.7, on = true, low = false, stung = 0;
+  const apply = () => { if (!ctx) return; const t = ctx.currentTime; gain.gain.setTargetAtTime(on && !document.hidden ? level : 0, t, 0.08); soft.frequency.setTargetAtTime(low ? 420 : 18000, t, 0.12); };
+  function tick() {
+    if (!ctx || ctx.state !== 'running' || document.hidden || !on || !level) { next = 0; return; }
+    const now = ctx.currentTime; if (next < now) next = now + 0.06;
+    while (next < now + 0.45) { const b = { t: next, n, mood }; players.mix(score.mix?.[mood] ?? 1); score.bars(b, players.I); next += score.length(b); n++; }
+  }
+  window.MUSIC = {
+    // Call after the first key or tap. Safe to call often.
+    start(context, piece) {
+      if (ctx || !context) return; ctx = context; score = piece;
+      gain = ctx.createGain(); gain.gain.value = 0; soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 18000; soft.Q.value = 0.3;
+      const press = ctx.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2;
+      soft.connect(press).connect(gain).connect(ctx.destination); players = band(ctx, soft, window.INPUT?.lite); apply(); tick(); setInterval(tick, 90); document.addEventListener('visibilitychange', apply);
+    },
+    set mood(m) { if (m !== mood) { mood = m; n = 0; } }, get mood() { return mood; },
+    set level(v) { level = v; apply(); }, get level() { return level; },
+    set on(v) { if (v !== on) { on = v; apply(); } },
+    set under(v) { if (v !== low) { low = v; apply(); } },          // muffled, as if under water: for pauses
+    sting(name) { if (ctx && on && level && ctx.state === 'running') { const t = ctx.currentTime + 0.03, rest = (players.mix(1), score.stings[name](t, players.I)); next = t + rest; n = 0; } },
+    // The whole piece as samples, for checking: plan is [[mood, bars], ...]
+    async render(piece, plan) {
+      let len = 0; for (const [m, bars] of plan) for (let i = 0; i < bars; i++) len += piece.length({ mood: m, n: i });
+      const off = new OfflineAudioContext(2, Math.ceil((len + 2) * 44100), 44100), press = off.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 3; press.attack.value = 0.01; press.release.value = 0.2; const g = off.createGain(); g.gain.value = 0.7; press.connect(g).connect(off.destination);
+      const { I, mix } = band(off, press, false), jobs = []; let t = 0.05;
+      for (const [m, bars] of plan) { if (piece.stings[m]) { const at = t; jobs.push([at, () => { mix(1); piece.stings[m](at, I); }]); t += piece.length({ mood: m, n: 0 }); continue; } for (let i = 0; i < bars; i++) { const b = { t, n: i, mood: m }; jobs.push([t, () => { mix(piece.mix?.[m] ?? 1); piece.bars(b, I); }]); t += piece.length(b); } }
+      for (const [at, play] of jobs) { if (at < 0.3) play(); else off.suspend(at - 0.2).then(() => { play(); off.resume(); }); }   // a little ahead, as when it plays live
+      return off.startRendering();
+    },
+  };
+})();
+</script>
+<!-- MUSIC END -->
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'glitterfall';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString(lang);
+const KEY_REPEAT = true;                  // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], info: ['e'], undo: ['x', 'Backspace'], again: ['r'], lang: ['l'], puzzles: ['z'], fresh: ['n'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
+};
+const keyBinding = event => {
+  const key = event.key.toLowerCase();
+  return /^[a-z/?]$/.test(key) ? key : event.code;
+};
+const _held = new Map(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
+const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
+addEventListener('keydown', event => {
+  const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
+  if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(key); _stepPressed.add(key); }
+  _held.set(event.code, key);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); MUSIC.start(_audio, BAND.PIECE); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME
+// =============================================================================
+// ---- END OF KIT
+
+// Glitterfall: the rules, with no drawing. Everything random comes from the run's own seed.
+// The window is a list of columns, bottom first. A bundle is 2+ touching goods of one kind.
+// The player sells a bundle; the stack slumps; a waiting customer whose order now lies in a bundle that
+// GREW in the slump buys it by themselves, which slumps the stack again. Each link pays one times more.
+const KINDS = ['star', 'heart', 'bolt', 'note', 'moon'];
+const DAYS = [
+  { rent: 400, kinds: 3, hours: 14 }, { rent: 450, kinds: 4, hours: 14 }, { rent: 520, kinds: 4, hours: 14, boss: 'twins' },
+  { rent: 700, kinds: 4, hours: 13 }, { rent: 900, kinds: 4, hours: 13 }, { rent: 900, kinds: 4, hours: 13, boss: 'inspector' },
+  { rent: 950, kinds: 5, hours: 13 }, { rent: 1150, kinds: 5, hours: 13 }, { rent: 1500, kinds: 5, hours: 13, boss: 'owner' },
+];
+const BOSSES = {
+  twins: 'The Twins: every request is for two shapes more',
+  inspector: 'The Bouncer: groups of two may not drop',
+  owner: 'The Headliner: your own drops pay half, dancers pay in full',
+};
+const FITTINGS = {
+  bell: 'Every link in a chain counts one higher',
+  till: 'Dancers pay 40 extra',
+  ladder: 'Two more drops every night',
+  bench: 'One more dancer on the floor',
+  hatstand: 'Stars pay double', kettle: 'Hearts pay double', fuse: 'Bolts pay double', pond: 'Notes pay double', rain: 'Moons pay double',
+  string: 'Groups of 6 or more pay half as much again',
+  samples: 'Requests are for one shape fewer',
+  broom: 'An empty column pays 60',
+  lastorders: 'The last three drops pay double',
+  early: 'The first drop of the night pays triple',
+  sign: 'The empty-wall bonus is doubled',
+  magnet: 'For dancers, shapes also touch corner to corner',
+  receipt: 'Every happy dancer tonight adds 6 to the next one',
+  gloves: 'Groups of two pay 25 extra',
+  clock: 'A chain of three or more gives back a drop',
+  loyalty: 'Two requests in a row for the same shape: the second pays double',
+};
+const W = 10, H = 7;
+function rng(r) { r.seed = (r.seed + 0x6d2b79f5) >>> 0; let t = Math.imul(r.seed ^ (r.seed >>> 15), r.seed | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const has = (r, f) => r.fittings.includes(f);
+const bossOf = r => DAYS[r.day].boss;
+function newRun(seed) { const r = { seed: seed >>> 0, day: 0, fittings: [], total: 0, bestChain: 0 }; startDay(r); return r; }
+function startDay(r) {
+  const d = DAYS[r.day]; r.nextId = 1; r.takings = 0; r.served = 0; r.sales = 0; r.lastKind = -1; r.phase = 'play'; r.offer = null;
+  r.hours = d.hours + (has(r, 'ladder') ? 2 : 0);
+  do { r.cols = Array.from({ length: W }, () => Array.from({ length: H }, () => ({ id: r.nextId++, k: Math.floor(rng(r) * d.kinds) }))); } while (moves(r).length < 6);
+  r.line = []; fillLine(r);
+}
+function fillLine(r) {
+  const n = 3 + (has(r, 'bench') ? 1 : 0), left = Array(5).fill(0); for (const c of r.cols) for (const g of c) left[g.k]++;
+  while (r.line.length < n) {
+    const kinds = left.map((v, k) => v > 2 ? k : -1).filter(k => k >= 0); if (!kinds.length) return;
+    const k = kinds[Math.floor(rng(r) * kinds.length)], base = 3 + Math.floor(rng(r) * 3);
+    r.line.push({ id: r.nextId++, k, n: Math.max(2, base + (bossOf(r) === 'twins' ? 2 : 0) - (has(r, 'samples') ? 1 : 0)), look: Math.floor(rng(r) * 1e6) });
+  }
+}
+function bundle(cols, x, y, corners) {
+  const g = cols[x]?.[y]; if (!g) return []; const seen = new Set([x * 99 + y]), out = [[x, y]];
+  for (let i = 0; i < out.length; i++) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+    if ((!dx && !dy) || (dx && dy && !corners)) continue; const a = out[i][0] + dx, b = out[i][1] + dy, key = a * 99 + b;
+    if (!seen.has(key) && cols[a]?.[b]?.k === g.k) { seen.add(key); out.push([a, b]); }
+  }
+  return out;
+}
+function bundles(cols, corners) { const seen = new Set(), all = []; cols.forEach((c, x) => c.forEach((_, y) => { if (seen.has(x * 99 + y)) return; const b = bundle(cols, x, y, corners); for (const [a, d] of b) seen.add(a * 99 + d); all.push(b); })); return all; }
+const smallest = r => bossOf(r) === 'inspector' ? 3 : 2;
+const moves = r => bundles(r.cols, false).filter(b => b.length >= smallest(r));
+const DOUBLE = ['hatstand', 'kettle', 'fuse', 'pond', 'rain'];
+// What a sale pays. link 1 is the player's own sale; customers are 2, 3, 4...
+function price(r, k, n, link, customer) {
+  let v = n * (n - 1) + (customer ? 20 + (has(r, 'till') ? 40 : 0) + (has(r, 'receipt') ? 6 * r.served : 0) : 0);
+  if (n === 2 && has(r, 'gloves')) v += 25;
+  if (n >= 6 && has(r, 'string')) v *= 1.5;
+  if (has(r, DOUBLE[k])) v *= 2;
+  if (customer && has(r, 'loyalty') && r.lastKind === k) v *= 2;
+  if (!customer && bossOf(r) === 'owner') v *= 0.5;
+  if (!customer && r.sales === 0 && has(r, 'early')) v *= 3;
+  if (has(r, 'lastorders') && r.hours < 3) v *= 2;      // hours is already lowered for this sale
+  return Math.round(v * (link + (link > 1 && has(r, 'bell') ? 1 : 0)));
+}
+function take(r, cells, steps, how) {
+  const ids = cells.map(([x, y]) => r.cols[x][y].id), k = r.cols[cells[0][0]][cells[0][1]].k, n = cells.length;
+  const pay = price(r, k, n, how.link, !!how.customer); r.takings += pay;
+  const gone = new Set(ids); let empty = 0;
+  r.cols = r.cols.map(c => c.filter(g => !gone.has(g.id))).filter(c => c.length || (empty++, false));
+  steps.push({ type: how.customer ? 'customer' : 'sale', ids, k, n, link: how.link, pay, customer: how.customer });
+  if (empty && has(r, 'broom')) { r.takings += 60 * empty; steps.push({ type: 'broom', pay: 60 * empty }); }
+  steps.push({ type: 'slump', cols: r.cols.map(c => c.slice()) });
+}
+// Sells the bundle at x,y and returns the steps to act out, or null when it may not be sold.
+function sell(r, x, y) {
+  if (r.phase !== 'play') return null; const cells = bundle(r.cols, x, y, false); if (cells.length < smallest(r)) return null;
+  const steps = [], k = r.cols[x][y].k, corners = has(r, 'magnet'); r.hours--;
+  let size = sizes(r.cols, corners), link = 1;
+  const own = r.line.findIndex(c => c.k === k && cells.length >= c.n), buyer = own < 0 ? undefined : r.line.splice(own, 1)[0];
+  take(r, cells, steps, { link: 1, customer: buyer }); if (buyer) { r.served++; r.lastKind = k; } r.sales++;
+  for (;;) {
+    const all = bundles(r.cols, corners), grown = all.filter(b => { const most = Math.max(...b.map(([a, c]) => size.get(r.cols[a][c].id))); return b.length > most; });
+    let who = -1, what = null;
+    for (let i = 0; i < r.line.length && !what; i++) { const c = r.line[i]; what = grown.filter(b => r.cols[b[0][0]][b[0][1]].k === c.k && b.length >= c.n).sort((a, b) => b.length - a.length)[0]; if (what) who = i; }
+    if (!what) break; size = sizes(r.cols, corners); const c = r.line.splice(who, 1)[0];
+    take(r, what, steps, { link: ++link, customer: c }); r.served++; r.lastKind = c.k;
+  }
+  r.bestChain = Math.max(r.bestChain, link); if (link >= 3 && has(r, 'clock')) r.hours++;
+  fillLine(r); steps.push({ type: 'line' });
+  if (!r.hours || !moves(r).length) endDay(r, steps);
+  return steps;
+}
+function sizes(cols, corners) { const m = new Map(); for (const b of bundles(cols, corners)) for (const [x, y] of b) m.set(cols[x][y].id, b.length); return m; }
+const soldOut = (r, left) => Math.max(0, 12 - left) * 15 * (r.day + 1) * (has(r, 'sign') ? 2 : 1);
+function endDay(r, steps) {
+  const left = r.cols.reduce((s, c) => s + c.length, 0), bonus = soldOut(r, left); r.takings += bonus; r.total += r.takings;
+  const ok = r.takings >= DAYS[r.day].rent; r.phase = !ok ? 'lost' : r.day === DAYS.length - 1 ? 'won' : 'shop';
+  if (r.phase === 'shop') { const pool = Object.keys(FITTINGS).filter(f => !has(r, f)); r.offer = []; while (r.offer.length < 3) r.offer.push(pool.splice(Math.floor(rng(r) * pool.length), 1)[0]); }
+  steps.push({ type: 'close', left, bonus, ok });
+}
+function choose(r, i) { if (r.phase !== 'shop' || !r.offer[i]) return false; r.fittings.push(r.offer[i]); r.day++; startDay(r); return true; }
+// What the sale would do, for the preview: played on a copy, so it is always the truth about the chain.
+function preview(r, x, y) { const c = JSON.parse(JSON.stringify(r)), before = c.takings, s = sell(c, x, y); return s && { steps: s, pay: c.takings - before, links: Math.max(...s.map(q => q.link ?? 0)), after: c }; }
+// The set puzzles: no customers, no clock. Empty the window. Selling only slumps the stack.
+function newPuzzle(text, no) { let id = 1; return { puzzle: no, seed: 1, day: 0, fittings: [], total: 0, takings: 0, served: 0, sales: 0, bestChain: 0, lastKind: -1, line: [], hours: 0, phase: 'play', cols: text.split('/').map(c => [...c].map(k => ({ id: id++, k: +k }))) }; }
+function sellPuzzle(r, x, y) {
+  if (r.phase !== 'play') return null; const cells = bundle(r.cols, x, y, false); if (cells.length < 2) return null;
+  const steps = []; take(r, cells, steps, { link: 1 }); r.sales++; r.takings = 0; if (!r.cols.length) r.phase = 'clear'; else if (!moves(r).length) r.phase = 'stuck'; return steps;
+}
+// LOGIC END
+
+// Windows proved clearable by make-puzzles.js: columns from the left, bottom good first.
+const PUZZLES = ["0121/0110/0201/0100","2112/0101/0102/2012","1001/2022/2220/2222/0102","2202/2220/2012/2012/1120","02100/02011/21202/22022/00112/20010","02111/01010/00212/01121/12221/01210","20003/32133/30322/30330/00222/12032","31032/11202/11203/03121/21231/11222","30110/32210/20323/22210/11231/22231/31132","01321/23002/10103/12323/20231/01020/23303","010323/010013/000003/002031/031301/033231/232202","210310/332102/102022/020230/112221/010302/333033"];
+
+// Names for what the club can get; the rules themselves are in logic.js.
+const NAMED = { bell: 'Bigger speakers', till: 'Guest list', ladder: 'Late licence', bench: 'Wider floor', hatstand: 'Star power', kettle: 'Love songs', fuse: 'High voltage', pond: 'Live band', rain: 'Moonlight', string: 'Conga line', samples: 'Easy crowd', broom: 'Smoke machine', lastorders: 'Last song', early: 'Big entrance', sign: 'Grand finale', magnet: 'Long arms', receipt: 'Word of mouth', gloves: 'Slow dance', clock: 'Encore', loyalty: 'On repeat' };
+const HINTS = ['Shapes of one kind that touch are a group. Pick one and drop it: the rest falls into the gap.', 'Each dancer wants a group. Drop what they ask for and they pay extra glitter.', 'Now the trick: if the fall MAKES a group a dancer wants, it drops by itself, for double. Then the next, for triple.', 'Make tonight’s glitter before the drops run out. The emptier the wall, the bigger the bonus.'];
+
+// ---- THE CLUB: chrome, neon, a mirror ball and a floor that lights up. Always night in here, in the theme's own hues.
+const DARK = true, mix = (a, b, t) => '#' + new THREE.Color(PALETTE[a] ?? a).lerp(new THREE.Color(PALETTE[b] ?? b), t).getHexString();
+const neon = (name, l = 0.56) => { const h = {}; new THREE.Color(PALETTE[name]).getHSL(h); return '#' + new THREE.Color().setHSL(h.h, 1, l).getHexString(); };
+const GOLD = '#' + new THREE.Color(neon('yellow', 0.55)).lerp(new THREE.Color('#ffe600'), 0.6).getHexString(), KIND_COLOR = [GOLD, neon('red', 0.6), neon('cyan', 0.52), neon('green', 0.46), neon('magenta', 0.66)], NIGHT = mix('#05030c', neon('magenta', 0.2), 0.1), tmp = new THREE.Vector3(), tint = new THREE.Color();
+for (const [k, v] of Object.entries({ c1: KIND_COLOR[1], c2: KIND_COLOR[2], c3: KIND_COLOR[0], c4: KIND_COLOR[4], c5: KIND_COLOR[3], night: NIGHT })) document.documentElement.style.setProperty(`--${k}`, v);
+const FLOOR = -0.85, BALL = new THREE.Vector3(6.1, 5.35, -0.6), CALM = matchMedia('(prefers-reduced-motion: reduce)').matches, show_ = { power: 0, t: 0 };
+const scatter = (() => { let s = 12345; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
+let composer = null, ENV = null, club = {};
+const gloss = (color, more = {}) => new THREE.MeshPhysicalMaterial({ color, metalness: 0.45, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.05, envMap: ENV, envMapIntensity: 1.5, ...more });
+const chrome = (color = '#ffffff', rough = 0.06) => new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: rough, envMap: ENV, envMapIntensity: 1.7 });
+// What everything shiny reflects: a dark room full of coloured strip lights.
+function reflections() {
+  const room = new THREE.Scene(); room.background = new THREE.Color('#0a0714');
+  const lamp = (color, power, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
+  lamp('#ffffff', 9, 5, 1.2, 0, 7, 5); lamp('#ffffff', 5, 1, 5, -7, 2, 5); lamp(KIND_COLOR[1], 7, 1.5, 7, 7, 1, 4); lamp(KIND_COLOR[2], 7, 1.5, 7, -8, 0, 1); lamp(KIND_COLOR[4], 6, 7, 1.5, 2, -6, 5); lamp(KIND_COLOR[0], 5, 4, 1, 4, 5, 7);
+  for (let i = 0; i < 26; i++) lamp(i % 3 ? KIND_COLOR[i % 5] : '#ffffff', 8, 0.5, 0.5, Math.cos(i * 2.4) * 8, scatter(-6, 7), Math.sin(i * 2.4) * 8);
+  const p = new THREE.PMREMGenerator(renderer); ENV = p.fromScene(room, 0.015).texture; p.dispose();
+}
+const outline = pts => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+function solid(shapes, depth = 0.16) { const g = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.06, bevelSegments: 4, curveSegments: 14 }); g.center(); return g; }
+const starShape = (r = 0.38, q = 0.2, n = 5) => outline(Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / n, k = i % 2 ? q : r; return [Math.cos(a) * k, Math.sin(a) * k]; }));
+const heartShape = (s = 1) => { const h = new THREE.Shape(); h.moveTo(0, -0.34 * s); h.bezierCurveTo(-0.5 * s, -0.02 * s, -0.4 * s, 0.36 * s, -0.17 * s, 0.33 * s); h.bezierCurveTo(-0.05 * s, 0.32 * s, 0, 0.22 * s, 0, 0.17 * s); h.bezierCurveTo(0, 0.22 * s, 0.05 * s, 0.32 * s, 0.17 * s, 0.33 * s); h.bezierCurveTo(0.4 * s, 0.36 * s, 0.5 * s, -0.02 * s, 0, -0.34 * s); return h; };
+const SHAPES = [
+  () => solid(starShape()), () => solid(heartShape()),
+  () => solid(outline([[0.1, 0.4], [-0.25, -0.05], [-0.04, -0.05], [-0.12, -0.4], [0.25, 0.09], [0.04, 0.09], [0.22, 0.4]])),
+  () => { const head = x => { const s = new THREE.Shape(); s.absellipse(x, -0.24, 0.13, 0.1, 0, Math.PI * 2, false, 0.3); return s; }; return solid([head(-0.2), head(0.19), outline([[-0.13, -0.22], [-0.07, -0.22], [-0.07, 0.2], [0.25, 0.27], [0.25, -0.18], [0.32, -0.18], [0.32, 0.4], [-0.13, 0.31]])], 0.1); },
+  () => { const s = new THREE.Shape(); s.absarc(0, 0, 0.38, Math.PI * 0.28, Math.PI * 1.72, false); s.absarc(0.17, 0, 0.3, Math.PI * 1.62, Math.PI * 0.38, true); return solid(s); },
+];
+const ICON = ['<path d="M12 2l3 7 7 .6-5.400 4.800L18.300 22 12 18l-6.300 4 1.700-7.600L2 9.600 9 9z"/>', '<path d="M12 21C2 14 2 8 4 5.500 6.500 3 10.500 4 12 7.500 13.500 4 17.500 3 20 5.500 22 8 22 14 12 21z"/>', '<path d="M14 1L5 13h5.500L8 23l11-13h-6l4-9z"/>', '<path d="M8 4l13-2v15a3.500 3 0 1 1-3-3V7l-7 1v11a3.500 3 0 1 1-3-3z"/>', '<path d="M17 3a10 10 0 1 0 4 14A9 9 0 0 1 17 3z"/>'];
+const icon = k => `<svg viewBox="0 0 24 24" fill="${KIND_COLOR[k]}">${ICON[k]}</svg>`;
+
+// Dancers: chrome jumpsuits, big hair, and now and then a mirror ball for a head. They dance on the beat.
+function dancer(i, role) {
+  const g = new THREE.Group(), tall = [1.0, 0.92, 1.12, 1.04, 1.1, 0.95, 1.08, 1][i] * (role && role !== 'twins' ? 1.2 : 1), hue = role === 'bouncer' ? '#2a2540' : role === 'headliner' ? KIND_COLOR[0] : role === 'twins' ? KIND_COLOR[4] : [KIND_COLOR[1], KIND_COLOR[2], KIND_COLOR[0], KIND_COLOR[4], KIND_COLOR[3], neon('orange', 0.55), neon('blue', 0.58), '#e8e8ff'][i];
+  const suit = chrome(hue, 0.2), trim = chrome('#ffffff', 0.08), skin = new THREE.MeshPhysicalMaterial({ color: ['#8d5a3b', '#f0c39c', '#c98d63', '#5c3a26', '#e2ab82', '#7a4a30', '#f3cfae', '#a86f4a'][i], roughness: 0.45, clearcoat: 0.5, envMap: ENV, envMapIntensity: 0.7 });
+  const add = (to, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m; }, joint = (to, x, y, z = 0) => { const j = new THREE.Group(); j.position.set(x, y, z); to.add(j); return j; };
+  const hips = joint(g, 0, 0.86), legs = [-1, 1].map(s => { const j = joint(hips, s * 0.13, 0); add(j, new THREE.LatheGeometry([[0.01, 0], [0.115, -0.02], [0.095, -0.4], [0.21, -0.8], [0.01, -0.8]].map(([x, y]) => new THREE.Vector2(x, y)), 18), suit); add(j, new THREE.CylinderGeometry(0.1, 0.12, 0.09, 14), trim, 0, -0.82, 0.03); return j; });
+  add(hips, new THREE.LatheGeometry([[0.01, -0.06], [0.23, -0.02], [0.17, 0.2], [0.27, 0.5], [0.2, 0.62], [0.07, 0.68], [0.01, 0.68]].map(([x, y]) => new THREE.Vector2(x, y)), 22), suit).scale.z = 0.72; add(hips, new THREE.TorusGeometry(0.2, 0.035, 8, 26), trim, 0, 0.08).rotation.x = Math.PI / 2;
+  const arms = [-1, 1].map(s => { const j = joint(hips, s * 0.26, 0.54), e = joint(j, 0, -0.32); add(j, new THREE.CapsuleGeometry(0.06, 0.26, 4, 10), suit, 0, -0.16); add(e, new THREE.CylinderGeometry(0.06, 0.12, 0.26, 12), suit, 0, -0.12); add(e, new THREE.SphereGeometry(0.075, 12, 10), skin, 0, -0.29); return [j, e, s]; });
+  const head = joint(hips, 0, 0.86), face = i === 7 ? add(head, new THREE.SphereGeometry(0.25, 14, 10), Object.assign(chrome('#ffffff', 0.05), { flatShading: true })) : add(head, new THREE.SphereGeometry(0.21, 20, 16), skin);
+  let top = 0.45; const hairMat = gloss(['#1b1024', neon('orange', 0.4), KIND_COLOR[2], '#120c18', '#ffffff', KIND_COLOR[1], '#1b1024', '#fff'][i], { metalness: 0.2, roughness: 0.4 });
+  if (i === 0 || i === 3) { for (let k = 0; k < 16; k++) add(head, new THREE.SphereGeometry(0.17, 10, 8), hairMat, Math.cos(k * 2.4) * 0.22, 0.1 + (k % 4) * 0.08, Math.sin(k * 2.4) * 0.16 - 0.09); top = 0.62; }                 // an afro
+  else if (i === 2) { for (let k = 0; k < 6; k++) add(head, new THREE.ConeGeometry(0.06, 0.32, 8), hairMat, 0, 0.27 - Math.abs(k - 1.5) * 0.045, 0.12 - k * 0.07).rotation.x = -k * 0.3 + 0.3; top = 0.62; }
+  else if (i !== 7) { const h = add(head, new THREE.SphereGeometry(0.235, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat, 0, 0.03, -0.03); h.rotation.x = -0.3; if (i === 1 || i === 5) for (const s of [-1, 1]) add(head, new THREE.SphereGeometry(0.12, 12, 10), hairMat, s * 0.24, 0.1, -0.05); }
+  if (role === 'headliner') { add(head, new THREE.CylinderGeometry(0.2, 0.2, 0.32, 20), chrome(KIND_COLOR[1], 0.12), 0, 0.33); add(head, new THREE.CylinderGeometry(0.34, 0.34, 0.03, 26), chrome(KIND_COLOR[1], 0.12), 0, 0.18); const cape = add(hips, new THREE.ConeGeometry(0.62, 1.35, 20, 1, true, Math.PI * 0.6, Math.PI * 0.8), chrome(KIND_COLOR[1], 0.25), 0, -0.05, -0.06); cape.material.side = THREE.DoubleSide; top = 0.8; }
+  const glass = gloss('#08060f', { metalness: 0.9 }), rim = i % 3 === 1 ? starShape(0.12, 0.06) : i % 3 === 2 ? heartShape(0.3) : new THREE.Shape().absarc(0, 0, 0.085, 0, 6.283); if (i !== 7) for (const s of [-1, 1]) add(head, new THREE.ExtrudeGeometry(rim, { depth: 0.03, bevelEnabled: false }), i % 3 ? gloss(hue, { emissive: hue, emissiveIntensity: 0.35 }) : glass, s * 0.095, 0.03, 0.185);
+  g.scale.setScalar(1.38 * tall); g.userData = { hips, legs, arms, head, move: role === 'bouncer' ? 9 : i % 4, top: (0.86 + 0.86 + top) * 1.38 * tall }; return g;
+}
+function dance(g, beat, wild) {
+  const { hips, legs, arms, head, move } = g.userData, a = beat * Math.PI, s = Math.sin(a), bounce = Math.abs(Math.cos(a));
+  hips.position.y = 0.86 - bounce * 0.05; hips.position.x = s * 0.07; hips.rotation.z = -s * 0.09; legs[0].rotation.z = s * 0.12 - 0.05; legs[1].rotation.z = s * 0.12 + 0.05; head.rotation.z = s * 0.14; head.rotation.x = bounce * 0.12;
+  for (const [j, e, side] of arms) { const up = Math.sign(s) === side;
+    if (wild) { j.rotation.z = side * 2.7; e.rotation.z = s * 0.5; } else if (move === 9) { j.rotation.z = side * 0.35; e.rotation.z = -side * 1.7; }        // the bouncer folds the arms
+    else if (move === 0) { j.rotation.z = side > 0 ? 1.4 + s * 1.1 : -0.5; e.rotation.z = side > 0 ? 0.1 : 1.4; }                                             // one hand to the sky
+    else if (move === 1) { j.rotation.z = side * (1.7 + s * 0.35); e.rotation.z = side * (0.9 + s * side * 0.6); } else if (move === 2) { j.rotation.z = side * (up ? 2.3 : 0.7); e.rotation.z = side * 0.4; } else { j.rotation.z = side * 0.9; e.rotation.z = side * (1.2 + s * 0.5); } }
+}
+
+const beamMaterial = color => new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, uniforms: { color: { value: new THREE.Color(color) }, power: { value: 0.2 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 u; uniform vec3 color; uniform float power; void main(){ gl_FragColor = vec4(color * power * u.y * u.y, 1.0); }' });
+function buildClub(left, columns, rows) {
+  reflections(); scene.background = new THREE.Color(NIGHT); scene.fog.color.set(NIGHT); scene.fog.near = 22; scene.fog.far = 50; renderer.shadowMap.enabled = false; sun.castShadow = false; sun.intensity = 0.5;
+  const glow = c => new THREE.MeshBasicMaterial({ color: c }), M = new THREE.Matrix4(), mid = left + columns / 2, inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; scene.add(m); return m; };
+  // The wall of lights the shapes stand in: it moves like the bars of a music player.
+  club.wall = inst(new THREE.PlaneGeometry(0.94, 0.94), glow('#ffffff'), columns * rows); for (let i = 0; i < columns * rows; i++) { club.wall.setMatrixAt(i, M.makeTranslation(left + i % columns + 0.5, Math.floor(i / columns) + 0.5, -0.3)); club.wall.setColorAt(i, tint.set(NIGHT)); }
+  const back = new THREE.Mesh(new THREE.BoxGeometry(columns + 0.5, rows + 0.5, 0.2), chrome('#30264a', 0.3)); back.position.set(mid, rows / 2, -0.45); scene.add(back);
+  const pipe = chrome('#ffffff', 0.08); for (const x of [left - 0.3, left + columns + 0.3]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, rows + 0.7, 16), pipe); m.position.set(x, rows / 2, 0); scene.add(m); } for (const y of [-0.27, rows + 0.3]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, columns + 0.8, 16), pipe); m.rotation.z = Math.PI / 2; m.position.set(mid, y, 0); scene.add(m); }
+  const bulbs = []; for (let x = 0; x <= columns; x += 0.5) bulbs.push([left + x, rows + 0.3], [left + x, -0.27]); for (let y = 0.4; y < rows; y += 0.5) bulbs.push([left - 0.3, y], [left + columns + 0.3, y]); bulbs.sort((a, b) => Math.atan2(a[1] - rows / 2, a[0] - mid) - Math.atan2(b[1] - rows / 2, b[0] - mid));
+  club.bulbs = inst(new THREE.SphereGeometry(0.075, 10, 8), glow('#ffffff'), bulbs.length); bulbs.forEach(([x, y], i) => { club.bulbs.setMatrixAt(i, M.makeTranslation(x, y, 0.15)); club.bulbs.setColorAt(i, tint.set('#fff')); });
+  // The dance floor.
+  club.fw = 26; club.fd = 11; club.floor = inst(new THREE.PlaneGeometry(1.12, 1.12).rotateX(-Math.PI / 2), glow('#ffffff'), club.fw * club.fd); for (let i = 0; i < club.fw * club.fd; i++) { club.floor.setMatrixAt(i, M.makeTranslation(-14 + (i % club.fw) * 1.2, FLOOR - 0.02, 5 - Math.floor(i / club.fw) * 1.2)); club.floor.setColorAt(i, tint.set(NIGHT)); }
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(70, 40).rotateX(-Math.PI / 2), chrome('#1a1430', 0.25)); under.position.set(0, FLOOR - 0.05, -8); scene.add(under);
+  // The back of the room: neon arches and stacks of speakers.
+  for (let k = 0; k < 4; k++) { const a = new THREE.Mesh(new THREE.TorusGeometry(3 + k * 0.75, 0.06, 8, 60, Math.PI), glow(KIND_COLOR[[1, 0, 2, 4][k]])); a.position.set(6.1, FLOOR + 0.1, -7 - k * 0.2); scene.add(a); (club.arches ??= []).push(a); }
+  for (const x of [-12, -10.2, 12.6]) for (let y = 0; y < 3; y++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.9, 1.2), chrome('#241b3a', 0.35)); b.position.set(x, FLOOR + 1 + y * 1.95, -4.5); scene.add(b); const c = new THREE.Mesh(new THREE.SphereGeometry(0.55, 22, 12, 0, 6.283, 0, 1.2), chrome(KIND_COLOR[(y + Math.round(x)) & 3], 0.2)); c.rotation.x = Math.PI / 2; c.position.set(x, FLOOR + 1 + y * 1.95, -4.05); scene.add(c); (club.cones ??= []).push(c); }
+  // The mirror ball: real flat tiles, each with its own bit of reflection, and the spots it throws round the room.
+  club.ball = new THREE.Group(); club.ball.position.copy(BALL); scene.add(club.ball); const R0 = 1.25, tiles = []; for (let a = 1; a < 20; a++) { const lat = a / 20 * Math.PI, n = Math.max(4, Math.round(Math.sin(lat) * 40)); for (let k = 0; k < n; k++) tiles.push([lat, k / n * 6.283]); }
+  const mirror = new THREE.InstancedMesh(new THREE.BoxGeometry(0.175, 0.175, 0.04), chrome('#ffffff', 0.03), tiles.length), o = new THREE.Object3D(); tiles.forEach(([lat, lon], i) => { o.position.setFromSphericalCoords(R0, lat, lon); o.lookAt(tmp.copy(o.position).multiplyScalar(2)); o.rotateX(scatter(-0.09, 0.09)); o.rotateY(scatter(-0.09, 0.09)); o.updateMatrix(); mirror.setMatrixAt(i, o.matrix); }); club.ball.add(mirror, new THREE.Mesh(new THREE.SphereGeometry(R0 - 0.03, 24, 16), chrome('#181226', 0.4)));
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 8), pipe); rope.position.copy(BALL).y += 5.2; scene.add(rope);
+  club.spots = inst(new THREE.CircleGeometry(0.2, 14), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), INPUT.lite ? 60 : 130); club.dirs = Array.from({ length: club.spots.count }, (_, i) => { club.spots.setColorAt(i, tint.set(i % 4 ? KIND_COLOR[i % 5] : '#ffffff')); return [scatter(0, 6.283), scatter(-0.75, 0.75)]; });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshStandardMaterial({ color: mix(NIGHT, KIND_COLOR[4], 0.05), roughness: 0.75, metalness: 0.2, envMap: ENV, envMapIntensity: 0.06 })); wall.position.set(0, 10, -9.5); scene.add(wall);
+  // Beams from the ceiling, and lasers for the chains.
+  const cone = new THREE.CylinderGeometry(0.06, 1.5, 14, 24, 1, true).translate(0, -7, 0); club.beams = Array.from({ length: 7 }, (_, i) => { const m = new THREE.Mesh(cone, beamMaterial(KIND_COLOR[i % 5])); m.position.set(-11 + i * 4, 11, -5.5); scene.add(m); return m; });
+  const ray = new THREE.CylinderGeometry(0.022, 0.022, 26, 5).translate(0, 13, 0); club.lasers = Array.from({ length: 20 }, (_, i) => { const m = new THREE.Mesh(ray, new THREE.MeshBasicMaterial({ color: KIND_COLOR[i % 5], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.copy(BALL); m.visible = false; scene.add(m); return m; });
+  club.lights = [1, 2, 4].map(k => { const l = new THREE.PointLight(KIND_COLOR[k], 1.3, 0, 0); scene.add(l); return l; });
+}
+// The beat comes from the band when it plays, so the floor and the feet are on it.
+function beatNow() { const g = window.GROOVE; return g && _audio?.state === 'running' && !_muted ? (((_audio.currentTime - g.t) / g.beat) % 32 + 32) % 32 : time * 1.95; }
+function drawClub(dt, beat, kick) {
+  show_.t = Math.max(0, show_.t - dt); const party = Math.min(1, show_.t) * show_.power / 5, C = KIND_COLOR.length, soft = CALM ? 0.35 : 1;
+  club.ball.rotation.y += dt * (0.35 + party * 2.5);
+  for (let i = 0; i < W * H; i++) { const x = i % W, y = Math.floor(i / W), h = (0.35 + 0.3 * Math.sin(x * 1.7 + time * 1.3) + 0.25 * Math.sin(x * 0.6 - time * 2.1) + kick * 0.18 * soft + party * 0.4) * H; club.wall.setColorAt(i, tint.set(KIND_COLOR[(x + 2) % C]).multiplyScalar(y < h ? 0.075 + 0.05 * y / H + party * 0.12 : 0.018)); } club.wall.instanceColor.needsUpdate = true;
+  const n = club.bulbs.count; for (let i = 0; i < n; i++) { const on = Math.max(0, Math.sin(i * 0.52 - time * (4 + party * 8))) ** 3; club.bulbs.setColorAt(i, tint.set(KIND_COLOR[Math.floor(i / 12) % C]).multiplyScalar(0.25 + on * 1.3)); } club.bulbs.instanceColor.needsUpdate = true;
+  for (let i = 0; i < club.fw * club.fd; i++) { const x = i % club.fw, z = Math.floor(i / club.fw), w = Math.sin(x * 0.7 + Math.sin(time * 0.6) * 3) * Math.sin(z * 0.9 - time * 0.8) + 0.5 * Math.sin(Math.hypot(x - 17, z - 4) - beat * Math.PI * 0.5), k = ((x * 3 + z * 5 + Math.floor(beat / 4)) % C + C) % C; club.floor.setColorAt(i, tint.set(KIND_COLOR[k]).multiplyScalar(0.05 + Math.max(0, w) * 0.42 + kick * 0.05 * soft + party * 0.3)); } club.floor.instanceColor.needsUpdate = true;
+  const o = club.o ??= new THREE.Object3D(); club.dirs.forEach(([a, e], i) => { const q = a + club.ball.rotation.y, c = Math.cos(q); if (c > -0.18) o.scale.setScalar(0); else { const t = 8.7 / -c; o.position.set(BALL.x + Math.sin(q) * t, BALL.y + e * t * 0.8, -9.3); o.scale.set(1 + t * 0.05, 1, 1); } o.updateMatrix(); club.spots.setMatrixAt(i, o.matrix); }); club.spots.instanceMatrix.needsUpdate = true;
+  club.beams.forEach((m, i) => { m.rotation.z = Math.sin(time * 0.55 + i * 1.3) * 0.55; m.rotation.x = Math.sin(time * 0.4 + i) * 0.12; m.material.uniforms.power.value = 0.2 + 0.08 * kick * soft + party * 0.35; });
+  club.lasers.forEach((m, i) => { m.visible = party > 0 && i < show_.power * 4; m.rotation.z = i / club.lasers.length * 6.283 + time * (i % 2 ? 0.7 : -0.5); m.material.opacity = Math.min(1, show_.t) * 0.8; });
+  club.arches.forEach((m, i) => m.material.color.set(KIND_COLOR[[1, 0, 2, 4][i]]).multiplyScalar(0.45 + 0.55 * Math.max(0, Math.cos((beat - i * 0.25) * Math.PI / 2)) + party * 0.5)); club.cones.forEach(m => m.scale.setScalar(1 + kick * 0.09));
+  club.lights.forEach((l, i) => l.position.set(Math.sin(time * 0.7 + i * 2.1) * 12, 5 + Math.cos(time * 0.9 + i) * 4, 9));
+}
+
+const GAME_TITLE = 'Glitterfall';
+// ---- LANGUAGES. English is written where it is used and is its own key; every other language is one dictionary here.
+// To add a language: add its name to LANGUAGES and a dictionary of the same code. {0}, {1} are filled in.
+// The choice is kept for all games on this site together; without one, the browser's own language decides.
+const LANGUAGES = { en: 'English', nl: 'Nederlands' }, WORDS = {};
+let lang = (() => { let l = launchParam('lang'); try { l ??= localStorage.getItem('omarchy-game:lang'); } catch {} l ??= (navigator.language ?? 'en').slice(0, 2).toLowerCase(); return LANGUAGES[l] ? l : 'en'; })();
+const tr = (text, ...fill) => (WORDS[lang]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+const nextLang = () => { const all = Object.keys(LANGUAGES); return all[(all.indexOf(lang) + 1) % all.length]; };
+function setLang(l) { lang = l; try { localStorage.setItem('omarchy-game:lang', l); } catch {} speak(); }
+// The fixed pages: every element with data-t is written again in the language of the moment.
+function speak() {
+  document.documentElement.lang = lang; document.title = tr(GAME_TITLE); const touch = INPUT.device === 'touch';
+  for (const el of document.querySelectorAll('[data-t]')) { el.source ??= el.innerHTML.trim(); let html = tr(el.source); if (touch && lang === 'nl') html = html.replace(/Druk op (<span class="key" data-key="Space">)/g, '$1').replace(/Druk op (<span class="key" data-key)/g, 'Tik $1'); if (touch && lang !== 'en') html = html.replace(/<span class="key" data-key="Space">[^<]*<\/span>/g, `<span class="key">${tr('Tap here')}</span>`).replace(/<span class="key" data-key="(Escape|q|k)">[^<]*<\/span>/g, (_, k) => `<span class="key" data-key="${k}">${tr('here')}</span>`); el.innerHTML = html; }
+  const turn = document.getElementById('touch-turn'); if (turn) turn.textContent = tr('Please turn your phone sideways');
+  relabel();   // this game's own: forget every cached text and write it again
+}
+WORDS.nl = {
+  'Tap here': 'Tik', 'here': 'hier', 'Please turn your phone sideways': 'Draai je telefoon een kwartslag', 'off': 'uit', 'soft': 'zacht', 'normal': 'gewoon', 'loud': 'hard',
+  'Glitterfall': 'Glitterregen', 'GLITTERFALL': 'GLITTERREGEN',
+  'Nine nights, one wall of shining shapes. Drop a group, let the rest fall, and let the dancers set off the chain.': 'Negen nachten, één muur vol glimmende vormen. Laat een groep vallen, laat de rest zakken en laat de dansers de ketting in gang zetten.',
+  '{0} to go on with night {1}': '{0} om verder te gaan met nacht {1}', '{0} for a new party': '{0} voor een nieuw feest', '{0} to start the party': '{0} om het feest te beginnen', '{0} for the puzzle walls: {1} of {2} cleared': '{0} voor de puzzelmuren: {1} van de {2} leeg', 'Best: {0}': 'Beste: {0}',
+  '<span class="key" data-key="?">?</span> for all controls': '<span class="key" data-key="?">?</span> voor alle knoppen',
+  'PAUSED': 'EVEN PAUZE', 'Press <span class="key" data-key="Escape">Esc</span> to resume': 'Druk op <span class="key" data-key="Escape">Esc</span> om verder te gaan', 'Press <span class="key" data-key="q">Q</span> to go back to all games': 'Druk op <span class="key" data-key="q">Q</span> om terug te gaan naar alle spellen', 'The party is saved after every drop. The mirror ball keeps turning.': 'Het feest wordt na elke zet bewaard. De spiegelbol draait wel door.', 'Press <span class="key" data-key="Space">Space</span> to dance again': 'Druk op <span class="key" data-key="Space">Space</span> om opnieuw te dansen',
+  'CONTROLS': 'KNOPPEN', 'Arrows · WASD · mouse · finger': 'Pijltjes · WASD · muis · vinger', 'Choose a group': 'Een groep kiezen', 'Space · click · tap again': 'Spatie · klik · nog eens tikken', 'Drop it': 'Laten vallen', 'Read what your club has': 'Lezen wat je club in huis heeft', 'On a puzzle wall: one step back · start it again': 'Op een puzzelmuur: een stap terug · opnieuw beginnen', 'Pause · sound on or off · language on the title page': 'Pauze · geluid aan of uit · taal op het titelblad',
+  'A group of N shapes pays N × (N − 1) glitter. A dancer pays 20 on top. In a chain the second drop pays double, the third triple, and so on.': 'Een groep van N vormen brengt N × (N − 1) glitter op. Een danser legt er 20 bij. In een ketting telt de tweede dubbel, de derde driedubbel, enzovoort.', 'Only a group that grew in the fall can start a chain.': 'Alleen een groep die bij het vallen gegroeid is, kan een ketting in gang zetten.', 'Press any key to close': 'Druk op een toets om te sluiten',
+  'Close': 'Sluiten', 'Choose': 'Kiezen', 'Drop': 'Los!', 'Back': 'Terug', 'Again': 'Opnieuw', 'Gear': 'Club', 'Puzzle wall {0} of {1}': 'Puzzelmuur {0} van {1}', 'left to drop': 'te gaan', 'Drop everything. No dancers, no clock.': 'Maak de muur leeg. Geen dansers, geen klok.', 'Night {0} of {1}': 'Nacht {0} van {1}', '{0} drop left': 'nog {0} zet', '{0} drops left': 'nog {0} zetten', 'glitter': 'glitter',
+  '{0} alone will not drop': '{0} alleen valt niet', 'Drop {0}': 'Laat {0} vallen', 'The Bouncer says no to {0}': 'De portier zegt nee tegen {0}', 'Drop {0} for {1}': 'Laat {0} vallen voor {1}', 'a chain of {0}!': 'een ketting van {0}!', 'CHAIN × {0}': 'KETTING × {0}', 'LIGHTS UP': 'LICHTEN AAN', 'ALL CLEAR!': 'HELEMAAL LEEG!', 'NIGHT {0}': 'NACHT {0}',
+  'THE NIGHT IS YOURS': 'DE NACHT IS VAN JOU', 'Nine nights, {0} glitter, longest chain {1}. They are still dancing.': 'Negen nachten, {0} glitter, langste ketting {1}. Ze dansen nog steeds.', 'THE MUSIC STOPS': 'DE MUZIEK STOPT', 'Night {0}: {1} of {2} glitter. Longest chain {3}.': 'Nacht {0}: {1} van de {2} glitter. Langste ketting {3}.', 'New best!': 'Nieuw record!',
+  'Next wall': 'Volgende muur', 'This one again': 'Deze nog eens', 'One step back': 'Een stap terug', 'Start again': 'Opnieuw beginnen', 'What a night': 'Wat een nacht', 'Night {0} made {1} glitter. Tomorrow needs {2}. Choose something for the club:': 'Nacht {0} bracht {1} glitter op. Morgen heb je {2} nodig. Kies iets voor de club:', 'An empty wall': 'Een lege muur', 'Every last shape, gone. Take a bow.': 'Tot de laatste vorm verdwenen. Neem je applaus in ontvangst.', 'Nothing touches any more': 'Niets raakt elkaar nog', 'What is left will not drop.': 'Wat er nog hangt, krijg je niet los.', 'Your club': 'Jouw club', 'Nothing yet. Finish a night first.': 'Nog niets. Haal eerst een nacht.',
+  'The Twins: every request is for two shapes more': 'De tweeling: elke danser wil twee vormen meer', 'The Bouncer: groups of two may not drop': 'De portier: groepjes van twee mogen niet vallen', 'The Headliner: your own drops pay half, dancers pay in full': 'De hoofdact: je eigen zetten brengen de helft op, dansers betalen alles',
+  'Every link in a chain counts one higher': 'Elke schakel in een ketting telt één hoger', 'Dancers pay 40 extra': 'Dansers betalen 40 extra', 'Two more drops every night': 'Elke nacht twee zetten meer', 'One more dancer on the floor': 'Eén danser meer op de vloer', 'Stars pay double': 'Sterren brengen het dubbele op', 'Hearts pay double': 'Harten brengen het dubbele op', 'Bolts pay double': 'Bliksems brengen het dubbele op', 'Notes pay double': 'Noten brengen het dubbele op', 'Moons pay double': 'Manen brengen het dubbele op', 'Groups of 6 or more pay half as much again': 'Groepen van 6 of meer brengen anderhalf keer zoveel op', 'Requests are for one shape fewer': 'Dansers willen één vorm minder', 'An empty column pays 60': 'Een lege kolom brengt 60 op', 'The last three drops pay double': 'De laatste drie zetten tellen dubbel', 'The first drop of the night pays triple': 'De eerste zet van de nacht telt driedubbel', 'The empty-wall bonus is doubled': 'De bonus voor een lege muur is dubbel', 'For dancers, shapes also touch corner to corner': 'Voor dansers raken vormen elkaar ook schuin', 'Every happy dancer tonight adds 6 to the next one': 'Elke blije danser van vannacht legt 6 bij de volgende', 'Groups of two pay 25 extra': 'Groepjes van twee brengen 25 extra op', 'A chain of three or more gives back a drop': 'Een ketting van drie of meer geeft een zet terug', 'Two requests in a row for the same shape: the second pays double': 'Twee keer na elkaar dezelfde vorm gevraagd: de tweede betaalt dubbel',
+  'Bigger speakers': 'Grotere boxen', 'Guest list': 'Gastenlijst', 'Late licence': 'Nachtvergunning', 'Wider floor': 'Bredere vloer', 'Star power': 'Sterallures', 'Love songs': 'Liefdesliedjes', 'High voltage': 'Hoogspanning', 'Live band': 'Live orkest', 'Moonlight': 'Maanlicht', 'Conga line': 'Polonaise', 'Easy crowd': 'Makkelijk publiek', 'Smoke machine': 'Rookmachine', 'Last song': 'Laatste nummer', 'Big entrance': 'Grootse entree', 'Grand finale': 'Grote finale', 'Long arms': 'Lange armen', 'Word of mouth': 'Mond-tot-mondreclame', 'Slow dance': 'Schuifelen', 'Encore': 'Toegift', 'On repeat': 'Op herhaling',
+  'Shapes of one kind that touch are a group. Pick one and drop it: the rest falls into the gap.': 'Vormen van één soort die elkaar raken, zijn een groep. Kies er een en laat hem vallen: de rest zakt in het gat.', 'Each dancer wants a group. Drop what they ask for and they pay extra glitter.': 'Elke danser wil een groep. Laat vallen wat ze vragen en ze betalen extra glitter.', 'Now the trick: if the fall MAKES a group a dancer wants, it drops by itself, for double. Then the next, for triple.': 'Nu de truc: ONTSTAAT er bij het vallen een groep die een danser wil, dan valt die vanzelf, voor het dubbele. En de volgende voor het driedubbele.', 'Make tonight’s glitter before the drops run out. The emptier the wall, the bigger the bonus.': 'Haal de glitter van vannacht voordat je zetten op zijn. Hoe leger de muur, hoe hoger de bonus.',
+};
+let motes, sparks; const sparkBits = [];
+function buildSparks() {
+  const make = (n, size, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 32, 32);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  motes = make(90, 0.13, 0.55); sparks = make(900, 0.24, 1);
+  const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, scatter(-6, 6), scatter(0.2, 6), scatter(-20, -3));
+  for (let i = 0; i < 900; i++) { sparkBits.push({ life: 0, v: new THREE.Vector3() }); sparks.geometry.attributes.position.setY(i, -50); }
+}
+let sparkNext = 0;
+function burst(x, y, z, color, n, power = 4) {
+  const p = sparks.geometry.attributes.position, c = sparks.geometry.attributes.color, col = new THREE.Color(PALETTE[color] ?? color);
+  for (let k = 0; k < n; k++) { const i = sparkNext = (sparkNext + 1) % sparkBits.length, a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = power * (0.3 + Math.random()); p.setXYZ(i, x, y, z); c.setXYZ(i, col.r, col.g, col.b); sparkBits[i].life = 0.6 + Math.random() * 0.7; sparkBits[i].v.set(Math.cos(a) * s * v, u * v + 1.5, Math.sin(a) * s * v); }
+  c.needsUpdate = true;
+}
+
+// Sparks and drifting motes: call every frame.
+function drawSparks(dt, time) {
+  const mp = motes.geometry.attributes.position; for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + dt * (0.08 + (i % 5) * 0.03); if (y > 6) y = 0.1; mp.setXYZ(i, mp.getX(i) + Math.sin(time * 0.6 + i) * dt * 0.12, y, mp.getZ(i)); } mp.needsUpdate = true;
+  const sp = sparks.geometry.attributes.position; sparkBits.forEach((b, i) => { if (b.life <= 0) return; b.life -= dt; b.v.multiplyScalar(1 - 1.6 * dt); b.v.y -= 5 * dt; if (b.life <= 0) sp.setXYZ(i, 0, -50, 0); else sp.setXYZ(i, sp.getX(i) + b.v.x * dt, sp.getY(i) + b.v.y * dt, sp.getZ(i) + b.v.z * dt); }); sp.needsUpdate = true;
+}
+// Glow: neon needs it.
+function buildGlow() {
+  if (INPUT.lite) return;
+  composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.55, 0.72)); composer.addPass(new THREE.OutputPass());
+}
+// The queue: rules settle at once, the screen then acts them out step by step. Run stepQueue from update(dt), and take input only when !busy().
+let seq = [], seqTime = 0, tweens = [];
+const busy = () => seq.length > 0 || seqTime > 0, then = (wait, fn) => seq.push([wait, fn]), tween = (seconds, fn) => tweens.push({ t: 0, seconds, fn }), ease = t => t * t * (3 - 2 * t);
+function stepQueue(dt) {
+  for (const t of tweens) { t.t = Math.min(1, t.t + dt / t.seconds); t.fn(t.t); }
+  tweens = tweens.filter(t => t.t < 1);
+  if (!busy()) { seqTime = 0; return; }
+  seqTime -= dt;
+  while (seqTime <= 0 && seq.length && state === 'playing') { const [wait, fn] = seq.shift(), rest = seq; seq = []; fn(); seq = [...seq, ...rest]; seqTime += wait; }   // what fn queues comes before the rest
+  if (!seq.length && seqTime < 0) seqTime = 0;
+}
+function clearQueue() { seq = []; seqTime = 0; tweens = []; }
+// Words that pop over the scene. floatAt takes a point in the world.
+function float(text, x, y, color, size = 1.6, seconds = 1) { const el = document.createElement('div'); el.className = 'float'; el.textContent = text; el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}em;--t:${seconds}s;transform:translate(-50%,-50%)`; el.addEventListener('animationend', () => el.remove()); $('floats').append(el); }
+function floatAt(text, point, color, size = 2, seconds = 1.2) { tmp.copy(point).project(camera); if (tmp.z < 1) float(text, (tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, color, size, seconds); }
+let U = 16; const uiScale = () => { U = Math.min(innerWidth / 80, innerHeight / 50); $('ui').style.fontSize = `${U}px`; composer?.setSize(innerWidth, innerHeight); };   // #ui is 80em x 50em, or wider or taller
+// ---- THE VIEW: acts out what the rules decided.
+const LEFT = -8, SPOT = [[4.1, 5.8, 7.5], [3.9, 5.35, 6.8, 8.25]], TILL = BALL.clone();
+let R = null, time = 0, cur = { x: 0, y: 0 }, cells = [], look = null, shown = 0, goods = new Map(), folk = [], people = [], bossFolk = {}, slip = '', pickAt = 0, undo = [], ending = false, rise = 0, lastPointer = '', taught = 0, wantPuzzle = null, fresh = false;
+const meshes = [], M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), E3 = new THREE.Euler(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(); let backs;
+const clears = () => saved.get('cleared', []);
+const at = (x, y) => [LEFT + x + 0.5, y + 0.5];
+function mood() { return state === 'title' || !R ? 'title' : R.puzzle !== undefined ? 'calm' : bossOf(R) ? 'boss' : R.hours <= 4 && R.takings < DAYS[R.day].rent ? 'tense' : 'calm'; }
+const SCALE = [0, 2, 4, 7, 9];
+function ring(step, volume = 0.16) {
+  const f = BAND.rung(step, 14);
+  sound(f, 0.22, 'triangle', f, volume); sound(f * 2, 0.12, 'sine', f * 2, volume * 0.5);
+}
+window.CONTROLS = () => slip ? { walk: false, pad: { b: 'e' }, touch: slip === 'read' ? [['Space', tr('Close')]] : [['Space', tr('Choose')]] }
+  : R?.puzzle !== undefined ? { walk: false, pad: { x: 'x', y: 'r' }, touch: [['Space', tr('Drop')], ['x', tr('Back')], ['r', tr('Again')]] }
+  : { walk: false, pad: { y: 'e' }, touch: [['Space', tr('Drop')], ['e', tr('Gear')]], menu: { lb: 'l', x: 'z', rb: 'n' } };
+
+function build() {
+  buildClub(LEFT, W, H);
+  if (INPUT.lite) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  SHAPES.forEach((make, k) => { const m = new THREE.InstancedMesh(make(), gloss(KIND_COLOR[k], { emissive: KIND_COLOR[k], emissiveIntensity: 0.16 }), W * H); m.count = 0; m.frustumCulled = false; scene.add(m); meshes[k] = m; });
+  backs = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), W * H); backs.count = 0; backs.frustumCulled = false; scene.add(backs);
+  people = Array.from({ length: 8 }, (_, i) => dancer(i)); bossFolk = { twins: [dancer(1, 'twins'), dancer(1, 'twins')], inspector: [dancer(6, 'bouncer')], owner: [dancer(4, 'headliner')] };
+  for (const p of [...people, ...Object.values(bossFolk).flat()]) { p.visible = false; scene.add(p); }
+  buildSparks(); buildGlow();
+  const aim = e => pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); renderer.domElement.addEventListener('pointerdown', e => { aim(e); lastPointer = e.pointerType; });
+  $('slip').addEventListener('pointerdown', e => { const t = e.target.closest('.tile'); if (!t || busy()) return; e.stopPropagation(); pickAt = +t.dataset.i; if (e.pointerType === 'touch' && !t.classList.contains('on')) return paintSlip(); confirmSlip(); });
+  $('tongue').addEventListener('click', () => setLang(nextLang()));
+  addEventListener('contextmenu', e => e.preventDefault());
+}
+function resized() {
+  uiScale(); const half = Math.tan(camera.fov * Math.PI / 360), d = Math.max(9.6 / 2 / half, 19.3 / 2 / (half * camera.aspect)); camera.userData.d = d; }
+function relabel() { paintTitle(); if (R) { paintPost(); paintLine(); paintTags(); if (slip) paintSlip(); hint(); } }
+function paintTitle() {
+  const run = FIXED_SEED ? null : saved.get('state', null), K = (key, name) => `<span class="key" data-key="${key}">${name}</span>`, touch = INPUT.device === 'touch';
+  $('begin').innerHTML = run ? tr('{0} to go on with night {1}', K('Space', touch ? tr('Tap here') : 'Space'), run.day + 1) + ' · ' + tr('{0} for a new party', K('n', touch ? tr('here') : 'N')) : tr('{0} to start the party', K('Space', touch ? tr('Tap here') : 'Space'));
+  $('others').innerHTML = tr('{0} for the puzzle walls: {1} of {2} cleared', K('z', touch ? tr('here') : 'Z'), clears().length, PUZZLES.length);
+  $('tongue').innerHTML = `<span class="key" data-key="l">L</span>&nbsp; ${Object.entries(LANGUAGES).map(([k, v]) => k === lang ? `<b>${v}</b>` : v).join(' · ')}`;
+  $('record').textContent = best ? '· ' + tr('Best: {0}', formatScore(best)) : '';
+}
+function screenInput(key) {
+  if (state !== 'title') return false;
+  if (key === 'l') { setLang(nextLang()); return true; }
+  if (key === 'z') { const c = clears(); wantPuzzle = PUZZLES.findIndex((_, i) => !c.includes(i)); if (wantPuzzle < 0) wantPuzzle = 0; startRound(); return true; }
+  if (key === 'n') { fresh = true; startRound(); return true; }
+  return false;
+}
+
+function reset() {
+  clearQueue(); $('floats').innerHTML = ''; ending = false; undo = []; rise = 0; closeSlip(); $('stamp').className = '';
+  if (wantPuzzle !== null) { R = newPuzzle(PUZZLES[wantPuzzle], wantPuzzle); wantPuzzle = null; }
+  else { const old = FIXED_SEED || fresh ? null : saved.get('state', null); R = old?.cols ? old : newRun(Math.floor(random() * 4294967296)); fresh = false; }
+  taught = saved.get('taught', 0); score = R.puzzle !== undefined ? 0 : R.total + (R.phase === 'play' ? R.takings : 0); shown = R.takings; stage();
+  if (R.phase === 'shop') openShop();
+}
+// Puts the window and the line as the rules have them, dropping in from above.
+function stage() {
+  goods.clear(); R.cols.forEach((c, x) => c.forEach((g, y) => { const [X, Y] = at(x, y); goods.set(g.id, { k: g.k, x: X, y: Y + 6 + x * 0.35 + y * 0.5, tx: X, ty: Y, v: 0, s: 1, spin: 0, fly: null }); }));
+  for (const f of folk) f.body.visible = false; folk = []; for (const list of Object.values(bossFolk)) for (const b of list) b.visible = false;
+  cur = { x: Math.min(4, R.cols.length - 1), y: 0 }; syncLine(R.line); choose_(); paintPost(); hint();
+  const b = R.puzzle === undefined && bossOf(R); if (b) bossFolk[b].forEach((p, i) => { p.visible = true; p.position.set(9.75 - i * 1.0, FLOOR, -1.1); });
+}
+function syncLine(line) {
+  for (const f of folk) if (!line.some(c => c.id === f.id)) f.leaving = true;
+  line.forEach((c, i) => { let f = folk.find(q => q.id === c.id); if (!f) { const used = new Set(folk.map(q => q.body)); let n = c.look % people.length; while (used.has(people[n])) n = (n + 1) % people.length; f = { id: c.id, body: people[n], x: 13 + i, hop: 0, t: i }; f.body.visible = true; folk.push(f); } f.c = c; f.spot = SPOT[has(R, 'bench') ? 1 : 0][i]; });
+  paintTags();
+}
+function paintTags() {
+  const wants = look?.steps.filter(s => s.type === 'customer' || s.customer).map(s => s.customer?.id) ?? [];
+  $('tags').replaceChildren(...folk.filter(f => !f.leaving).map(f => { const el = document.createElement('div'); el.className = 'tag' + (wants.includes(f.id) ? ' now' : ''); el.innerHTML = `${f.c.n}+${icon(f.c.k)}`; f.tag = el; return el; }));
+}
+function paintPost() {
+  if (R.puzzle !== undefined) { $('post').innerHTML = `<div class="day"><span>${tr('Puzzle wall {0} of {1}', R.puzzle + 1, PUZZLES.length)}</span></div><div class="big">${R.cols.reduce((s, c) => s + c.length, 0)} <small>${tr('left to drop')}</small></div><div>${tr('Drop everything. No dancers, no clock.')}</div>`; $('shelf').innerHTML = ''; return; }
+  const d = DAYS[R.day], met = shown >= d.rent, b = bossOf(R);
+  $('post').innerHTML = `<div class="day"><span>${tr('Night {0} of {1}', R.day + 1, DAYS.length)}</span><span>${tr(R.hours === 1 ? '{0} drop left' : '{0} drops left', R.hours)}</span></div><div class="big">${shown.toLocaleString(lang)} <small>/ ${d.rent.toLocaleString(lang)} ${tr('glitter')}</small></div><div class="meter${met ? ' met' : ''}"><i style="transform:scaleX(${Math.min(1, shown / d.rent)})"></i></div>${b ? `<div class="boss">${tr(BOSSES[b])}</div>` : ''}`;
+  $('shelf').innerHTML = R.fittings.map(f => `<b>${tr(NAMED[f])}</b>`).join('');
+}
+function hint() {
+  const p = R.puzzle !== undefined, text = p || slip || taught >= HINTS.length || R.phase !== 'play' ? '' : tr(HINTS[taught]); $('hint').textContent = text;
+}
+// The bundle under the cursor, and the truth about what selling it does.
+function choose_() {
+  cur.x = Math.max(0, Math.min(cur.x, R.cols.length - 1)); cur.y = Math.max(0, Math.min(cur.y, (R.cols[cur.x]?.length ?? 1) - 1)); cells = R.cols.length ? bundle(R.cols, cur.x, cur.y, false) : [];
+  look = R.puzzle === undefined && R.phase === 'play' && cells.length ? preview(R, cur.x, cur.y) : null; paintLine(); paintTags();
+}
+function paintLine() {
+  if (!cells.length || slip || busy() || R.phase !== 'play') { $('line').innerHTML = ''; return; }
+  const k = R.cols[cur.x]?.[cur.y]?.k; if (k === undefined) return; const n = `${cells.length} ${icon(k)}`; let text;
+  if (R.puzzle !== undefined) text = cells.length < 2 ? tr('{0} alone will not drop', n) : tr('Drop {0}', n);
+  else if (!look) text = cells.length < 2 ? tr('{0} alone will not drop', n) : tr('The Bouncer says no to {0}', n);
+  else { const pay = look.steps.reduce((s, q) => s + (q.pay ?? 0), 0); text = tr('Drop {0} for {1}', n, `<b>${pay.toLocaleString(lang)}</b>`) + (look.links > 1 ? ' · ' + tr('a chain of {0}!', look.links) : ''); }
+  $('line').innerHTML = `<span>${text}</span>`;
+}
+const idsNow = () => new Set(cells.map(([x, y]) => R.cols[x]?.[y]?.id));
+function save() { if (FIXED_SEED || R.puzzle !== undefined) return; if (R.phase === 'play' || R.phase === 'shop') saved.set('state', R); else saved.remove('state'); }
+
+function trySell() {
+  if (cells.length < smallest(R)) { sound(150, 0.12, 'triangle', 110); const g = goods.get(R.cols[cur.x]?.[cur.y]?.id); if (g) g.spin = 1; return; }
+  const p = R.puzzle !== undefined; if (p) undo.push(JSON.stringify(R));
+  const steps = p ? sellPuzzle(R, cur.x, cur.y) : sell(R, cur.x, cur.y); if (!steps) return; save(); $('line').innerHTML = ''; cells = []; look = null; rise = 0;
+  const chained = Math.max(...steps.map(s => s.link ?? 0)); if (!p && taught < HINTS.length && (taught !== 2 || chained > 1 || R.sales > 6)) { taught++; if (!FIXED_SEED) saved.set('taught', taught); }
+  for (const s of steps) act(s);
+  then(0.05, () => { if (p) return puzzleEnd(); if (R.phase === 'play') { choose_(); paintPost(); hint(); } });
+}
+function act(s) {
+  if (s.type === 'sale' || s.type === 'customer') then(s.link > 1 ? 0.62 : 0.34, () => {
+    const mine = s.ids.map(id => goods.get(id)), who = s.customer && folk.find(f => f.id === s.customer.id), mid = mine.reduce((a, g) => a.add(P3.set(g.x, g.y, 0.6)), new THREE.Vector3()).divideScalar(mine.length), mid2 = mid.clone();
+    mine.forEach((g, i) => { g.fly = { t: -i * 0.03, x: g.x, y: g.y, to: who ? new THREE.Vector3(who.x, 1.1, 1.2) : TILL }; }); if (who) who.hop = 1;
+    if (R.puzzle === undefined) { floatAt(`+${s.pay.toLocaleString(lang)}`, mid2, s.link > 1 ? KIND_COLOR[0] : '#ffffff', 2 + Math.min(2.4, s.link * 0.4), 1.2); shown += s.pay; score = R.total + shown; if (R.phase !== 'play') score = Math.max(score - R.takings, shown); paintPost(); }
+    if (s.link > 1) { stampOn(tr('CHAIN × {0}', s.link)); shake = Math.min(0.25, 0.06 * s.link); show_.power = Math.min(5, s.link); show_.t = 1.2; INPUT.rumble(Math.min(1, 0.25 * s.link), 140); }
+    for (const g of mine) burst(g.x, g.y, 0.9, KIND_COLOR[s.k], 7 + s.link * 2, 3 + s.link * 0.6); burst(mid.x, mid.y, 1, '#ffffff', 10 + s.n * 2, 5); noise(0.07, 0.12, 1600); for (let i = 0; i < Math.min(3, s.n - 1); i++) ring(rise++, 0.13);
+  });
+  else if (s.type === 'broom') then(0.25, () => { shown += s.pay; floatAt(`+${s.pay} ${tr('Smoke machine')}`, new THREE.Vector3(-3, 1, 0.8), KIND_COLOR[3], 1.8); ring(rise++); paintPost(); });
+  else if (s.type === 'slump') then(0.42, () => { s.cols.forEach((c, x) => c.forEach((q, y) => { const g = goods.get(q.id); if (g) [g.tx, g.ty] = at(x, y); })); setTimeout(() => state === 'playing' && noise(0.06, 0.12, 380), 230); });
+  else if (s.type === 'line') then(0.05, () => syncLine(R.line));
+  else if (s.type === 'close') then(0.5, () => { stampOn(tr(s.left ? 'LIGHTS UP' : 'ALL CLEAR!')); if (s.bonus) { shown += s.bonus; floatAt(`+${s.bonus.toLocaleString(lang)}`, new THREE.Vector3(-3, 3, 1), KIND_COLOR[3], 3, 1.6); } paintPost(); ring(rise + 2); then(1.1, () => closeDay(s)); });
+}
+function stampOn(text) { const el = $('stamp'); el.textContent = text; el.className = ''; void el.offsetWidth; el.className = 'go'; }
+function closeDay(s) {
+  score = R.total; if (R.phase === 'shop') return openShop(s);
+  saved.get('state', null) && !FIXED_SEED && saved.remove('state');
+  endRound(R.phase === 'won', R.phase === 'won' ? { title: tr('THE NIGHT IS YOURS'), detail: tr('Nine nights, {0} glitter, longest chain {1}. They are still dancing.', formatScore(score), R.bestChain) } : { title: tr('THE MUSIC STOPS'), detail: tr('Night {0}: {1} of {2} glitter. Longest chain {3}.', R.day + 1, R.takings.toLocaleString(lang), DAYS[R.day].rent.toLocaleString(lang), R.bestChain) });
+}
+function puzzleEnd() {
+  if (R.phase === 'clear') { const c = clears(); if (!c.includes(R.puzzle)) { c.push(R.puzzle); if (!FIXED_SEED) saved.set('cleared', c); } stampOn(tr('ALL CLEAR!')); for (let i = 0; i < 5; i++) ring(i * 2, 0.1); then(1.2, () => { slip = 'clear'; pickAt = 0; paintSlip(); }); }
+  else if (R.phase === 'stuck') { slip = 'stuck'; pickAt = 0; paintSlip(); }
+  else choose_(); paintPost();
+}
+// The paper slips: choosing a fitting, reading them, the end of a puzzle.
+function openShop(s) { slip = 'shop'; pickAt = 1; paintSlip(); $('hint').textContent = ''; }
+function closeSlip() { slip = ''; $('slip').classList.remove('show'); }
+function tiles() {
+  if (slip === 'shop') return R.offer.map(f => [tr(NAMED[f]), tr(FITTINGS[f])]);
+  if (slip === 'clear') return [[tr('Next wall'), ''], [tr('This one again'), '']];
+  if (slip === 'stuck') return [[tr('One step back'), ''], [tr('Start again'), '']]; return [];
+}
+function paintSlip() {
+  const el = $('slip'), next = R.day + 1, b = DAYS[next]?.boss; $('line').innerHTML = '';
+  el.innerHTML = (slip === 'shop' ? `<h2>${tr('What a night')}</h2><p>${tr('Night {0} made {1} glitter. Tomorrow needs {2}. Choose something for the club:', R.day + 1, R.takings.toLocaleString(lang), DAYS[next].rent.toLocaleString(lang))}</p>${b ? `<p><b>${tr(BOSSES[b])}</b></p>` : ''}`
+    : slip === 'clear' ? `<h2>${tr('An empty wall')}</h2><p>${tr('Every last shape, gone. Take a bow.')}</p>` : slip === 'stuck' ? `<h2>${tr('Nothing touches any more')}</h2><p>${tr('What is left will not drop.')}</p>`
+    : `<h2>${tr('Your club')}</h2><div class="list">${R.fittings.map(f => `<p><b>${tr(NAMED[f])}</b>: ${tr(FITTINGS[f])}</p>`).join('') || `<p>${tr('Nothing yet. Finish a night first.')}</p>`}</div>`)
+    + `<div class="tiles">${tiles().map(([a, t], i) => `<div class="tile${i === pickAt ? ' on' : ''}" data-i="${i}"><b>${a}</b><span>${t}</span></div>`).join('')}</div>`;
+  el.classList.add('show');
+}
+function confirmSlip() {
+  const was = slip; sound(520, 0.1, 'triangle', 780); closeSlip();
+  if (was === 'shop') { choose(R, pickAt); save(); shown = 0; score = R.total; stage(); stampOn(tr('NIGHT {0}', R.day + 1)); }
+  else if (was === 'clear') { const c = clears(), n = pickAt ? R.puzzle : [...PUZZLES.keys()].map(i => (R.puzzle + 1 + i) % PUZZLES.length).find(i => !c.includes(i)) ?? (R.puzzle + 1) % PUZZLES.length; R = newPuzzle(PUZZLES[n], n); undo = []; stage(); }
+  else if (was === 'stuck') pickAt ? again() : back(); else { choose_(); hint(); }
+}
+function back() { if (!undo.length) return; R = JSON.parse(undo.pop()); resettle(); }
+function again() { R = newPuzzle(PUZZLES[R.puzzle], R.puzzle); undo = []; stage(); }
+function resettle() { const old = goods; goods = new Map(); R.cols.forEach((c, x) => c.forEach((g, y) => { const [X, Y] = at(x, y), o = old.get(g.id); goods.set(g.id, o && !o.fly ? Object.assign(o, { tx: X, ty: Y }) : { k: g.k, x: X, y: Y, tx: X, ty: Y, v: 0, s: 0.2, spin: 0, fly: null }); })); choose_(); paintPost(); }
+
+function hovered() {
+  _raycaster.setFromCamera(pointer, camera); const p = _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.15), P3); if (!p) return null;
+  const x = Math.floor(p.x - LEFT), y = Math.floor(p.y); return R.cols[x]?.[y] ? { x, y } : null;
+}
+let lastX = 0, lastY = 0;   // where a mouse nobody has touched is: it must not take the cursor
+function update(dt) {
+  stepQueue(dt); if (state !== 'playing' || busy()) return;
+  const dx = (wasPressed('right') ? 1 : 0) - (wasPressed('left') ? 1 : 0), dy = (wasPressed('up') ? 1 : 0) - (wasPressed('down') ? 1 : 0);
+  if (slip) {
+    const n = tiles().length; if (dx && n) { pickAt = (pickAt + dx + n) % n; paintSlip(); sound(330, 0.04, 'triangle'); }
+    if (wasPressed('action') || (slip === 'read' && (wasPressed('info') || wasClicked(0)))) confirmSlip(); return;
+  }
+  if (wasPressed('info') && R.puzzle === undefined) { slip = 'read'; paintSlip(); return; }
+  if (R.puzzle !== undefined && wasPressed('undo')) { back(); return; } if (R.puzzle !== undefined && wasPressed('again')) { again(); return; }
+  const moved = pointer.x !== lastX || pointer.y !== lastY; lastX = pointer.x; lastY = pointer.y;
+  if (dx || dy) { cur.x = (cur.x + dx + R.cols.length) % R.cols.length; const h = R.cols[cur.x].length; cur.y = dy ? (Math.min(cur.y, h - 1) + dy + h) % h : cur.y; choose_(); sound(300 + cur.y * 25, 0.03, 'triangle', undefined, 0.07); }
+  const click = wasClicked(0);
+  if (moved || click) { const h = hovered(); if (h) { const same = cells.some(([x, y]) => x === h.x && y === h.y); if (!same) { cur = h; choose_(); } if (click && (same || lastPointer !== 'touch')) { trySell(); return; } } }
+  if (wasPressed('action')) trySell();
+}
+function draw(dt) {
+  BAND.conduct();
+  time += dt; $('ui').classList.toggle('off', state === 'title');
+  const d = camera.userData.d ?? 20; camera.position.set(1 + Math.sin(time * 0.21) * 0.45, 3.7 + Math.sin(time * 0.17) * 0.2, d); camera.lookAt(1, 3.55, 0);
+  const beat = beatNow(), kick = Math.exp(-(beat % 1) * 4), chosen = state === 'playing' && !busy() && !slip ? idsNow() : new Set(), sellable = cells.length >= (R ? smallest(R) : 2), count = Array(5).fill(0); let b = 0;
+  drawClub(dt, beat, kick);
+  for (const [id, g] of goods) {
+    if (g.fly) { g.fly.t += dt * 2.1; const t = Math.max(0, g.fly.t), e = t * t; if (t >= 1) { goods.delete(id); continue; } g.x = g.fly.x + (g.fly.to.x - g.fly.x) * e; g.y = g.fly.y + (g.fly.to.y - g.fly.y) * e + Math.sin(t * Math.PI) * 1.4; g.s = 1 - e * 0.65; }
+    else { if (g.y > g.ty) { g.v += 34 * dt; g.y -= g.v * dt; if (g.y <= g.ty) { g.y = g.ty; g.squash = Math.min(0.22, g.v * 0.02); g.v = 0; } } else { g.y = THREE.MathUtils.damp(g.y, g.ty, 14, dt); g.v = 0; } if (g.y - g.ty < 0.6) g.x = THREE.MathUtils.damp(g.x, g.tx, 13, dt); g.s = THREE.MathUtils.damp(g.s, 1, 10, dt); }
+    g.squash = THREE.MathUtils.damp(g.squash ?? 0, 0, 9, dt); g.spin = Math.max(0, g.spin - dt * 3); const on = chosen.has(id), big = g.s * (on ? 1.1 + kick * 0.05 : 0.94 + kick * 0.02), t = g.fly ? Math.max(0, g.fly.t) : 0;
+    M4.compose(P3.set(g.x, g.y - g.squash * 0.4, 0.1 + 1.4 * t + (on ? 0.35 : 0)), Q4.setFromEuler(E3.set(0, t * 9 + (on ? Math.sin(time * 3.2) * 0.55 : Math.sin(time * 1.1 + g.x * 0.7 + g.y * 0.5) * 0.22), Math.sin(g.spin * 18) * 0.15 * g.spin)), S3.set(big * (1 + g.squash), big * (1 - g.squash), big));
+    meshes[g.k].setMatrixAt(count[g.k]++, M4);
+    if (on && sellable) { M4.makeTranslation(g.x, g.y, -0.12); backs.setMatrixAt(b, M4); backs.setColorAt(b++, tint.set('#ffffff').multiplyScalar(0.62 + kick * 0.3)); }
+  }
+  meshes.forEach((m, k) => { m.count = count[k]; m.instanceMatrix.needsUpdate = true; }); backs.count = b; backs.instanceMatrix.needsUpdate = true; if (backs.instanceColor) backs.instanceColor.needsUpdate = true;
+  folk = folk.filter(f => {
+    const to = f.leaving ? 15 : f.spot, step = to - f.x; if (!f.leaving || f.hop <= 0) f.x += Math.sign(step) * Math.min(Math.abs(step), dt * (f.leaving ? 6 : 5)); f.hop = Math.max(0, f.hop - dt * 1.8);
+    f.body.position.set(f.x, FLOOR + Math.abs(Math.sin(f.hop * Math.PI * 2)) * 0.6, 0.6); f.body.rotation.y = f.hop * 12.6; dance(f.body, beat + (f.t % 2) * 0.5, f.hop > 0);
+    if (f.leaving && f.x > 14.5) { f.body.visible = false; return false; }
+    if (f.tag && !f.leaving) { tmp.set(f.x - 0.1, FLOOR + f.body.userData.top, 0.8).project(camera); f.tag.style.transform = `translate(${(tmp.x + 1) / 2 * innerWidth}px,${(1 - tmp.y) / 2 * innerHeight}px) translate(-40%,-100%)${f.tag.classList.contains('now') ? ' scale(1.18)' : ''}`; } return true;
+  });
+  for (const list of Object.values(bossFolk)) list.forEach((p, i) => p.visible && dance(p, beat + i, false));
+  drawSparks(dt, time);
+}
+
+// ---- THE MUSIC
+Object.assign(WORDS.nl, { Music: 'Muziek', off: 'uit', soft: 'zacht', normal: 'gewoon', loud: 'hard', 'Press <span class="key" data-key="k">K</span> to change': 'Druk op <span class="key" data-key="k">K</span> voor harder of zachter' });
+const BAND = (() => {
+let heard = null; const onScreen = () => mood();
+// Shared by every score. A tune is a list of bars; a bar is 'D5 2 C5 1 - 1': notes and their lengths in eighths ('-' rests).
+const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, midi = n => LETTER[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * (+n.at(-1) + 1);
+const tune = bars => bars.map(b => { const w = b.split(' '), out = []; for (let i = 0; i < w.length; i += 2) out.push([w[i] === '-' ? null : midi(w[i]), +w[i + 1]]); return out; });
+const KIND = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], o: [0, 3, 6, 9] };
+const chord = name => { const [, r, k] = name.match(/^([A-G][#b]?)(.*)$/), at = midi(`${r}2`), tones = KIND[k].map(i => at + i); return { root: at > 45 ? at - 12 : at, fifth: (at > 45 ? at - 12 : at) + KIND[k][2], comp: tones.map(m => { while (m < 54) m += 12; return m; }).sort((a, b) => a - b) }; };
+const song = s => ({ chords: s.chords.split(' ').map(chord), bars: tune(s.bars) });
+const total = s => { s.bars.forEach((b, i) => { const n = b.reduce((a, [, l]) => a + l, 0); if (n !== s.meter) throw new Error(`bar ${i + 1} has ${n} eighths, not ${s.meter}`); }); if (s.bars.length !== s.chords.length) throw new Error('chords and bars differ in number'); return s; };
+// Plays one bar; at(k) says when eighth k falls, so a score may swing.
+const sing = (bar, at, play) => { let k = 0; for (const [m, len] of bar) { if (m !== null) play(at(k), m, at(k + len) - at(k), k); k += len; } };
+
+// Glitterfall: four on the floor in A minor, an octave bass, strings that swoop and a horn section that answers. The room's lights follow GROOVE.
+const NIGHT_OUT = total({ meter: 8, ...song({ chords: 'Am7 Dm7 G C Am7 F Dm7 E7 F G Em7 Am7 Dm7 G E7 Am7', bars: [
+  'A4 1 - 1 C5 1 E5 2 D5 1 C5 2', 'D5 1 - 1 F5 1 A5 2 G5 1 F5 2', 'G5 1 - 1 D5 1 B4 1 D5 2 G5 2', 'E5 3 G5 1 E5 2 - 2', 'C5 1 - 1 E5 1 A5 2 G5 1 E5 2', 'F5 1 - 1 C5 1 A4 1 C5 2 F5 2', 'D5 1 E5 1 F5 1 A5 3 F5 2', 'E5 2 G#4 1 B4 1 E5 2 - 2',
+  'A5 3 G5 1 F5 2 C5 2', 'B5 3 A5 1 G5 2 D5 2', 'G5 1 - 1 B5 1 G5 1 E5 2 B4 2', 'C5 1 D5 1 E5 1 G5 1 A5 4', 'A5 1 - 1 F5 1 D5 2 F5 1 A5 2', 'G5 1 - 1 B5 1 D5 2 G5 1 B5 2', 'G#5 2 E5 1 D5 1 B4 2 G#4 2', 'A4 1 C5 1 E5 1 A5 3 - 2'] }) });
+const SHOWDOWN = total({ meter: 8, ...song({ chords: 'Am7 Am7 F E7 Am7 Dm7 F E7', bars: [
+  'A4 1 A4 1 - 1 C5 1 - 1 A4 1 G4 2', 'A4 1 A4 1 - 1 E5 1 - 1 D5 1 C5 2', 'F5 2 - 1 E5 1 C5 2 A4 2', 'B4 1 - 1 D5 1 - 1 E5 2 G#5 2', 'A5 1 A5 1 - 1 G5 1 - 1 E5 1 C5 2', 'D5 1 F5 1 - 1 A5 1 - 1 F5 1 D5 2', 'C5 1 F5 1 A5 2 C6 2 A5 2', 'G#5 1 - 1 E5 1 - 1 B4 2 - 2'] }) });
+const beat = { title: 0.252, calm: 0.252, tense: 0.232, boss: 0.226 }, base = 220, STEPS = [0, 3, 5, 7, 10];
+const PIECE = {
+  mix: { title: 1.7, calm: 1.6, tense: 1.6, boss: 1.6 }, length: b => (beat[b.mood] ?? 0) * 8,
+  bars(b, I) {
+    const e = beat[b.mood], at = k => b.t + e * k, boss = b.mood === 'boss', S = boss ? SHOWDOWN : NIGHT_OUT, n = S.bars.length, i = b.n % n, verse = Math.floor(b.n / n), c = S.chords[i]; heard = c; window.GROOVE = { t: b.t, beat: e * 2 };
+    for (const k of [0, 2, 4, 6]) I.drum(at(k), 118, 44, 0.42, 0.2);                                                     // the floor
+    for (const k of [2, 6]) I.drum(at(k), 230, 170, 0.12, 0.12, 0.3); for (let k = 0; k < 8; k++) I.tick(at(k), k % 2 ? 8200 : 6400, k % 2 ? 0.034 : 0.012, k % 2 ? 0.07 : 0.025, k % 2 ? 0.25 : -0.25); if (b.mood !== 'title') for (const k of [3.5, 7.5]) I.tick(at(k), 9000, 0.012, 0.02, -0.4);
+    for (let k = 0; k < 8; k++) I.bass(at(k), (i % 4 === 3 && k > 5 ? c.fifth : c.root) + (k % 2 ? 12 : 0), e * 0.75, k % 2 ? 0.13 : 0.18);
+    for (const k of boss ? [1, 2.5, 5, 6.5] : [1, 3, 4.5, 7]) c.comp.slice(0, 3).forEach((m, j) => I.pluck(at(k), m + 12, 0.028, -0.4 + j * 0.15, 0.12, 0.8)); I.pad(at(0), c.comp.slice(0, 3), e * 8, 0.016, 900);
+    if (b.n < 2) return;
+    if (i % 4 === 3) [0, 1, 2, 3].forEach(j => I.fiddle(at(6 + j * 0.5), c.comp[j % 3] + 12 + (j > 2 ? 12 : 0), e * 0.45, 0.032, 0.35));   // the strings run up to the next line
+    if (!boss && b.mood !== 'title' && verse % 3 === 2 && i < 8) return;
+    sing(S.bars[i], at, (t, m, len) => { if (boss || (verse % 2 === 1 && i < 8)) { I.horn(t, m, len * 0.7, 0.07, 0.15); I.pluck(t, m, 0.05, -0.15, 0.2, 0.9); } else { I.fiddle(t, m, len * 0.85, 0.05, -0.2); I.pluck(t, m, 0.045, 0.2, 0.25, 0.8); if (i >= 8) I.bell(t, m + 12, 0.014, 0.35, 0.4); } });
+  },
+  stings: {
+    won: (t, I) => { ['A4', 'C5', 'E5', 'A5', 'C6', 'E6'].forEach((n, i) => { I.bell(t + i * 0.1, midi(n), 0.08, -0.3 + i * 0.12, 0.9); I.fiddle(t + i * 0.1, midi(n), 0.12, 0.05, 0.2); }); ['A3', 'E4', 'A4', 'C#5', 'E5'].forEach((n, j) => { I.horn(t + 0.75, midi(n), 1.1, 0.05, (j - 2) * 0.2); I.pluck(t + 0.75 + j * 0.02, midi(n), 0.09, (j - 2) * 0.2, 1.6, 0.6); }); I.bass(t + 0.75, 33, 1.3, 0.22); I.drum(t + 0.75, 118, 40, 0.45, 0.3); return 2.8; },
+    lost: (t, I) => { ['E5', 'D5', 'C5', 'A4'].forEach((n, i) => I.fiddle(t + i * (0.24 + i * 0.05), midi(n), 0.26, 0.055, -0.1)); ['A3', 'C4', 'E4'].forEach((n, j) => I.pluck(t + 1.5 + j * 0.08, midi(n), 0.1, (j - 1) * 0.3, 2, 0.3)); I.bass(t + 1.5, 33, 1.4, 0.18); return 3.4; },
+  },
+};
+// The band follows what is on screen, not what the rules already know. K changes the volume, outside play.
+const LEVELS = [0, 0.35, 0.7, 1.1], NAMES = ['off', 'soft', 'normal', 'loud']; let was = 'title', level = 2;
+const say = text => { try { return tr(text); } catch { return text; } };   // games in more than one language have tr()
+const setLevel = i => { level = i; MUSIC.level = LEVELS[i]; $('music-level').textContent = say(NAMES[i]); };
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'k' || e.repeat || state === 'playing') return; const i = (LEVELS.indexOf(MUSIC.level) + 1) % LEVELS.length; setLevel(i); if (!FIXED_SEED) saved.set('music', i); });
+setLevel(FIXED_SEED ? 2 : saved.get('music', 2));
+function conduct() {
+  MUSIC.on = !_muted; MUSIC.under = state === 'paused' || (state === 'help' && _helpFrom === 'paused');
+  const ended = state === 'won' || state === 'over'; if (ended && was !== state) MUSIC.sting(state === 'won' ? 'won' : 'lost'); was = state;
+  if (state === 'playing') MUSIC.mood = onScreen(); else if (ended || state === 'title') MUSIC.mood = 'title';
+}
+// Scoring climbs the scale the band is playing in; tone(i) picks from the chord it is playing now.
+const rung = (i, top = 17) => { const k = Math.max(0, Math.min(i, top)), n = STEPS.length; return base * 2 ** ((STEPS[k % n] + 12 * Math.floor(k / n)) / 12); };
+const tone = i => { const c = heard?.comp ?? [55, 59, 64]; return 440 * 2 ** ((c[i % c.length] + 12 - 69) / 12); };
+return { PIECE, conduct, rung, tone, relabel: () => setLevel(level) };   // relabel() after a change of language
+})();
+// ---- END OF THE MUSIC
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? tr('New best!') : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = false;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause')) {
+    location.href = '../';                                      // back to all games, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(key => screenInput(key));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../';   // back to all games, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+speak();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
